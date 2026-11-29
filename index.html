@@ -59,6 +59,9 @@ h2{font:700 18px var(--display);margin:0}
 .segbtns .btn{padding:6px 18px}
 .finrec{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px}
 .finrec .btn{flex:1;min-width:110px}
+.mktrow{align-items:center}
+.chk2{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;border:2px solid var(--line,#d7dbe6);color:#fff;font-weight:800;font-size:15px}
+.chk2.on{background:var(--good,#17935b);border-color:var(--good,#17935b)}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px;text-align:right;cursor:pointer;font:inherit;color:inherit}
 .tile b{font:700 22px var(--display);font-variant-numeric:tabular-nums}
 .tile span{color:var(--muted);font-size:13px}
@@ -603,6 +606,7 @@ function render(){
   if(!loaded){m.innerHTML=`<div class="list"><div class="empty">טוען נתונים…</div></div>`;return}
   if(tab==="home"){m.innerHTML=home();return}
   if(tab==="finance"){m.innerHTML=financeView();return}
+  if(tab==="marketing"){m.innerHTML=marketingView();return}
   if(tab==="quotes"){m.innerHTML=quotesView();return}
   if(tab==="invoices"){m.innerHTML=invView();const f=$("#invFile");if(f)f.onchange=()=>invUpload(f.files[0]);return}
   if(tab==="clients"){if(curClient){m.innerHTML=clientView();return}m.innerHTML=clientsView();const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();$("#clist").innerHTML=clientRows()}}return}
@@ -662,6 +666,8 @@ function home(){
    <button class="tile ${low.length?'bad':'good'}" data-go="stock" data-f="low"><span>חסר במלאי</span><b>${low.length}</b><span>${data.stock.length} פריטים</span></button>
    <button class="tile" data-go="clients"><span>לקוחות</span><b>${clientsAll().length}</b><span>עבודות, תשלומים וחובות לכל לקוח</span></button>
    <button class="tile" data-go="finance"><span>💰 דשבורד כספים</span><b>${ils(profit)}</b><span>רווח ${y} · מע״מ, מיסים ורווח לכל עבודה</span></button>
+   ${(()=>{const M=marketing(),wk=weekSat(0),log=M.log[wk]||{},done=M.channels.filter(c=>log[c]).length;
+     return `<button class="tile ${done>=M.channels.length?'good':'warn'}" data-go="marketing"><span>📣 פרסום השבוע</span><b>${done}/${M.channels.length}</b><span>${M.channels.join(" · ")}</span></button>`})()}
    <button class="tile ${invToCheck().length?'warn':''}" data-go="invoices" data-f="${invToCheck().length?'check':'all'}"><span>חשבוניות ספקים</span><b>${invToCheck().length?invToCheck().length+" לבדיקה":"הכל נבדק"}</b><span>מהמייל · Morning · רו״ח</span></button>
    <button class="tile" data-go="tasks"><span>משימות פתוחות</span><b>${tasks.length}</b><span>${tasks.filter(t=>t.date&&t.date<=today()).length} להיום או באיחור</span></button>
   </div>
@@ -753,6 +759,37 @@ function financeView(){
   ${monthsHtml}
   <h2>רווח לכל עבודה</h2>
   <div class="list">${jobRows}</div>
+  </div>`;
+}
+/* ---------- marketing: weekly publishing tracker ---------- */
+const MKT_DEF=["טיקטוק","אינסטגרם","פייסבוק","יוטיוב"];
+function marketing(){const r=(data.app_settings||[]).find(s=>s.key==="marketing");let v=null;try{v=r?JSON.parse(r.value):null}catch(e){}
+  if(!v||!Array.isArray(v.channels))v={channels:MKT_DEF.slice(),log:{}};if(!v.log)v.log={};return v}
+async function saveMarketing(v){const row={key:"marketing",value:JSON.stringify(v),updated_at:new Date().toISOString()};
+  const {error}=await sb.from("app_settings").upsert(row);if(error){toast("השמירה נכשלה");return false}
+  const a=(data.app_settings=data.app_settings||[]);const i=a.findIndex(x=>x.key==="marketing");if(i>=0)a[i]=row;else a.push(row);return true}
+// Saturday (Motzei Shabbat) of the current week, off=weeks back
+function weekSat(off=0){const d=new Date();d.setDate(d.getDate()+(6-d.getDay())+off*7);return d.toLocaleDateString("sv-SE")}
+function marketingView(){
+  const M=marketing(),chs=M.channels,weeks=[0,-1,-2,-3].map(weekSat),cur=weeks[0];
+  const wkCard=(wk,isCur)=>{const log=M.log[wk]||{},done=chs.filter(c=>log[c]).length;
+    return `<section class="list" aria-label="שבוע ${wk}">
+     <div class="grp"><span>${isCur?"השבוע · מוצ״ש ":""}${heDate(wk)}</span><span style="font-weight:400">${done}/${chs.length} פורסם</span></div>
+     ${chs.map(c=>`<button type="button" class="row mktrow" data-mkt="post" data-wk="${esc(wk)}" data-ch="${esc(c)}">
+        <span class="chk2 ${log[c]?"on":""}">${log[c]?"✓":""}</span><span class="t">${esc(c)}</span>
+        <span class="p">${log[c]?'<span class="pill good">פורסם</span>':'<span class="pill">לא פורסם</span>'}</span></button>`).join("")}
+    </section>`};
+  return `<div style="display:grid;gap:14px">
+  <section class="hero" style="padding:16px"><h2 class="hi" style="margin:0">📣 פרסום</h2>
+   <div class="date">פוסט שבועי בכל ערוץ · כל מוצ״ש</div></section>
+  ${wkCard(cur,true)}
+  <div class="finrec">
+   <button type="button" class="btn ghost" data-mkt="add">+ הוסף ערוץ</button>
+   <button type="button" class="btn ghost" data-mkt="del">− הסר ערוץ</button>
+  </div>
+  <h2>שבועות קודמים</h2>
+  ${weeks.slice(1).map(w=>wkCard(w,false)).join("")}
+  <div class="note">לחיצה על ערוץ מסמנת אם הפוסט פורסם השבוע. אני לא מחובר לרשתות כדי לפרסם בשבילך — אני יכול להכין את הפוסט (תמונה + טקסט) ואתה מעלה, או שנחבר מה שאפשר.</div>
   </div>`;
 }
 /* ---------- quotes: follow-up pipeline ---------- */
@@ -2469,6 +2506,11 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#invSend")){invSendAccountant(e.target.closest("#invSend"));return}
   if(e.target.closest("#invWa")){invShareWA(e.target.closest("#invWa"));return}
   if(e.target.closest("#invMorning")){invToMorning(e.target.closest("#invMorning"));return}
+  const mkt=e.target.closest("[data-mkt]");if(mkt){const act=mkt.dataset.mkt,M=marketing();
+    if(act==="post"){const wk=mkt.dataset.wk,ch=mkt.dataset.ch;M.log[wk]=M.log[wk]||{};if(M.log[wk][ch])delete M.log[wk][ch];else M.log[wk][ch]=true;if(await saveMarketing(M))render();return}
+    if(act==="add"){const n=(prompt("שם הערוץ להוספה:")||"").trim();if(!n)return;if(!M.channels.includes(n)){M.channels.push(n);if(await saveMarketing(M))render()}return}
+    if(act==="del"){if(!M.channels.length)return;const n=(prompt("איזה ערוץ להסיר?\n"+M.channels.join(", "))||"").trim();if(!n)return;const i=M.channels.indexOf(n);if(i<0){toast("לא נמצא ערוץ בשם הזה");return}M.channels.splice(i,1);if(await saveMarketing(M))render();return}
+    return}
   const fr=e.target.closest("[data-finrec]");if(fr){const d=finScope==="year"?finY+"-"+pad2(new Date().getMonth()+1)+"-01":finY+"-"+pad2(finM)+"-01";openSheet("expenses",null,{cat:fr.dataset.finrec,date:d,vendor:fr.dataset.finrec});return}
   const fn=e.target.closest("[data-fin]");if(fn){const v=fn.dataset.fin;
     if(v==="noop"){}
