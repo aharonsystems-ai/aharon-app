@@ -52,6 +52,13 @@ main{padding:16px max(16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-
 h2{font:700 18px var(--display);margin:0}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:640px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.finnav{display:flex;align-items:center;justify-content:center;gap:16px;margin:10px 0 4px;font-size:19px}
+.finnav b{min-width:120px;text-align:center}
+.finnav .btn{padding:4px 14px;font-size:20px;line-height:1}
+.segbtns{display:flex;gap:6px;justify-content:center}
+.segbtns .btn{padding:6px 18px}
+.finrec{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px}
+.finrec .btn{flex:1;min-width:110px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px;text-align:right;cursor:pointer;font:inherit;color:inherit}
 .tile b{font:700 22px var(--display);font-variant-numeric:tabular-nums}
 .tile span{color:var(--muted);font-size:13px}
@@ -345,6 +352,8 @@ const SCHEMA={
 const data={jobs:[],stock:[],tasks:[],debts:[],expenses:[],morning_docs:[],projects:[],quote_followups:[],client_aliases:[]};
 let curProject=null,curJob=null,curClient=null,backTo=null;
 let tab="home",q="",filt={},loaded=false,lastSync=null;
+let finScope="year",finY=new Date().getFullYear(),finM=new Date().getMonth()+1;
+const VATR=0.18;
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -593,6 +602,7 @@ function render(){
   const m=$("#main");
   if(!loaded){m.innerHTML=`<div class="list"><div class="empty">טוען נתונים…</div></div>`;return}
   if(tab==="home"){m.innerHTML=home();return}
+  if(tab==="finance"){m.innerHTML=financeView();return}
   if(tab==="quotes"){m.innerHTML=quotesView();return}
   if(tab==="invoices"){m.innerHTML=invView();const f=$("#invFile");if(f)f.onchange=()=>invUpload(f.files[0]);return}
   if(tab==="clients"){if(curClient){m.innerHTML=clientView();return}m.innerHTML=clientsView();const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();$("#clist").innerHTML=clientRows()}}return}
@@ -651,6 +661,7 @@ function home(){
    <button class="tile ${debtSum?'warn':''}" data-go="debts" data-f="open"><span>אני חייב</span><b>${ils(debtSum)}</b><span>${open.length} חובות פתוחים</span></button>
    <button class="tile ${low.length?'bad':'good'}" data-go="stock" data-f="low"><span>חסר במלאי</span><b>${low.length}</b><span>${data.stock.length} פריטים</span></button>
    <button class="tile" data-go="clients"><span>לקוחות</span><b>${clientsAll().length}</b><span>עבודות, תשלומים וחובות לכל לקוח</span></button>
+   <button class="tile" data-go="finance"><span>💰 דשבורד כספים</span><b>${ils(profit)}</b><span>רווח ${y} · מע״מ, מיסים ורווח לכל עבודה</span></button>
    <button class="tile ${invToCheck().length?'warn':''}" data-go="invoices" data-f="${invToCheck().length?'check':'all'}"><span>חשבוניות ספקים</span><b>${invToCheck().length?invToCheck().length+" לבדיקה":"הכל נבדק"}</b><span>מהמייל · Morning · רו״ח</span></button>
    <button class="tile" data-go="tasks"><span>משימות פתוחות</span><b>${tasks.length}</b><span>${tasks.filter(t=>t.date&&t.date<=today()).length} להיום או באיחור</span></button>
   </div>
@@ -669,6 +680,80 @@ function home(){
   ${owed.length?`<h2>עבודות שלא שולמו</h2><div class="list">${owed.sort((a,b)=>owedOf(b)-owedOf(a)).slice(0,6).map(j=>row("jobs",j)).join("")}</div>`:""}
   ${unknown.length?`<div class="note">${unknown.length} עבודות בלי סטטוס תשלום. <a href="#" data-go="jobs" data-f="unknown">לעבור עליהן</a> ולסמן מה שולם.</div>`:""}
   <div class="bar"><button class="btn ghost" type="button" id="logout">יציאה מהחשבון</button></div></div>`;
+}
+/* ---------- finance dashboard ---------- */
+const pad2=n=>String(n).padStart(2,"0");
+function finInPeriod(d){if(!d)return false;const s=String(d).slice(0,10);
+  return finScope==="year"?s.startsWith(finY+"-"):s.startsWith(finY+"-"+pad2(finM))}
+function finPeriodLabel(){return finScope==="year"?String(finY):HE_M[finM-1]+" "+finY}
+function taxCharged(cat){
+  const fromExp=data.expenses.filter(x=>x.cat===cat&&finInPeriod(x.date)).reduce((a,x)=>a+num(x.amount),0);
+  const fromDebt=data.debts.filter(d=>d.cat===cat&&!isOwed(d)&&(d.due?finInPeriod(d.due):finScope==="year"&&String(d.updated_at||"").startsWith(finY))).reduce((a,d)=>a+num(d.amount),0);
+  return fromExp+fromDebt;
+}
+function financeView(){
+  const jobsP=data.jobs.filter(j=>finInPeriod(j.date)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  const income=jobsP.reduce((a,j)=>a+num(j.price),0);
+  const outVat=income*VATR;
+  const expP=data.expenses.filter(x=>finInPeriod(x.date));
+  const expTotal=expP.reduce((a,x)=>a+num(x.amount),0);
+  const inVat=expP.reduce((a,x)=>a+num(x.vat),0);
+  const expNet=expTotal-inVat;
+  const vatPay=outVat-inVat;
+  const profit=jobsP.reduce((a,j)=>a+profitOf(j),0);
+  const blCharged=taxCharged("ביטוח לאומי"),itCharged=taxCharged("מס הכנסה"),vatCharged=taxCharged('מע"מ');
+  const paidJobs=jobsP.filter(j=>j.paid==="כן").length;
+  // per-month breakdown (year scope)
+  let monthsHtml="";
+  if(finScope==="year"){
+    const rows=[];
+    for(let mo=1;mo<=12;mo++){const pre=finY+"-"+pad2(mo);
+      const mj=data.jobs.filter(j=>String(j.date||"").startsWith(pre));
+      const mi=mj.reduce((a,j)=>a+num(j.price),0),mp=mj.reduce((a,j)=>a+profitOf(j),0);
+      if(mi||mp)rows.push(`<button type="button" class="row" data-fin="m${mo}"><span class="t">${HE_M[mo-1]}</span><span class="n">${ils(mp)}</span><span class="s">הכנסות ${ils(mi)} · ${mj.length} עבודות</span><span class="p">רווח</span></button>`);
+    }
+    if(rows.length)monthsHtml=`<h2>לפי חודש</h2><div class="list">${rows.join("")}</div>`;
+  }
+  const jobRows=jobsP.length?jobsP.map(j=>{const pr=num(j.price),pf=profitOf(j),mg=pr?Math.round(pf/pr*100):0;
+    return `<button type="button" class="row" data-edit="jobs" data-id="${esc(j.id)}"><span class="t">${esc(j.client||"ללא שם")}</span><span class="n">${ils(pf)}</span><span class="s">${heDate(j.date)} · מחיר ${ils(pr)}${j.cost?" · עלות "+ils(j.cost):""}${j.paid==="כן"?"":" · לא שולם"}</span><span class="p"><span class="pill ${mg>=50?"good":mg>=0?"":"bad"}">${mg}%</span></span></button>`}).join("")
+    :`<div class="empty">אין עבודות בתקופה הזו</div>`;
+  return `<div style="display:grid;gap:14px">
+  <section class="hero" style="padding:16px"><h2 class="hi" style="margin:0">💰 כספים</h2>
+   <div class="finnav">
+    <button type="button" class="btn ghost" data-fin="-1" aria-label="הקודם">‹</button>
+    <b>${esc(finPeriodLabel())}</b>
+    <button type="button" class="btn ghost" data-fin="1" aria-label="הבא">›</button>
+   </div>
+   <div class="segbtns"><button type="button" class="btn ${finScope==="month"?"":"ghost"}" data-fin="month">חודש</button><button type="button" class="btn ${finScope==="year"?"":"ghost"}" data-fin="year">שנה</button></div>
+  </section>
+  <div class="tiles">
+   <button class="tile good" data-fin="noop"><span>הכנסות (לפני מע״מ)</span><b>${ils(income)}</b><span>${jobsP.length} עבודות · ${paidJobs} שולמו</span></button>
+   <button class="tile" data-fin="noop"><span>רווח</span><b>${ils(profit)}</b><span>הכנסות פחות עלויות</span></button>
+   <button class="tile warn" data-fin="noop"><span>הוצאות</span><b>${ils(expNet)}</b><span>${ils(expTotal)} כולל מע״מ</span></button>
+   <button class="tile ${vatPay>=0?'bad':'good'}" data-fin="noop"><span>מע״מ לתשלום</span><b>${ils(vatPay)}</b><span>עסקאות ${ils(outVat)} · תשומות ${ils(inVat)}</span></button>
+  </div>
+  <section class="list" aria-label="חישוב מע״מ">
+   <div class="grp"><span>חישוב מע״מ (18%)</span></div>
+   <div class="sum plain"><span>מע״מ עסקאות (גבית מלקוחות)</span><span>${ils(outVat)}</span></div>
+   <div class="sum plain"><span>מע״מ תשומות (ששילמת בהוצאות)</span><span>${ils(inVat)}</span></div>
+   <div class="sum"><span>מע״מ לתשלום (מחושב)</span><span>${ils(vatPay)}</span></div>
+  </section>
+  <section class="list" aria-label="חיובי רשויות">
+   <div class="grp"><span>כמה חייבו אותך (בפועל)</span></div>
+   <div class="sum plain"><span>ביטוח לאומי</span><span>${ils(blCharged)}</span></div>
+   <div class="sum plain"><span>מס הכנסה</span><span>${ils(itCharged)}</span></div>
+   <div class="sum plain"><span>מע״מ (חיוב מהרשות)</span><span>${ils(vatCharged)}${vatCharged?"":` <small style="font-weight:400">מחושב: ${ils(Math.max(0,vatPay))}</small>`}</span></div>
+   <div class="finrec">
+    <button type="button" class="btn ghost" data-finrec="ביטוח לאומי">+ ביטוח לאומי</button>
+    <button type="button" class="btn ghost" data-finrec="מס הכנסה">+ מס הכנסה</button>
+    <button type="button" class="btn ghost" data-finrec="מע&quot;מ">+ מע״מ</button>
+   </div>
+   <div class="note">לחץ כדי לרשום כמה הרשות חייבה אותך — יישמר כהוצאה בתקופה הזו.</div>
+  </section>
+  ${monthsHtml}
+  <h2>רווח לכל עבודה</h2>
+  <div class="list">${jobRows}</div>
+  </div>`;
 }
 /* ---------- quotes: follow-up pipeline ---------- */
 const QST=["פתוחה","בטיפול","זכינו","הפסדנו","לא רלוונטי"];
@@ -2384,6 +2469,13 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#invSend")){invSendAccountant(e.target.closest("#invSend"));return}
   if(e.target.closest("#invWa")){invShareWA(e.target.closest("#invWa"));return}
   if(e.target.closest("#invMorning")){invToMorning(e.target.closest("#invMorning"));return}
+  const fr=e.target.closest("[data-finrec]");if(fr){const d=finScope==="year"?finY+"-"+pad2(new Date().getMonth()+1)+"-01":finY+"-"+pad2(finM)+"-01";openSheet("expenses",null,{cat:fr.dataset.finrec,date:d,vendor:fr.dataset.finrec});return}
+  const fn=e.target.closest("[data-fin]");if(fn){const v=fn.dataset.fin;
+    if(v==="noop"){}
+    else if(v==="year"||v==="month"){finScope=v}
+    else if(v==="1"||v==="-1"){const s=Number(v);if(finScope==="year")finY+=s;else{finM+=s;if(finM>12){finM=1;finY++}if(finM<1){finM=12;finY--}}}
+    else if(v[0]==="m"){finM=Number(v.slice(1));finScope="month"}
+    render();return}
   const g=e.target.closest("[data-go]");if(g){e.preventDefault();if(g.dataset.f)filt[g.dataset.go]=g.dataset.f;go(g.dataset.go);return}
   const n=e.target.closest("[data-new]");if(n){openSheet(n.dataset.new);return}
   const op=e.target.closest("[data-open-project]");if(op){deeper();curProject=op.dataset.openProject;curJob=null;tab="projects";render();window.scrollTo(0,0);return}
