@@ -2221,6 +2221,8 @@ async function reportCanvas(j){
   const H=y;
   const c=document.createElement("canvas");c.width=W*S;c.height=H*S;const g=c.getContext("2d");g.scale(S,S);
   g.fillStyle="#fff";g.fillRect(0,0,W,H);g.direction="rtl";g.textBaseline="alphabetic";
+  // background watermark logo
+  if(logo){g.save();g.globalAlpha=0.045;const ww=W*0.62,hh=ww;g.drawImage(logo,(W-ww)/2,(H-hh)/2-20,ww,hh);g.restore();}
   g.strokeStyle="#d7dee8";g.lineWidth=2;rr(g,14,14,W-28,H-28,16);g.stroke();
   g.strokeStyle="#eef1f7";g.lineWidth=1;rr(g,21,21,W-42,H-42,12);g.stroke();
   // header
