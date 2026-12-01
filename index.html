@@ -2203,16 +2203,16 @@ async function reportCanvas(j){
   const m=document.createElement("canvas").getContext("2d");
   const contentW=W-2*P;
   const rowLines=r=>{m.font="400 14.5px Heebo, Arial";const txt=r.detail?r.detail:"";return Math.max(1,wrap(m,txt,contentW-230).length)};
-  const sectionH=rs=>rs.length?(44+rs.reduce((a,r)=>a+Math.max(24,rowLines(r)*20+6),0)+12):0;
+  const sectionH=rs=>rs.length?(50+rs.reduce((a,r)=>a+Math.max(32,rowLines(r)*23+12),0)+14):0;
   m.font="400 14px Heebo, Arial";const declLines=wrap(m,decl,contentW-24);
   // geometry
   let y=150;
-  const yTitle=y; y+=84;          // title + sub + לכל מאן דבעי
-  const yMeta=y; const metaH=118; y+=metaH+26;
-  const yIntro=y; y+=34;
+  const yTitle=y; y+=88;          // title + sub + לכל מאן דבעי
+  const yMeta=y; const metaH=118; y+=metaH+30;
+  const yIntro=y; y+=50;
   const aH=sectionH(aRows), cH=sectionH(cRows);
-  const yA=y; if(aH){y+=aH+22;}
-  const yC=y; if(cH){y+=cH+22;}
+  const yA=y; if(aH){y+=aH+26;}
+  const yC=y; if(cH){y+=cH+26;}
   const yRes=y; const resH=40+RESULTS.length*34+10; y+=resH+20;
   const yNotes=y; const notesH=notes.length?(36+notes.length*26):0; if(notesH){y+=notesH+16;}
   const yNext=y; y+=34;
@@ -2251,9 +2251,10 @@ async function reportCanvas(j){
   g.fillText("הריני לאשר כי בעסק זה נבדקה מערכת אבטחה הכוללת את הרכיבים הבאים:",W-P,yIntro+18);
   // sections
   const drawSection=(yy,title,rs)=>{
-    g.textAlign="right";g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText(title,W-P,yy);
-    let by=yy+14;g.fillStyle="#f6f8fc";const boxH=sectionH(rs)-14;rr(g,P,by,contentW,boxH,12);g.fill();g.strokeStyle="#e6ebf4";g.lineWidth=1;rr(g,P,by,contentW,boxH,12);g.stroke();
-    let ry=by+30;
+    g.fillStyle=ACC;rr(g,W-P-16,yy-14,16,16,4);g.fill();
+    g.textAlign="right";g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText(title,W-P-26,yy);
+    let by=yy+16;g.fillStyle="#f6f8fc";const boxH=sectionH(rs)-16;rr(g,P,by,contentW,boxH,12);g.fill();g.strokeStyle="#e6ebf4";g.lineWidth=1;rr(g,P,by,contentW,boxH,12);g.stroke();
+    let ry=by+36;
     for(const r of rs){
       const mark=r.ok===true?["✓","#1aa06a"]:r.ok===false?["✗","#c0392b"]:["•","#8591a8"];
       g.fillStyle=mark[1];g.beginPath();g.arc(W-P-22,ry-5,9,0,7);g.fill();g.fillStyle="#fff";g.font="800 12px Heebo, Arial";g.textAlign="center";g.fillText(mark[0],W-P-22,ry-1);
@@ -2261,12 +2262,12 @@ async function reportCanvas(j){
       const lblW=g.measureText(r.label).width;
       g.fillStyle="#44506a";g.font="400 14.5px Heebo, Arial";
       const dl=wrap(g,r.detail,contentW-230);
-      dl.forEach((l,i)=>{g.fillText(l,W-P-40-lblW-14,ry+i*20)});
-      ry+=Math.max(24,dl.length*20+6);
+      dl.forEach((l,i)=>{g.fillText(l,W-P-40-lblW-14,ry+i*22)});
+      ry+=Math.max(32,dl.length*23+12);
     }
   };
-  if(aH)drawSection(yA,"🚨 מערכת אזעקה",aRows);
-  if(cH)drawSection(yC,"📷 מצלמות אבטחה",cRows);
+  if(aH)drawSection(yA,"מערכת אזעקה",aRows);
+  if(cH)drawSection(yC,"מצלמות אבטחה",cRows);
   // result
   let y2=yRes;g.textAlign="right";g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText("תוצאת הבדיקה",W-P,y2);y2+=34;
   RESULTS.forEach((t,i)=>{const on=i===res;
