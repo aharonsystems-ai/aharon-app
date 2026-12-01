@@ -39,7 +39,8 @@ html,body{margin:0}
 /* no double-tap zoom (fast taps on + / −), and no auto-zoom when typing: iOS zooms into fields under 16px */
 html,body,button,a,label,input,select,textarea{touch-action:manipulation}
 input,select,textarea{font-size:16px!important}
-body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);-webkit-tap-highlight-color:transparent;min-height:100vh}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);-webkit-tap-highlight-color:transparent;min-height:100vh;overflow-x:hidden}
+.swipe{overflow:hidden}
 .top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;
   padding:calc(6px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 6px max(14px,env(safe-area-inset-left,0px));
   display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -698,8 +699,9 @@ function home(){
   const expY=data.expenses.filter(x=>(x.date||"").startsWith(y)).reduce((a,x)=>a+num(x.amount),0);
   const quotes=openQuotes(), dueQ=dueQuotes();
   const nowT=tasks.filter(t=>t.date&&t.date<=today()), nextT=tasks.filter(t=>!nowT.includes(t)).slice(0,4);
-  const todayJobs=data.jobs.filter(j=>j.date===today()), todayProj=data.projects.filter(p=>p.date===today());
-  const tmr=(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('sv-SE')})(), tmrJobs=data.jobs.filter(j=>j.date===tmr);
+  const live=(k,x)=>!arcGet(k,x.id);
+  const todayJobs=data.jobs.filter(j=>j.date===today()&&live("jobs",j)), todayProj=data.projects.filter(p=>p.date===today()&&live("projects",p));
+  const tmr=(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('sv-SE')})(), tmrJobs=data.jobs.filter(j=>j.date===tmr&&live("jobs",j));
   const bits=[nowT.length?`${nowT.length} ${nowT.length===1?"משימה":"משימות"} להיום`:"",todayJobs.length?`${todayJobs.length===1?"עבודה אחת":todayJobs.length+" עבודות"} בשטח`:"",
     dueQ.length?`${dueQ.length} ${dueQ.length===1?"הצעה":"הצעות"} לחזור אליהן`:"",low.length?`${low.length} פריטים להזמין`:""].filter(Boolean);
   const anim=!homeAnimated;homeAnimated=true;
@@ -888,7 +890,8 @@ function quoteRow(d){
   if(activeQ(f)){const late=f.next_date&&f.next_date<today();p=isDue(d)?`<span class="pill bad">${late?"באיחור "+daysSince(f.next_date)+" ימים":"לחזור היום"}</span>`:`<span class="pill">לחזור ${heDate(f.next_date)}</span>`}
   else p=`<span class="pill ${f.status==="זכינו"?"good":""}">${esc(f.status)}</span>`;
   const s=[`הצעה ${d.number}`,age>0?`לפני ${age} ימים`:"היום",f.status==="בטיפול"?"בטיפול":"",f.contacts?`פניתי ${f.contacts}×`:"",quotePhone(d,f)?"":"אין טלפון",projOfQuote(d.id)?"📐 "+projOfQuote(d.id).name:"",quoteDesc(d)].filter(Boolean).join(" · ");
-  return `<div class="swipe"><button type="button" class="sw-act sw-arch" data-arch="${esc(d.id)}">📥 ארכיון</button><button type="button" class="sw-act sw-del" data-del="${esc(d.id)}">🗑 מחק</button><button type="button" class="row sw-face" data-quote="${esc(d.id)}"><span class="t">${esc(d.client||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button></div>`;
+  const sState=f.status==="ארכיון"?"archive":f.status==="נמחק"?"trash":"";
+  return `<div class="swipe">${swActions("quote",d.id,sState)}<button type="button" class="row sw-face" data-quote="${esc(d.id)}"><span class="t">${esc(d.client||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button></div>`;
 }
 function workView(){
   const nq=openQuotes().length,dq=openQuotes().filter(isDue).length;
@@ -1066,9 +1069,9 @@ function openQuote(id){
   };
 }
 const FILTERS={
- jobs:[["all","הכל"],["owed","חייבים"],["done","בוצע"],["warranty","באחריות"],["expired","אחריות הסתיימה"],["unknown","תשלום לא ידוע"]],
+ jobs:[["all","הכל"],["owed","חייבים"],["done","בוצע"],["warranty","באחריות"],["expired","אחריות הסתיימה"],["unknown","תשלום לא ידוע"],["archive","📥 ארכיון"],["trash","🗑 פח"]],
  stock:[["all","הכל"],["have","יש במלאי"],["low","חסר"],["morning","מ-Morning"]],
- projects:[["active","פעילים"],["done","הסתיימו"],["all","הכל"]],
+ projects:[["active","פעילים"],["done","הסתיימו"],["all","הכל"],["archive","📥 ארכיון"],["trash","🗑 פח"]],
  tasks:[["open","פתוח"],["done","בוצע"],["all","הכל"]],
  debts:[["open","אני חייב"],["owed","חייבים לי"],["tax","מיסים"],["paid","שולם"],["all","הכל"]],
  expenses:[["all","הכל"],["fixed","קבועות"],["project","עלויות פרויקטים"],["month","החודש"]]
@@ -1108,6 +1111,7 @@ function pass(k,x){
   const f=filt[k]||FILTERS[k][0][0];
   if(q){const s=Object.values(x).join(" ");if(!s.includes(q))return false}
   const cf=filtC[k];if(cf&&cf!=="__group"&&CF[k]&&canon(x[CF[k]])!==cf)return false;
+  if(k==="jobs"||k==="projects"){const a=arcGet(k,x.id);if(f==="archive")return a==="archive";if(f==="trash")return a==="trash";if(a)return false}
   switch(k+":"+f){
    case "jobs:owed":return owedOf(x)>0&&!invMatches().has(x.id); case "jobs:unknown":return !x.paid||x.paid==="לא ידוע"; case "jobs:paid":case "jobs:done":return jobDone(x);
    case "jobs:warranty":return warrantyOf(x)==="on"; case "jobs:expired":return warrantyOf(x)==="off";
@@ -1139,6 +1143,7 @@ function listView(k){
   <div class="bar"><input id="q" type="search" placeholder="חיפוש" aria-label="חיפוש"></div>
   ${CF[k]?cfiltHtml(k):""}
   <div class="filters" role="group" aria-label="סינון">${FILTERS[k].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}</div>
+  ${(k==="jobs"||k==="projects")&&cur==="trash"?`<div class="note">פריטים שמחקת. החלק ימינה לשחזור. ״רוקן את הפח״ ימחק לצמיתות.</div>${data[k].filter(x=>arcGet(k,x.id)==="trash").length?`<div class="bar"><button class="btn" type="button" id="emptyTrashK" data-k="${k}" style="flex:1;background:#d23f49;color:#fff;border:0">🗑 רוקן את הפח (${data[k].filter(x=>arcGet(k,x.id)==="trash").length})</button></div>`:""}`:(k==="jobs"||k==="projects")&&cur==="archive"?`<div class="note">פריטים בארכיון. החלק ימינה לשחזור, שמאלה למחיקה.</div>`:""}
   ${listBody(k)}`;
 }
 const EMPTY={
@@ -1194,8 +1199,8 @@ function row(k,x){
     s=x.kind==="פרויקט"?[x.for_job,x.qty&&x.unit_price?`${x.qty} × ${ils(x.unit_price)}`:""].filter(Boolean).join(" · "):x.kind==="קבועה"?[x.cat!=="קבועה"?x.cat:"",x.date?heMonth(x.date.slice(0,7)):""].filter(Boolean).join(" · "):[x.cat,x.for_job,x.date?heDate(x.date):""].filter(Boolean).join(" · ");
     n=x.amount?ils(x.amount):"";p=[x.kind?`<span class="pill">${esc(x.kind==="פרויקט"?"פרויקט":"קבועה")}</span>`:"",x.vat?`<span class="pill">מע״מ ${ils(x.vat)}</span>`:"",/⚠/.test(x.notes||"")?`<span class="pill warn">לבדוק</span>`:""].filter(Boolean).join(" ")}
   if(k==="jobs"){const ic=[(x.photos||[]).length?`📷${(x.photos||[]).length}`:"",x.signature_path?"✍️":"",x.warranty_no?`🛡️${x.warranty_no}`:"",x.bill_later&&!x.morning_doc_id?"🧾ממתין":""].filter(Boolean).join(" ");
-    return `<button type="button" class="row" data-open-job="${esc(x.id)}"><span class="t">${esc(t)}</span><span class="n">${n}</span><span class="s">${esc(s)}${ic?" · "+ic:""}</span><span class="p">${p}</span></button>`}
-  if(k==="projects")return `<button type="button" class="row" data-open-project="${esc(x.id)}"><span class="t">${esc(t)}</span><span class="n"></span><span class="s">${esc(s)}</span><span class="p">${p}</span></button>`;
+    return `<div class="swipe">${swActions("jobs",x.id,arcGet("jobs",x.id))}<button type="button" class="row sw-face" data-open-job="${esc(x.id)}"><span class="t">${esc(t)}</span><span class="n">${n}</span><span class="s">${esc(s)}${ic?" · "+ic:""}</span><span class="p">${p}</span></button></div>`}
+  if(k==="projects")return `<div class="swipe">${swActions("projects",x.id,arcGet("projects",x.id))}<button type="button" class="row sw-face" data-open-project="${esc(x.id)}"><span class="t">${esc(t)}</span><span class="n"></span><span class="s">${esc(s)}</span><span class="p">${p}</span></button></div>`;
   const main=`<button type="button" class="row" data-edit="${k}" data-id="${esc(x.id)}"><span class="t">${esc(t)}</span><span class="n">${n}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button>`;
   if(!["tasks","debts","expenses"].includes(k))return main;
   const id=esc(x.id),done=k==="tasks"?x.done==="בוצע":x.paid==="שולם";
@@ -3063,13 +3068,52 @@ async function invToMorning(btn){
   toast(error?"השליחה ל-Morning נכשלה":(r&&r.message)||"נשלח");await loadAll();
 }
 
-let swEl=null,swX0=0,swDx=0,swMoved=false,swSuppress=false;
-function swClose(except){document.querySelectorAll(".sw-face").forEach(f=>{if(f!==except)f.style.transform=""})}
-document.addEventListener("touchstart",e=>{const face=e.target.closest(".sw-face");if(!face){swEl=null;return}swEl=face;swX0=e.touches[0].clientX;swDx=0;swMoved=false;swClose(face)},{passive:true});
-document.addEventListener("touchmove",e=>{if(!swEl)return;swDx=e.touches[0].clientX-swX0;if(Math.abs(swDx)>6)swMoved=true;const t=Math.max(-104,Math.min(104,swDx));swEl.style.transition="none";swEl.style.transform="translateX("+t+"px)"},{passive:true});
-document.addEventListener("touchend",()=>{if(!swEl)return;const el=swEl;el.style.transition="";if(swDx>60)el.style.transform="translateX(104px)";else if(swDx<-60)el.style.transform="translateX(-104px)";else el.style.transform="";if(swMoved)swSuppress=true;swEl=null});
-async function archiveQuote(id){await saveFu(id,{status:"ארכיון",next_date:null});toast("הועבר לארכיון 📥");render()}
-async function deleteQuote(id){await saveFu(id,{status:"נמחק",next_date:null});toast("לפח 🗑");render()}
+let swEl=null,swX0=0,swY0=0,swDx=0,swMoved=false,swAxis=0,swSuppress=false;
+function swClose(except){document.querySelectorAll(".sw-face").forEach(f=>{if(f!==except){f.style.transition="";f.style.transform=""}})}
+document.addEventListener("touchstart",e=>{const face=e.target.closest(".sw-face");if(!face){swEl=null;return}swEl=face;swX0=e.touches[0].clientX;swY0=e.touches[0].clientY;swDx=0;swMoved=false;swAxis=0;swClose(face)},{passive:true});
+document.addEventListener("touchmove",e=>{
+  if(!swEl)return;
+  const dx=e.touches[0].clientX-swX0, dy=e.touches[0].clientY-swY0;
+  if(!swAxis){if(Math.abs(dx)>8||Math.abs(dy)>8)swAxis=Math.abs(dx)>Math.abs(dy)?"x":"y";else return}
+  if(swAxis==="y"){swEl.style.transition="";swEl.style.transform="";swEl=null;return}
+  e.preventDefault();
+  swDx=dx;swMoved=true;const t=Math.max(-104,Math.min(104,dx));
+  swEl.style.transition="none";swEl.style.transform="translateX("+t+"px)";
+},{passive:false});
+document.addEventListener("touchend",()=>{if(!swEl)return;const el=swEl;el.style.transition="";if(swDx>55)el.style.transform="translateX(104px)";else if(swDx<-55)el.style.transform="translateX(-104px)";else el.style.transform="";if(swMoved)swSuppress=true;swEl=null});
+function arcAll(){return kvGet("arc")||{}}
+function arcGet(k,id){return (arcAll()[k]||{})[id]||""}
+async function arcSet(k,id,state){const a=arcAll();a[k]=a[k]||{};if(state)a[k][id]=state;else delete a[k][id];await kvSet("arc",a);render()}
+function swActions(k,id,state){
+  const e=esc(id);
+  const arch=`<button type="button" class="sw-act sw-arch" data-sw="${k}|${e}|archive">📥 ארכיון</button>`;
+  const del=`<button type="button" class="sw-act sw-del" data-sw="${k}|${e}|trash">🗑 מחק</button>`;
+  const rest=`<button type="button" class="sw-act sw-arch" data-sw="${k}|${e}|restore">↩️ שחזור</button>`;
+  const toArch=`<button type="button" class="sw-act sw-del" data-sw="${k}|${e}|archive">📥 ארכיון</button>`;
+  if(state==="archive")return rest+del;
+  if(state==="trash")return rest+toArch;
+  return arch+del;
+}
+async function doSwipe(ref){
+  const [k,id,act]=ref.split("|");
+  if(k==="quote"){
+    if(act==="archive")await saveFu(id,{status:"ארכיון",next_date:null});
+    else if(act==="trash")await saveFu(id,{status:"נמחק",next_date:null});
+    else await saveFu(id,{status:"פתוחה",next_date:addDays(today(),3)});
+    toast(act==="archive"?"לארכיון 📥":act==="trash"?"לפח 🗑":"שוחזר ↩️");render();return;
+  }
+  await arcSet(k,id,act==="restore"?"":act);
+  toast(act==="archive"?"לארכיון 📥":act==="trash"?"לפח 🗑":"שוחזר ↩️");
+}
+async function emptyTrashK(k){
+  const items=data[k].filter(x=>arcGet(k,x.id)==="trash");
+  if(!items.length){toast("הפח ריק");return}
+  if(!confirm(`לרוקן את הפח? ${items.length} ${k==="jobs"?"עבודות":"פרויקטים"} יימחקו לצמיתות.`))return;
+  const btn=$("#emptyTrashK");if(btn){btn.disabled=true;btn.textContent="מרוקן…"}
+  let ok=0;for(const x of items){const {error}=await sb.from(k).delete().eq("id",x.id);if(!error)ok++}
+  const a=arcAll();if(a[k]){for(const x of items)delete a[k][x.id];await kvSet("arc",a)}
+  await loadAll();toast(`הפח רוקן · ${ok} נמחקו`);render();
+}
 async function emptyTrash(){
   const trashed=data.morning_docs.filter(d=>d.type===10&&d.status===0&&fu(d).status==="נמחק");
   if(!trashed.length){toast("הפח ריק");return}
@@ -3079,9 +3123,10 @@ async function emptyTrash(){
   await loadAll();toast(`הפח רוקן · ${ok} נסגרו ב-Morning`);render();
 }
 document.addEventListener("click",async e=>{
-  const ar=e.target.closest("[data-arch]");if(ar){archiveQuote(ar.dataset.arch);return}
-  const dl=e.target.closest("[data-del]");if(dl){deleteQuote(dl.dataset.del);return}
+  const swf=e.target.closest(".sw-face");if(swf){if(swSuppress){swSuppress=false;return}if(swf.style.transform&&swf.style.transform!=="translateX(0px)"){swf.style.transform="";return}}
+  const sw=e.target.closest("[data-sw]");if(sw){doSwipe(sw.dataset.sw);return}
   if(e.target.closest("#emptyTrash")){emptyTrash();return}
+  const etk=e.target.closest("#emptyTrashK");if(etk){emptyTrashK(etk.dataset.k);return}
   if(e.target.closest("#logout")){try{localStorage.removeItem(FID);localStorage.removeItem("aharon-app-data")}catch(x){}await sb.auth.signOut();return}
   if(e.target.closest("#faceToggle")){if(getFid()){try{localStorage.removeItem(FID)}catch(x){}toast("Face ID כובה")}else if(await canFaceId()){await enableFaceId()}else toast("המכשיר הזה לא תומך ב-Face ID");render();return}
   if(e.target.closest("#backProj")){curProject=null;selPt=null;render();return}
@@ -3116,7 +3161,7 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#mergeBtn")){const v=$("#mergeSel").value;if(!v){toast("בחר לקוח לאיחוד");return}mergeClient(v,curClient,e.target.closest("#mergeBtn"));return}
   const um=e.target.closest("[data-unmerge]");if(um){unmerge(um.dataset.unmerge,um);return}
   if(e.target.closest("[data-voice]")){voiceSheet();return}
-  const qd=e.target.closest("[data-quote]");if(qd){if(swSuppress){swSuppress=false;return}if(qd.classList.contains("sw-face")&&qd.style.transform&&qd.style.transform!=="translateX(0px)"){qd.style.transform="";return}openQuote(qd.dataset.quote);return}
+  const qd=e.target.closest("[data-quote]");if(qd){openQuote(qd.dataset.quote);return}
   const iv=e.target.closest("[data-inv]");if(iv){invSheet(iv.dataset.inv);return}
   const im=e.target.closest("[data-invm]");if(im){invMonth=ymAdd(invMonth||ymNow(),Number(im.dataset.invm));if(filt.invoices==="check")filt.invoices="all";render();return}
   if(e.target.closest("#invAcc")){e.preventDefault();invSetAccountant();return}
@@ -3157,7 +3202,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v100";
+const APP_VER="aharon-app-v101";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
