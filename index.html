@@ -428,18 +428,32 @@ function owedClient(c){
 function balances(){const g=k=>{const r=(data.app_settings||[]).find(s=>s.key===k);if(!r)return null;try{return JSON.parse(r.value)}catch(e){return null}};
   const man=g("balances_manual");if(man&&man.rows)return {...man,manual:true};
   const sh=g("balances");return sh?{...sh,manual:false}:null}
-function balRow(r,i){return `<div class="balrow" style="display:flex;gap:8px;margin:6px 0"><input class="bn" value="${esc((r&&r.name)||"")}" placeholder="שם חשבון" style="flex:1"><input class="ba" inputmode="decimal" dir="ltr" value="${r&&r.amount!=null?esc(r.amount):""}" placeholder="0" style="width:120px"><button type="button" class="btn ghost" data-bal="del" style="padding:6px 10px">🗑</button></div>`}
+// account rows only (drop any old auto/manual "total" rows – the total is computed now)
+function balAccRows(B){return (B&&B.rows?B.rows:[]).filter(r=>r&&r.name&&!/^\s*(סה|ס"ה|ס״ה|סך|תזרים|יתרה כולל)/.test(r.name))}
+const ilsSigned=n=>(num(n)<0?"−₪"+Math.abs(Math.round(num(n))).toLocaleString("he-IL"):"₪"+Math.round(num(n)).toLocaleString("he-IL"));
+function balRow(r){r=r||{};const neg=num(r.amount)<0,mag=(r.amount!=null&&r.amount!=="")?Math.abs(num(r.amount)):"";
+  return `<div class="balrow" data-neg="${neg?1:0}" style="display:flex;gap:6px;margin:6px 0;align-items:center">
+   <input class="bn" value="${esc(r.name||"")}" placeholder="שם חשבון" style="flex:1;min-width:0">
+   <button type="button" class="btn ghost bsign" data-bal="sign" title="חיובי / מינוס" style="padding:8px 13px;font-weight:800;font-size:17px;color:${neg?"var(--bad)":"var(--good)"}">${neg?"−":"+"}</button>
+   <input class="ba" inputmode="decimal" dir="ltr" value="${mag!==""?esc(mag):""}" placeholder="0" style="width:92px">
+   <button type="button" class="btn ghost" data-bal="del" style="padding:8px 10px">🗑</button></div>`}
+function balSum(){return [...document.querySelectorAll("#balRows .balrow")].reduce((a,d)=>a+(d.dataset.neg==="1"?-1:1)*Math.abs(num(d.querySelector(".ba").value)),0)}
+document.addEventListener("input",e=>{if(e.target.classList&&e.target.classList.contains("ba"))balLiveTotal()});
+function balLiveTotal(){const t=$("#balTot");if(t){const s=balSum();t.textContent=ilsSigned(s);t.style.color=s<0?"var(--bad)":"inherit"}}
 function balancesSection(){const B=balances();
-  if(balEdit){const rows=(B&&B.rows&&B.rows.length)?B.rows:[{name:'עו"ש',amount:0}];
+  if(balEdit){const rows=balAccRows(B);if(!rows.length)rows.push({name:'עו"ש',amount:0});
     return `<section class="list" aria-label="עריכת יתרות"><div class="grp"><span>💰 עריכת יתרות</span></div>
+     <div class="note" style="margin:2px 2px 6px">הכפתור + / − קובע אם היתרה חיובית או במינוס.</div>
      <div id="balRows">${rows.map(balRow).join("")}</div>
-     <button type="button" class="btn ghost" data-bal="add" style="width:100%;margin-top:6px">+ הוסף שורה</button>
+     <button type="button" class="btn ghost" data-bal="add" style="width:100%;margin-top:6px">+ הוסף חשבון</button>
+     <div class="sum" style="margin-top:8px"><span>סה״כ</span><span id="balTot">${ilsSigned(rows.reduce((a,r)=>a+num(r.amount),0))}</span></div>
      <div class="bar" style="margin-top:8px"><button type="button" class="btn" data-bal="save" style="flex:1">💾 שמור</button><button type="button" class="btn ghost" data-bal="cancel" style="flex:1">ביטול</button></div></section>`}
-  if(!B||!B.rows||!B.rows.length)return `<section class="list"><div class="grp"><span>💰 יתרות</span></div><button type="button" class="btn ghost" data-bal="edit" style="width:100%">➕ הוסף יתרות</button></section>`;
-  const tot=B.rows.filter(r=>/סה|ס"ה|ס״ה|תזרים/.test(r.name)),acc=B.rows.filter(r=>!tot.includes(r));
+  const acc=balAccRows(B);
+  if(!acc.length)return `<section class="list"><div class="grp"><span>💰 יתרות</span></div><button type="button" class="btn ghost" data-bal="edit" style="width:100%">➕ הוסף יתרות</button></section>`;
+  const sum=acc.reduce((a,r)=>a+num(r.amount),0);
   return `<section class="list" aria-label="יתרות"><div class="grp"><span>💰 יתרות</span><button type="button" data-bal="edit" style="background:none;border:0;color:var(--accent);font:inherit;cursor:pointer">✏️ עריכה</button></div>
-   ${acc.map(r=>`<div class="sum plain"><span>${esc(r.name)}${r.note?` <small>(${esc(r.note)})</small>`:""}</span><span>${ils(r.amount)}</span></div>`).join("")}
-   ${tot.map(r=>`<div class="sum"><span>${esc(r.name)}</span><span>${ils(r.amount)}</span></div>`).join("")}</section>`}
+   ${acc.map(r=>`<div class="sum plain"><span>${esc(r.name)}${r.note?` <small>(${esc(r.note)})</small>`:""}</span><span style="${num(r.amount)<0?"color:var(--bad)":""}">${ilsSigned(r.amount)}</span></div>`).join("")}
+   <div class="sum"><span>סה״כ</span><span style="${sum<0?"color:var(--bad)":""}">${ilsSigned(sum)}</span></div></section>`}
 async function saveBalances(rows){const v={rows,at:new Date().toISOString(),manual:true},row={key:"balances_manual",value:JSON.stringify(v),updated_at:new Date().toISOString()};
   const {error}=await sb.from("app_settings").upsert(row);if(error){toast("השמירה נכשלה");return}
   const a=data.app_settings=data.app_settings||[],i=a.findIndex(x=>x.key==="balances_manual");if(i>=0)a[i]=row;else a.push(row);balEdit=false;render()}
@@ -2219,6 +2233,25 @@ function textSheet(p){
 }
 function projQuote(p){return p.quote_doc_id&&data.morning_docs.find(d=>d.id===p.quote_doc_id)}
 function projOfQuote(id){return data.projects.find(p=>p.quote_doc_id===id)}
+function projJobOf(p){return p.job_id&&data.jobs.find(j=>j.id===p.job_id)}
+// per-project documents: warranty certificate + integrity confirmation, on the project's linked job
+function projDocs(p){
+  const j=projJobOf(p);
+  if(!j)return `<section class="jcard" style="margin-top:10px"><h3>📄 מסמכי הפרויקט</h3>
+    <div class="note" style="margin:0">תעודת אחריות ואישור תקינות מופקים מהעבודה של הפרויקט וממולאים מהפרטים שלו. פתח קודם עבודה מהפרויקט (הכפתור למעלה).</div></section>`;
+  const hasRep=!!j.report_path, wNo=j.warranty_no;
+  return `<section class="jcard" style="margin-top:10px"><h3>📄 מסמכי הפרויקט</h3>
+   <div style="display:grid;gap:12px">
+    <div>
+     <div style="font-weight:700;margin-bottom:5px">🛡️ תעודת אחריות${wNo?` <span class="pill good">מס׳ ${esc(wNo)}</span>`:""}</div>
+     <div class="bar" style="margin:0"><button class="btn" type="button" data-warr="${esc(j.id)}" style="flex:1">${wNo?"✏️ הפקה / שליחה מחדש":"🛡️ הפקה ושליחה"}</button>${j.warranty_path?`<button class="btn ghost" type="button" data-jfile="${esc(j.warranty_path)}">📄 התעודה</button>`:""}</div>
+    </div>
+    <div>
+     <div style="font-weight:700;margin-bottom:5px">📋 אישור תקינות${hasRep?` <span class="pill good">דוח ${esc(j.report_no||"")}</span>`:""}</div>
+     <div class="bar" style="margin:0"><button class="btn" type="button" data-report="${esc(j.id)}" style="flex:1">${hasRep?"✏️ עריכה":"📋 הפקה"}</button>${hasRep?`<button class="btn ghost" type="button" data-jfile="${esc(j.report_path)}">📄 פתיחה</button><button class="btn ghost" type="button" data-repshare="${esc(j.id)}">📲 שליחה</button>`:""}</div>
+    </div>
+   </div></section>`;
+}
 function countsText(p){return ["cam","net","wifi","audio","other"].filter(k=>cnt(p,k)).map(k=>`${cnt(p,k)} ${({cam:"מצלמות",net:"נק׳ רשת",wifi:"נק׳ WiFi",audio:"אודיו",other:"אחר"})[k]}`).join(" · ")}
 function projLinks(p){
   const qd=projQuote(p), job=p.job_id&&data.jobs.find(j=>j.id===p.job_id);
@@ -2275,6 +2308,7 @@ async function projectView(m){
    ${[p.client,p.address,p.status].some(Boolean)?`<div class="note">${esc([p.client,p.address,p.status].filter(Boolean).join(" · "))}</div>`:""}
    ${wazeBtn(p.address)}
    ${projLinks(p)}
+   ${projDocs(p)}
    <h2>תמונות (${(p.photos||[]).length})</h2>${galleryHtml("projects",p,"pPhotos")}
    ${p.plan_path?`
    <div class="palette" role="group" aria-label="מה לסמן">${Object.entries(PT).map(([k,v])=>`<button type="button" data-pt="${k}" aria-pressed="${k===ptType}"><span class="dot" style="background:${v.c}">${v.s}</span>${v.l}</button>`).join("")}</div>
@@ -2292,6 +2326,8 @@ async function projectView(m){
    <button class="btn ghost" type="button" id="textProj2">${p.notes||Object.keys(p.manual||{}).length?"עריכת התיאור והכמויות":"הוספת תיאור בכתב"}</button>`;
   const f=$("#planFile");if(f)f.onchange=()=>f.files[0]&&uploadPlan(p,f.files[0]);
   const pp=$("#pPhotos");if(pp)pp.onchange=e=>addPhotos(p,[...e.target.files],"projects");loadThumbs(m);
+  m.querySelectorAll("[data-jfile]").forEach(b=>b.onclick=()=>openJobFile(b.dataset.jfile));
+  m.querySelectorAll("[data-warr]").forEach(b=>b.onclick=()=>{const j=data.jobs.find(x=>x.id===b.dataset.warr);if(j)issueSheet(j,true)});
   if(!p.plan_path)return;
   const img=$("#planImg");
   if(!planUrl[p.plan_path]){const {data:s}=await sb.storage.from("plans").createSignedUrl(p.plan_path,3600*12);planUrl[p.plan_path]=s&&s.signedUrl}
@@ -2552,9 +2588,10 @@ document.addEventListener("click",async e=>{
   const bl=e.target.closest("[data-bal]");if(bl){const v=bl.dataset.bal;
     if(v==="edit"){balEdit=true;render()}
     else if(v==="cancel"){balEdit=false;render()}
-    else if(v==="add"){const c=document.getElementById("balRows");if(c)c.insertAdjacentHTML("beforeend",balRow({},c.children.length))}
-    else if(v==="del"){const r=bl.closest(".balrow");if(r)r.remove()}
-    else if(v==="save"){const rows=[...document.querySelectorAll("#balRows .balrow")].map(d=>({name:d.querySelector(".bn").value.trim(),amount:num(d.querySelector(".ba").value)})).filter(r=>r.name);saveBalances(rows)}
+    else if(v==="add"){const c=document.getElementById("balRows");if(c){c.insertAdjacentHTML("beforeend",balRow({}));balLiveTotal()}}
+    else if(v==="del"){const r=bl.closest(".balrow");if(r){r.remove();balLiveTotal()}}
+    else if(v==="sign"){const r=bl.closest(".balrow");if(r){const neg=r.dataset.neg!=="1";r.dataset.neg=neg?"1":"0";bl.textContent=neg?"−":"+";bl.style.color=neg?"var(--bad)":"var(--good)";balLiveTotal()}}
+    else if(v==="save"){const rows=[...document.querySelectorAll("#balRows .balrow")].map(d=>{const name=d.querySelector(".bn").value.trim();const amt=(d.dataset.neg==="1"?-1:1)*Math.abs(num(d.querySelector(".ba").value));return{name,amount:amt}}).filter(r=>r.name);saveBalances(rows)}
     return}
   const ac=e.target.closest("[data-addcost]");if(ac){const jb=data.jobs.find(x=>x.id===ac.dataset.addcost);if(jb)openSheet("expenses",null,{for_job:jb.client||"",kind:"פרויקט",date:jb.date||today()});return}
   const fr=e.target.closest("[data-finrec]");if(fr){const d=finScope==="year"?finY+"-"+pad2(new Date().getMonth()+1)+"-01":finY+"-"+pad2(finM)+"-01";openSheet("expenses",null,{cat:fr.dataset.finrec,date:d,vendor:fr.dataset.finrec});return}
