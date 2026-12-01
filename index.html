@@ -2380,18 +2380,18 @@ function profitSheet(j){
 }
 document.addEventListener("click",e=>{const r=e.target.closest("[data-report]");if(r){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===r.dataset.report);if(j)reportSheet(j);return}
   const pe=e.target.closest("[data-profitedit]");if(pe){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===pe.dataset.profitedit);if(j)profitSheet(j);return}
-  const s=e.target.closest("[data-repshare]");if(s){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===s.dataset.repshare);if(j)shareReport(j);return}
+  const s=e.target.closest("[data-repshare]");if(s){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===s.dataset.repshare);if(j)docSendMenu("rep",j);return}
   const pf=e.target.closest("[data-profit]");if(pf){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===pf.dataset.profit);if(j)previewProfit(j);return}
-  const ps=e.target.closest("[data-profitshare]");if(ps){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ps.dataset.profitshare);if(j)shareProfit(j);return}
+  const ps=e.target.closest("[data-profitshare]");if(ps){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ps.dataset.profitshare);if(j)docSendMenu("profit",j);return}
   const ws=e.target.closest("[data-wshare]");if(ws){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ws.dataset.wshare);if(j&&j.warranty_path)shareStoredPdf(j.warranty_path,`תעודת אחריות ${j.warranty_no||""} - ${j.client||""} - אהרן מערכות.pdf`);return}
   const dpv=e.target.closest("[data-docprev]");if(dpv){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dpv.dataset.docprev);if(!j)return;const t=dpv.dataset.doctype;
     if(t==="warr")previewWarranty(j);
     else if(t==="inv"){j.invoice_path?openJobFile(j.invoice_path):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
     else{previewReport(j)}return}
   const dsh=e.target.closest("[data-docshare]");if(dsh){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dsh.dataset.docshare);if(!j)return;const t=dsh.dataset.doctype;
-    if(t==="warr")shareWarranty(j);
+    if(t==="warr")docSendMenu("warr",j);
     else if(t==="inv"){j.invoice_path?shareStoredPdf(j.invoice_path,`חשבונית - ${j.client||""} - אהרן מערכות.pdf`):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
-    else{shareReport(j)}return}
+    else{docSendMenu("rep",j)}return}
   const ded=e.target.closest("[data-docedit]");if(ded){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ded.dataset.docedit);if(!j)return;const t=ded.dataset.doctype;t==="inv"?issueSheet(j,false):t==="warr"?warrantySheet(j):reportSheet(j);return}
   const ss=e.target.closest("[data-sendsel]");if(ss){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ss.dataset.sendsel);if(!j)return;
     const sec=ss.closest("section")||document;const types=[...sec.querySelectorAll("[data-selsend]:checked")].map(x=>x.dataset.selsend);
@@ -2452,6 +2452,53 @@ async function sharePdf(canvasFn,filename,text){
     if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text})}catch(e){}}
     else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast("המסמך ירד")}
   }catch(e){toast("לא הצלחתי להכין את המסמך")}
+}
+async function downloadPdf(canvasFn,filename){try{if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}const c=await canvasFn();const blob=await canvasToPdfBlob(c);const name=String(filename).replace(/\.(png|jpe?g)$/i,".pdf").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim();const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast("המסמך ירד")}catch(e){toast("ההורדה נכשלה")}}
+async function emailDoc(canvasFn,filename,to,subject){
+  const murl=((data.app_settings||[]).find(x=>x.key==="mailer_url")||{}).value;
+  const msec=((data.app_settings||[]).find(x=>x.key==="mailer_secret")||{}).value;
+  if(!murl||!msec){toast("שליחת מייל לא מוגדרת");return false}
+  toast("שולח מייל…");
+  try{
+    if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}
+    const c=await canvasFn();const blob=await canvasToPdfBlob(c);
+    const name=String(filename).replace(/\.(png|jpe?g)$/i,".pdf").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim();
+    const path="owner/outbox-"+Date.now()+".pdf";
+    const up=await sb.storage.from("jobfiles").upload(path,blob,{contentType:"application/pdf",upsert:true});
+    if(up.error)throw up.error;
+    const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,3600);
+    if(!s||!s.signedUrl)throw new Error("no url");
+    const html=`שלום,<br><br>מצורף המסמך: ${esc(name.replace(/\.pdf$/,""))}.<br><br>בברכה,<br>אהרן מערכות · 055-975-9822<br>aharonsystems.com`;
+    await fetch(murl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({secret:msec,to,subject,html,attachments:[{name,url:s.signedUrl}]})});
+    toast("נשלח למייל ✓");return true;
+  }catch(e){toast("שליחת המייל נכשלה");return false}
+}
+function docMeta(kind,j){
+  if(kind==="warr")return {fn:()=>warrantyCanvas(j),name:`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.pdf`,subject:`תעודת אחריות – ${j.client||projNameOf(j)} – אהרן מערכות`,to:j.client_email||""};
+  if(kind==="rep")return j.report_data?{fn:()=>reportCanvas(j),name:`אישור תקינות ${(j.report_data&&j.report_data.no)||""} - ${projNameOf(j)} - אהרן מערכות.pdf`,subject:`אישור תקינות – ${j.client||projNameOf(j)} – אהרן מערכות`,to:j.client_email||""}:null;
+  if(kind==="profit")return {fn:()=>profitCanvas(j),name:`עלות ורווח - ${projNameOf(j)} - אהרן מערכות.pdf`,subject:`עלות ורווח (פנימי) – ${projNameOf(j)}`,to:""};
+  return null;
+}
+function docSendMenu(kind,j){
+  const meta=docMeta(kind,j);
+  if(!meta){toast("קודם ממלאים את הבדיקה (✏️)");return reportSheet(j)}
+  const ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;background:rgba(10,20,45,.5);display:flex;align-items:flex-end;justify-content:center;z-index:99999";
+  ov.innerHTML=`<div style="background:var(--card,#fff);color:var(--text,#0c1d47);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px">
+    <div style="font-weight:800;text-align:center;font-size:16px">שליחת המסמך</div>
+    <button class="btn" type="button" data-act="email" style="width:100%">📧 שליחה אוטומטית במייל (מאהרן מערכות)</button>
+    <button class="btn" type="button" data-act="share" style="width:100%">📲 וואטסאפ / שיתוף</button>
+    <button class="btn ghost" type="button" data-act="download" style="width:100%">⬇️ הורדת PDF</button>
+    <button class="btn ghost" type="button" data-act="cancel" style="width:100%">ביטול</button></div>`;
+  document.body.appendChild(ov);
+  const close=()=>ov.remove();
+  ov.addEventListener("click",async e=>{
+    if(e.target===ov)return close();
+    const b=e.target.closest("[data-act]");if(!b)return;const act=b.dataset.act;close();
+    if(act==="share")return sharePdf(meta.fn,meta.name,meta.subject);
+    if(act==="download")return downloadPdf(meta.fn,meta.name);
+    if(act==="email"){const to=(prompt("כתובת מייל לשליחה:",meta.to||"")||"").trim();if(to)emailDoc(meta.fn,meta.name,to,meta.subject);return}
+  });
 }
 async function startScan(){
   const ov=document.createElement("div");ov.className="scan";
@@ -3053,7 +3100,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v92";
+const APP_VER="aharon-app-v93";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
