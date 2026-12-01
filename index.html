@@ -2269,14 +2269,14 @@ async function reportCanvas(j){
   const drawSection=(yy,title,rs)=>{
     g.fillStyle=ACC;rr(g,W-P-16,yy-14,16,16,4);g.fill();
     g.textAlign="right";g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText(title,W-P-26,yy);
-    let by=yy+16;g.fillStyle="#f6f8fc";const boxH=sectionH(rs)-16;rr(g,P,by,contentW,boxH,12);g.fill();g.strokeStyle="#e6ebf4";g.lineWidth=1;rr(g,P,by,contentW,boxH,12);g.stroke();
-    let ry=by+40;
+    let by=yy+30;g.fillStyle="#f6f8fc";const boxH=sectionH(rs)-30;rr(g,P,by,contentW,boxH,12);g.fill();g.strokeStyle="#e6ebf4";g.lineWidth=1;rr(g,P,by,contentW,boxH,12);g.stroke();
+    let ry=by+34;
     for(const r of rs){
       const mark=r.ok===true?["✓","#1aa06a"]:r.ok===false?["✗","#c0392b"]:["•","#8591a8"];
       g.fillStyle=mark[1];g.beginPath();g.arc(W-P-22,ry-5,9.5,0,7);g.fill();g.fillStyle="#fff";g.font="800 12px Heebo, Arial";g.textAlign="center";g.fillText(mark[0],W-P-22,ry-1);
-      g.textAlign="right";g.fillStyle=NAVY;g.font="700 14.5px Heebo, Arial";g.fillText(r.label,W-P-48,ry);
+      g.textAlign="right";g.fillStyle=NAVY;g.font="800 15px Heebo, Arial";g.fillText(r.label,W-P-48,ry);
       const lblW=g.measureText(r.label).width;
-      g.fillStyle="#44506a";g.font="400 14.5px Heebo, Arial";
+      g.fillStyle="#1f2a44";g.font="600 14.5px Heebo, Arial";
       const dl=wrap(g,r.detail,contentW-240);
       dl.forEach((l,i)=>{g.fillText(l,W-P-48-lblW-16,ry+i*23)});
       ry+=Math.max(36,dl.length*24+14);
