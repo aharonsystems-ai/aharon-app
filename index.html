@@ -372,7 +372,7 @@ const warrantyEnd=j=>{if(!j.date)return null;const d=new Date(j.date+"T12:00:00Z
 const warrantyOf=j=>{const e=warrantyEnd(j);if(!e||j.date>today())return "";return e>=today()?"on":"off"};
 function owedOf(j){if((!j.paid||j.paid==="לא ידוע")&&!j.morning_doc_id)return Math.max(0,num(j.price));if(j.paid==="לא")return Math.max(0,num(j.price)-num(j.paid_amount));if(j.paid==="חלקי")return Math.max(0,num(j.price)-num(j.paid_amount));return 0}
 // per-project costs: expenses tagged kind="פרויקט" whose "עבור לקוח/פרויקט" matches the job. Net of VAT (מע״מ מול מע״מ).
-function jobCosts(j){const c=canon(j.client||"");if(!c)return [];return data.expenses.filter(x=>x.kind==="פרויקט"&&canon(x.for_job||"")===c)}
+function jobCosts(j){const keys=[...new Set([canon(j.place||""),canon(j.client||"")].filter(Boolean))];if(!keys.length)return [];return data.expenses.filter(x=>x.kind==="פרויקט"&&keys.includes(canon(x.for_job||"")))}
 function jobCostTotal(j){return jobCosts(j).reduce((a,x)=>a+(num(x.amount)-num(x.vat)),0)}
 function hasJobCosts(j){return jobCosts(j).length>0}
 function profitOf(j){if(hasJobCosts(j))return num(j.price)-jobCostTotal(j);if(j.profit!==null&&j.profit!==undefined)return num(j.profit);if(j.cost!==null&&j.cost!==undefined)return num(j.price)-num(j.cost);return 0}
@@ -2593,7 +2593,7 @@ document.addEventListener("click",async e=>{
     else if(v==="sign"){const r=bl.closest(".balrow");if(r){const neg=r.dataset.neg!=="1";r.dataset.neg=neg?"1":"0";bl.textContent=neg?"−":"+";bl.style.color=neg?"var(--bad)":"var(--good)";balLiveTotal()}}
     else if(v==="save"){const rows=[...document.querySelectorAll("#balRows .balrow")].map(d=>{const name=d.querySelector(".bn").value.trim();const amt=(d.dataset.neg==="1"?-1:1)*Math.abs(num(d.querySelector(".ba").value));return{name,amount:amt}}).filter(r=>r.name);saveBalances(rows)}
     return}
-  const ac=e.target.closest("[data-addcost]");if(ac){const jb=data.jobs.find(x=>x.id===ac.dataset.addcost);if(jb)openSheet("expenses",null,{for_job:jb.client||"",kind:"פרויקט",date:jb.date||today()});return}
+  const ac=e.target.closest("[data-addcost]");if(ac){const jb=data.jobs.find(x=>x.id===ac.dataset.addcost);if(jb)openSheet("expenses",null,{for_job:jb.place||jb.client||"",kind:"פרויקט",date:jb.date||today()});return}
   const fr=e.target.closest("[data-finrec]");if(fr){const d=finScope==="year"?finY+"-"+pad2(new Date().getMonth()+1)+"-01":finY+"-"+pad2(finM)+"-01";openSheet("expenses",null,{cat:fr.dataset.finrec,date:d,vendor:fr.dataset.finrec});return}
   const fn=e.target.closest("[data-fin]");if(fn){const v=fn.dataset.fin;
     if(v==="noop"){}
