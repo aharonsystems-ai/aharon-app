@@ -2096,8 +2096,8 @@ async function warrantyCanvas(j){
   // installed systems — prefer the real components from the report, else high-level detection
   let installed=[];
   const rd=j.report_data;
-  if(rd&&Array.isArray(rd.alarm))installed=rd.alarm.map(r=>r&&r.detail?r.detail.trim():"").filter(Boolean);
-  if(rd&&Array.isArray(rd.cams))installed=installed.concat(rd.cams.map(r=>r&&r.detail?r.detail.trim():"").filter(Boolean));
+  if(rd&&Array.isArray(rd.alarm))installed=rd.alarm.filter(r=>r&&r.detail&&r.ok!==false).map(r=>r.detail.trim());
+  if(rd&&Array.isArray(rd.cams))installed=installed.concat(rd.cams.filter(r=>r&&r.detail&&r.ok!==false).map(r=>r.detail.trim()));
   if(!installed.length)installed=guessItems(j);
   if(!installed.length){installed=String(j.summary||j.work||"").split(/\n|،|,|·/).map(s=>s.trim()).filter(Boolean).slice(0,6);}
   if(!installed.length)installed=[String(j.kind||j.place||"מערכת שהותקנה")];
