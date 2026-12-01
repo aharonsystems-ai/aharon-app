@@ -451,9 +451,15 @@ function balancesSection(){const B=balances();
   const acc=balAccRows(B);
   if(!acc.length)return `<section class="list"><div class="grp"><span>💰 יתרות</span></div><button type="button" class="btn ghost" data-bal="edit" style="width:100%">➕ הוסף יתרות</button></section>`;
   const sum=acc.reduce((a,r)=>a+num(r.amount),0);
-  return `<section class="list" aria-label="יתרות"><div class="grp"><span>💰 יתרות</span><button type="button" data-bal="edit" style="background:none;border:0;color:var(--accent);font:inherit;cursor:pointer">✏️ עריכה</button></div>
+  let owed=0,debt=0;try{owed=(typeof owedParts==="function"?num(owedParts().total):0)}catch(e){}
+  try{debt=(data.debts||[]).filter(d=>!isOwed(d)&&d.paid!=="שולם").reduce((a,d)=>a+num(d.amount),0)}catch(e){}
+  const net=sum+owed-debt;
+  return `<section class="list" aria-label="יתרות ומצב נטו"><div class="grp"><span>💰 יתרות ומצב נטו</span><button type="button" data-bal="edit" style="background:none;border:0;color:var(--accent);font:inherit;cursor:pointer">✏️ עריכה</button></div>
    ${acc.map(r=>`<div class="sum plain"><span>${esc(r.name)}${r.note?` <small>(${esc(r.note)})</small>`:""}</span><span style="${num(r.amount)<0?"color:var(--bad)":""}">${ilsSigned(r.amount)}</span></div>`).join("")}
-   <div class="sum"><span>סה״כ</span><span style="${sum<0?"color:var(--bad)":""}">${ilsSigned(sum)}</span></div></section>`}
+   <div class="sum"><span>סה״כ בחשבונות</span><span style="${sum<0?"color:var(--bad)":""}">${ilsSigned(sum)}</span></div>
+   <div class="sum plain"><span>+ חייבים לי</span><span style="color:var(--good)">+${ils(owed)}</span></div>
+   <div class="sum plain"><span>− אני חייב</span><span style="color:var(--bad)">-${ils(debt)}</span></div>
+   <div class="sum" style="border-top:2px solid var(--line,#e6ecf6)"><span>מצב נטו (כולל חובות)</span><span style="${net<0?"color:var(--bad)":"color:var(--good)"}">${ilsSigned(net)}</span></div></section>`}
 async function saveBalances(rows){const v={rows,at:new Date().toISOString(),manual:true},row={key:"balances_manual",value:JSON.stringify(v),updated_at:new Date().toISOString()};
   const {error}=await sb.from("app_settings").upsert(row);if(error){toast("השמירה נכשלה");return}
   const a=data.app_settings=data.app_settings||[],i=a.findIndex(x=>x.key==="balances_manual");if(i>=0)a[i]=row;else a.push(row);balEdit=false;render()}
