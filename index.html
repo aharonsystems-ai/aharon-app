@@ -2435,10 +2435,12 @@ async function canvasToPdfBlob(canvas){
   await loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
   const JSP=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;
   const pdf=new JSP({orientation:"p",unit:"mm",format:"a4"});
-  const pw=210,ph=297,imgW=pw,imgH=canvas.height*pw/canvas.width;
+  const pw=210,ph=297;
+  let imgW=pw,imgH=canvas.height*pw/canvas.width;
+  if(imgH>ph){imgH=ph;imgW=canvas.width*ph/canvas.height;}
+  const x=(pw-imgW)/2;
   const img=canvas.toDataURL("image/jpeg",0.95);
-  if(imgH<=ph+0.5){pdf.addImage(img,"JPEG",0,0,imgW,imgH,undefined,"FAST");}
-  else{let y=0;while(y<imgH-0.5){if(y>0)pdf.addPage();pdf.addImage(img,"JPEG",0,-y,imgW,imgH,undefined,"FAST");y+=ph;}}
+  pdf.addImage(img,"JPEG",x,0,imgW,imgH,undefined,"FAST");
   return pdf.output("blob");
 }
 async function sharePdf(canvasFn,filename,text){
@@ -3053,7 +3055,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v90";
+const APP_VER="aharon-app-v91";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
