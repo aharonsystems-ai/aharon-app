@@ -1737,7 +1737,8 @@ async function issueSheet(j,withW){
    </div>
    <h4 class="sec">המייל</h4>
    <div class="f"><label for="iTxt">סיכום העבודה במייל</label><textarea id="iTxt" style="min-height:70px">${esc(sum)}</textarea></div>
-   <div class="actions"><button class="btn ghost" type="button" id="iPrev">👁️ תצוגה מקדימה</button><button class="btn" type="button" id="iGo">שליחה</button><button class="btn ghost" type="button" data-close>סגירה</button></div>
+   <div class="actions"><button class="btn ghost" type="button" id="iPrev">👁️ תצוגה מקדימה</button><button class="btn" type="button" id="iGo">שליחה</button></div>
+   <div class="actions" style="margin-top:6px"><button class="btn ghost" type="button" id="iSave" style="flex:1">💾 שמירה וסגירה (בלי להפיק)</button><button class="btn ghost" type="button" data-close>סגירה</button></div>
    <div class="note" id="iMsg" hidden></div></form>`;
   el.hidden=false;
   const form=$("#edit");form.addEventListener("input",()=>{form.dataset.dirty="1"});
@@ -1759,6 +1760,10 @@ async function issueSheet(j,withW){
   const call=async b=>{const res=await sb.functions.invoke("issue",{body:b});let r=res.data;if(res.error&&res.error.context&&res.error.context.json){try{r=await res.error.context.json()}catch(x){}}return r||{ok:false,message:"אין תשובה מהשרת"}};
   el.onclick=async e=>{
     if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true;return}
+    if(e.target.closest("#iSave")){const up={};const em=$("#iMail").value.trim(),ph=$("#iPhone").value.trim(),ad=$("#iAddr").value.trim();
+      if(em&&em!==(j.client_email||""))up.client_email=em;if(ph&&ph!==(j.phone||""))up.phone=ph;if(ad&&ad!==j.address&&ad!==j.place)up.address=ad;
+      if(Object.keys(up).length){up.updated_at=new Date().toISOString();const {error}=await sb.from("jobs").update(up).eq("id",j.id);if(error){msg("השמירה נכשלה");return}}
+      form.dataset.dirty="";toast("נשמר ✓");el.hidden=true;await loadAll();return}
     if(e.target.closest("#iPrev")){const b=e.target.closest("#iPrev");const b0=body("preview");if(mode()==="linked")b0.with_invoice=false;
       const w1=b0.with_invoice?window.open("","_blank"):null,w2=b0.warranty.no?window.open("","_blank"):null;
       b.disabled=true;b.textContent="מכין…";msg("");const r=await call(b0);b.disabled=false;b.textContent="👁️ תצוגה מקדימה";
