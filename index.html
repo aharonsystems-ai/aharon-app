@@ -1515,10 +1515,12 @@ async function jobView(m){
 
    ${(()=>{const costs=jobCosts(j),ct=jobCostTotal(j),pr=num(j.price),prof=pr-ct,mg=pr?Math.round(prof/pr*100):0,by={};costs.forEach(x=>{const k=x.cat||"אחר";by[k]=(by[k]||0)+(num(x.amount)-num(x.vat))});
     return `<section class="jcard"><h3>💵 עלויות ורווח <small>(נטו, ללא מע״מ)</small></h3>
-     ${costs.length?`<div class="list" style="margin:0">${Object.entries(by).map(([c,v])=>`<div class="sum plain"><span>${esc(c)}</span><span>${ils(v)}</span></div>`).join("")}<div class="sum"><span>סה״כ עלות</span><span>${ils(ct)}</span></div></div>`:`<div class="note" style="margin:0">עדיין לא הוזנו עלויות לפרויקט הזה — הרווח יופיע כ־? עד שתזין.</div>`}
-     <div class="sum plain"><span>גבייה</span><span>${ils(pr)}</span></div>
-     <div class="sum"><span>רווח</span><span>${costs.length?ils(prof)+` · <span class="pill ${mg>=50?"good":mg>=0?"":"bad"}">${mg}%</span>`:"?"}</span></div>
-     <button class="btn ghost" type="button" data-addcost="${esc(j.id)}" style="width:100%;margin-top:8px">+ הוסף עלות (חומרה / עובד / דלק / מוקד)</button></section>`})()}
+     <div class="list" style="margin:0">
+      ${costs.length?Object.entries(by).map(([c,v])=>`<div class="sum plain"><span>${esc(c)}</span><span>${ils(v)}</span></div>`).join("")+`<div class="sum plain"><span>סה״כ עלות</span><span>${ils(ct)}</span></div>`:`<div class="sum plain"><span style="font-weight:400;color:var(--muted,#8a93a5)">עדיין לא הוזנו עלויות — הרווח יוצג כ־?</span><span></span></div>`}
+      <div class="sum plain"><span>גבייה</span><span>${ils(pr)}</span></div>
+      <div class="sum"><span>רווח</span><span>${costs.length?`${ils(prof)} · <span class="pill ${mg>=50?"good":mg>=0?"":"bad"}">${mg}%</span>`:"?"}</span></div>
+     </div>
+     <button class="btn ghost" type="button" data-addcost="${esc(j.id)}" style="width:100%;margin-top:10px">+ הוסף עלות (חומרה / עובד / דלק / מוקד)</button></section>`})()}
    <section class="jcard"><h3>📝 מה בוצע</h3>
     <div class="f" style="margin:0"><textarea id="jSum" style="min-height:90px" placeholder="מה בוצע, איזה ציוד הותקן, הערות ללקוח">${esc(j.summary??j.work??"")}</textarea></div>
     ${j.signature_path?`<div class="jsig"><img class="sigimg" id="sigImg" alt="חתימת הלקוח"><span class="s">✍️ נחתם ע״י ${esc(j.signed_name||"")} · ${j.signed_at?new Date(j.signed_at).toLocaleString("he-IL",{day:"numeric",month:"numeric",year:"2-digit",hour:"2-digit",minute:"2-digit"}):""}</span>
