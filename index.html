@@ -2131,7 +2131,10 @@ document.addEventListener("click",e=>{const r=e.target.closest("[data-report]");
     if(t==="warr")shareWarranty(j);
     else if(t==="inv"){j.invoice_path?shareStoredPdf(j.invoice_path,`חשבונית - ${j.client||""} - אהרן מערכות.pdf`):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
     else{j.report_path?shareReportPdf(j):(toast("קודם מפיקים את האישור (✏️)"),reportSheet(j))}return}
-  const ded=e.target.closest("[data-docedit]");if(ded){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ded.dataset.docedit);if(!j)return;ded.dataset.doctype==="inv"?issueSheet(j,false):reportSheet(j);return}});
+  const ded=e.target.closest("[data-docedit]");if(ded){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ded.dataset.docedit);if(!j)return;ded.dataset.doctype==="inv"?issueSheet(j,false):reportSheet(j);return}
+  const ss=e.target.closest("[data-sendsel]");if(ss){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ss.dataset.sendsel);if(!j)return;
+    const sec=ss.closest("section")||document;const types=[...sec.querySelectorAll("[data-selsend]:checked")].map(x=>x.dataset.selsend);
+    if(!types.length){toast("סמן אילו מסמכים לשלוח");return}shareSelectedDocs(j,types);return}});
 function wrap(g,text,maxW){const out=[];for(const para of String(text).split("\n")){let line="";for(const w of para.split(/\s+/)){const t=line?line+" "+w:w;if(g.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}out.push(line)}return out}
 async function shareReport(j){
   toast("מכין את האישור…");
@@ -2372,8 +2375,33 @@ function projDocs(p){
      <div class="bar" style="margin:0"><button class="btn ghost" type="button" data-profit="${esc(j.id)}" style="flex:1">👁️ תצוגה</button><button class="btn" type="button" data-profitshare="${esc(j.id)}" style="flex:1">📲 שליחה</button></div>
     </div>
    </div>
-   <div class="note" style="margin-top:8px">🧾 חשבונית מס יוצאת דרך Morning (מייל מאהרן מערכות). 🛡️ תעודת אחריות נוצרת מהפרטים — 👁️ תצוגה ו-📲 שליחה ישירות. 📋 אישור תקינות: ✏️ ממלאים בדיקה, ואז תצוגה/שליחה. 📲 שליחה פותחת את תפריט השיתוף — אתה בוחר לאן; לא נשלח ללקוח אוטומטית.</div>
+   <div style="margin-top:12px;border-top:1px solid var(--line,#e6ecf6);padding-top:10px">
+    <div style="font-weight:700;margin-bottom:6px">📤 בחירת מסמכים ושליחה ביחד <span class="pill">לביטוח / ללקוח</span></div>
+    <div style="display:grid;gap:7px">
+     <label class="vchk" style="margin:0"><input type="checkbox" data-selsend="rep" ${rReady?"":"disabled"}> 📋 אישור תקינות${rReady?"":" (יש להפיק קודם)"}</label>
+     <label class="vchk" style="margin:0"><input type="checkbox" data-selsend="warr"> 🛡️ תעודת אחריות</label>
+     <label class="vchk" style="margin:0"><input type="checkbox" data-selsend="inv" ${j.invoice_path?"":"disabled"}> 🧾 חשבונית מס${j.invoice_path?"":" (יש להפיק קודם)"}</label>
+     <label class="vchk" style="margin:0"><input type="checkbox" data-selsend="profit"> 💰 עלות ורווח (פנימי)</label>
+    </div>
+    <button class="btn" type="button" data-sendsel="${esc(j.id)}" style="width:100%;margin-top:8px">📤 שלח את הנבחרים</button>
+   </div>
+   <div class="note" style="margin-top:8px">🧾 חשבונית מס יוצאת דרך Morning (מייל מאהרן מערכות). 🛡️ תעודת אחריות נוצרת מהפרטים. 📋 אישור תקינות: ✏️ ממלאים בדיקה. 📤 בחירת מסמכים מאפשרת לשלוח כמה מסמכים ביחד (למשל אישור תקינות + אחריות לביטוח) — נפתח תפריט השיתוף ואתה בוחר לאן.</div>
   </section>`;
+}
+// collect selected project documents and share them together
+async function shareSelectedDocs(j,types){
+  toast("מכין מסמכים…");
+  const files=[];
+  const storedBlob=async path=>{const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,600);return s?await fetch(s.signedUrl).then(r=>r.blob()):null};
+  try{
+    if(types.includes("rep")&&j.report_path){const b=await storedBlob(j.report_path);if(b)files.push(new File([b],`אישור תקינות - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}
+    if(types.includes("warr")){const b=await warrantyBlob(j);files.push(new File([b],`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"}))}
+    if(types.includes("inv")&&j.invoice_path){const b=await storedBlob(j.invoice_path);if(b)files.push(new File([b],`חשבונית - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}
+    if(types.includes("profit")){const b=await profitBlob(j);files.push(new File([b],`עלות ורווח - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"}))}
+    if(!files.length){toast("לא נבחרו מסמכים (או שעוד לא הופקו)");return}
+    if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files})}
+    else{for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}toast("הקבצים ירדו")}
+  }catch(e){if(e&&e.name!=="AbortError")toast("לא הצלחתי להכין את המסמכים")}
 }
 function countsText(p){return ["cam","net","wifi","audio","other"].filter(k=>cnt(p,k)).map(k=>`${cnt(p,k)} ${({cam:"מצלמות",net:"נק׳ רשת",wifi:"נק׳ WiFi",audio:"אודיו",other:"אחר"})[k]}`).join(" · ")}
 function projLinks(p){
