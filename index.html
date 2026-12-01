@@ -711,7 +711,19 @@ function home(){
    ${!todayJobs.length&&!todayProj.length&&!nowT.length?`<div class="empty">אין עבודות או משימות להיום 👌</div>`:""}</div>
    ${tmrJobs.length?`<h3 class="subh">מחר</h3><div class="list">${tmrJobs.map(j=>row("jobs",j)).join("")}</div>`:""}
   </section>
-  ${quotes.length?`<button class="tile ${dueQ.length?'warn':''}" data-go="quotes" data-f="active"><span>הצעות מחיר · לחזור ללקוחות</span><b>${dueQ.length?dueQ.length+" להיום":"אין להיום"}</b><span>${quotes.length} פתוחות · ${ils(quotes.reduce((a,d)=>a+num(d.amount),0))} · לחץ לרשימה</span></button>`:""}
+  <section class="qhero" style="background:var(--accent);color:#fff;border-radius:16px;padding:16px;display:grid;gap:12px;box-shadow:0 4px 14px rgba(0,0,0,.12)">
+   <div style="display:flex;align-items:center;gap:12px">
+    <span style="font-size:26px;line-height:1">📄</span>
+    <div style="flex:1">
+     <div style="font-weight:800;font-size:18px">הצעות מחיר</div>
+     <div style="opacity:.92;font-size:13px;margin-top:2px">${quotes.length} פתוחות · ${ils(quotes.reduce((a,d)=>a+num(d.amount),0))}${dueQ.length?` · ${dueQ.length} לחזור היום`:""}</div>
+    </div>
+   </div>
+   <div style="display:flex;gap:8px">
+    <button class="btn" type="button" data-go="quotes" data-f="active" style="flex:1;background:#fff;color:var(--accent);border:0;font-weight:700">📋 לרשימה</button>
+    <button class="btn" type="button" data-newquote style="flex:1;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.55);font-weight:700">＋ הצעה חדשה</button>
+   </div>
+  </section>
   <div class="tiles">
    <button class="tile ${owedSum?'good':''}" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b><span>${P.clients.length} לקוחות${P.inv.length?` · ${ils(P.sInv)} בחשבוניות`:""}</span></button>
    <button class="tile ${debtSum?'warn':''}" data-go="debts" data-f="open"><span>אני חייב</span><b>${ils(debtSum)}</b><span>${open.length} חובות פתוחים</span></button>
@@ -863,13 +875,14 @@ async function saveFu(doc_id,patch){
   updateBadge();return r;
 }
 function quoteText(d){
-  return `שלום ${d.client||""},\nכאן אהרן מאהרן מערכות.\nרציתי לבדוק אם עברת על הצעת המחיר ששלחתי (מס׳ ${d.number}${d.description?" – "+d.description:""}).\nאשמח לענות על כל שאלה ולתאם מועד התקנה.\n${d.url?"ההצעה: "+d.url+"\n":""}אהרן מערכות · ${BIZ_PHONE}`;
+  return `שלום ${d.client||""},\nכאן אהרן מאהרן מערכות.\nרציתי לבדוק אם עברת על הצעת המחיר ששלחתי (מס׳ ${d.number} – ${quoteDesc(d)}).\nאשמח לענות על כל שאלה ולתאם מועד התקנה.\n${d.url?"ההצעה: "+d.url+"\n":""}אהרן מערכות · ${BIZ_PHONE}`;
 }
+function quoteDesc(d){if(d.description&&d.description.trim())return d.description.trim();const pr=projOfQuote(d.id);if(pr&&pr.name)return pr.name;const j=data.jobs.find(j=>j.morning_doc_id===d.id);if(j&&j.work)return j.work;return "הצעת מחיר "+(d.number||"")}
 function quoteRow(d){
   const f=fu(d),age=daysSince(d.doc_date);let p;
   if(activeQ(f)){const late=f.next_date&&f.next_date<today();p=isDue(d)?`<span class="pill bad">${late?"באיחור "+daysSince(f.next_date)+" ימים":"לחזור היום"}</span>`:`<span class="pill">לחזור ${heDate(f.next_date)}</span>`}
   else p=`<span class="pill ${f.status==="זכינו"?"good":""}">${esc(f.status)}</span>`;
-  const s=[`הצעה ${d.number}`,age>0?`לפני ${age} ימים`:"היום",f.status==="בטיפול"?"בטיפול":"",f.contacts?`פניתי ${f.contacts}×`:"",quotePhone(d,f)?"":"אין טלפון",projOfQuote(d.id)?"📐 "+projOfQuote(d.id).name:"",d.description||""].filter(Boolean).join(" · ");
+  const s=[`הצעה ${d.number}`,age>0?`לפני ${age} ימים`:"היום",f.status==="בטיפול"?"בטיפול":"",f.contacts?`פניתי ${f.contacts}×`:"",quotePhone(d,f)?"":"אין טלפון",projOfQuote(d.id)?"📐 "+projOfQuote(d.id).name:"",quoteDesc(d)].filter(Boolean).join(" · ");
   return `<button type="button" class="row" data-quote="${esc(d.id)}"><span class="t">${esc(d.client||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button>`;
 }
 function workView(){
@@ -999,7 +1012,7 @@ function openQuote(id){
   const f=fu(d),el=$("#sheet");
   const job=f.job_id&&data.jobs.find(j=>j.id===f.job_id);
   el.innerHTML=`<form id="qform" novalidate><h3>${esc(d.client||"הצעת מחיר")}</h3>
-   <div class="note">הצעה ${esc(d.number)} · ${heDate(d.doc_date)} · <b>${ils(d.amount)}</b>${d.description?"<br>"+esc(d.description):""}${d.url?`<br><a href="${esc(d.url)}" target="_blank" rel="noopener">פתיחת ההצעה</a>`:""}${f.contacts?`<br>פניתי ${f.contacts} פעמים${f.last_contact?" · אחרון "+heDate(f.last_contact):""}`:""}</div>
+   <div class="note">הצעה ${esc(d.number)} · ${heDate(d.doc_date)} · <b>${ils(d.amount)}</b><br>${esc(quoteDesc(d))}${d.url?`<br><a href="${esc(d.url)}" target="_blank" rel="noopener">פתיחת ההצעה</a>`:""}${f.contacts?`<br>פניתי ${f.contacts} פעמים${f.last_contact?" · אחרון "+heDate(f.last_contact):""}`:""}</div>
    <div class="f"><label for="q_phone">טלפון</label><input id="q_phone" type="tel" dir="ltr" value="${esc(quotePhone(d,f))}" placeholder="05x-xxxxxxx"></div>
    <div class="bar"><a class="btn" id="q_wa" href="#" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">💬 וואטסאפ ללקוח</a><a class="btn ghost" id="q_call" href="#" style="text-decoration:none">📞 חיוג</a></div>
    <div class="f"><label for="q_next">לחזור ללקוח בתאריך</label><input id="q_next" type="date" value="${esc(f.next_date||"")}"></div>
@@ -1014,6 +1027,7 @@ function openQuote(id){
   const form=$("#qform"),ph=$("#q_phone"),wa=$("#q_wa"),call=$("#q_call");
   const links=()=>{const p=waPhone(ph.value);wa.href=p?`https://wa.me/${p}?text=${encodeURIComponent(quoteText(d))}`:"#";call.href=p?"tel:+"+p:"#"};
   links();ph.oninput=links;
+  ph.onblur=()=>{const v=ph.value.trim();if(waPhone(v)&&v!==(f.phone||""))saveFu(d.id,{phone:v})};
   const contact=e=>{
     if(!waPhone(ph.value)){e.preventDefault();toast("צריך מספר טלפון");ph.focus();return}
     const c=data.quote_followups.find(x=>x.doc_id===d.id)||f, next=addDays(today(),3), st=$("#q_status").value==="פתוחה"?"בטיפול":$("#q_status").value;
@@ -3116,7 +3130,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v97";
+const APP_VER="aharon-app-v98";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
