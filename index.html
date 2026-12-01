@@ -356,6 +356,7 @@ const data={jobs:[],stock:[],tasks:[],debts:[],expenses:[],morning_docs:[],proje
 let curProject=null,curJob=null,curClient=null,backTo=null;
 let tab="home",q="",filt={},loaded=false,lastSync=null;
 let finScope="year",finY=new Date().getFullYear(),finM=new Date().getMonth()+1,finWk=0;
+let balEdit=false;
 const VATR=0.18;
 
 const $=s=>document.querySelector(s);
@@ -423,8 +424,28 @@ function owedClient(c){
      :it.kind==="job"?`<div class="oacts"><button class="btn ghost" type="button" data-jpaid="${esc(it.x.id)}">💵 התקבל (בלי חשבונית)</button><button class="btn ghost" type="button" data-jinv="${esc(it.x.id)}">🧾 חשבונית מס/קבלה</button></div>`:""}</div>`).join("")}
    ${nCash?`<div class="note" style="margin:6px 0 2px;font-size:12.5px">חוב בלי חשבונית: כשהכסף מגיע – מפיקים חשבונית מס/קבלה מהעבודה, או מסמנים "שולם"${c.items.some(i=>i.kind==="sheet")?" (חוב מהגיליון נסגר בגיליון)":""}.</div>`:""}
   </details>`}
-// "יתרות" – account balances from the עו"ש sheet, kept by the sync in app_settings
-function balances(){const r=(data.app_settings||[]).find(s=>s.key==="balances");if(!r)return null;try{return JSON.parse(r.value)}catch(e){return null}}
+// "יתרות" – account balances. Manual (edited in-app) overrides the sheet sync.
+function balances(){const g=k=>{const r=(data.app_settings||[]).find(s=>s.key===k);if(!r)return null;try{return JSON.parse(r.value)}catch(e){return null}};
+  const man=g("balances_manual");if(man&&man.rows)return {...man,manual:true};
+  const sh=g("balances");return sh?{...sh,manual:false}:null}
+function balRow(r,i){return `<div class="balrow" style="display:flex;gap:8px;margin:6px 0"><input class="bn" value="${esc((r&&r.name)||"")}" placeholder="שם חשבון" style="flex:1"><input class="ba" inputmode="decimal" dir="ltr" value="${r&&r.amount!=null?esc(r.amount):""}" placeholder="0" style="width:120px"><button type="button" class="btn ghost" data-bal="del" style="padding:6px 10px">🗑</button></div>`}
+function balancesSection(){const B=balances();
+  if(balEdit){const rows=(B&&B.rows&&B.rows.length)?B.rows:[{name:'עו"ש',amount:0}];
+    return `<section class="list" aria-label="עריכת יתרות"><div class="grp"><span>💰 עריכת יתרות</span></div>
+     <div id="balRows">${rows.map(balRow).join("")}</div>
+     <button type="button" class="btn ghost" data-bal="add" style="width:100%;margin-top:6px">+ הוסף שורה</button>
+     <div class="bar" style="margin-top:8px"><button type="button" class="btn" data-bal="save" style="flex:1">💾 שמור</button><button type="button" class="btn ghost" data-bal="cancel" style="flex:1">ביטול</button></div></section>`}
+  if(!B||!B.rows||!B.rows.length)return `<section class="list"><div class="grp"><span>💰 יתרות</span></div><button type="button" class="btn ghost" data-bal="edit" style="width:100%">➕ הוסף יתרות</button></section>`;
+  const tot=B.rows.filter(r=>/סה|ס"ה|ס״ה|תזרים/.test(r.name)),acc=B.rows.filter(r=>!tot.includes(r));
+  return `<section class="list" aria-label="יתרות"><div class="grp"><span>💰 יתרות</span><button type="button" data-bal="edit" style="background:none;border:0;color:var(--accent);font:inherit;cursor:pointer">✏️ עריכה</button></div>
+   ${acc.map(r=>`<div class="sum plain"><span>${esc(r.name)}${r.note?` <small>(${esc(r.note)})</small>`:""}</span><span>${ils(r.amount)}</span></div>`).join("")}
+   ${tot.map(r=>`<div class="sum"><span>${esc(r.name)}</span><span>${ils(r.amount)}</span></div>`).join("")}</section>`}
+async function saveBalances(rows){const v={rows,at:new Date().toISOString(),manual:true},row={key:"balances_manual",value:JSON.stringify(v),updated_at:new Date().toISOString()};
+  const {error}=await sb.from("app_settings").upsert(row);if(error){toast("השמירה נכשלה");return}
+  const a=data.app_settings=data.app_settings||[],i=a.findIndex(x=>x.key==="balances_manual");if(i>=0)a[i]=row;else a.push(row);balEdit=false;render()}
+// alarm-system details per job, kept in app_settings (no schema change)
+function alarmInfo(id){const r=(data.app_settings||[]).find(s=>s.key==="alarm:"+id);if(!r)return {};try{return JSON.parse(r.value)}catch(e){return {}}}
+async function saveAlarm(id,obj){const row={key:"alarm:"+id,value:JSON.stringify(obj),updated_at:new Date().toISOString()};await sb.from("app_settings").upsert(row);const a=data.app_settings=data.app_settings||[],i=a.findIndex(x=>x.key==="alarm:"+id);if(i>=0)a[i]=row;else a.push(row)}
 const openQuotes=()=>data.morning_docs.filter(d=>d.type===10&&d.status===0);
 
 /* ---------- auth ---------- */
@@ -675,10 +696,7 @@ function home(){
    <button class="tile ${invToCheck().length?'warn':''}" data-go="invoices" data-f="${invToCheck().length?'check':'all'}"><span>חשבוניות ספקים</span><b>${invToCheck().length?invToCheck().length+" לבדיקה":"הכל נבדק"}</b><span>מהמייל · Morning · רו״ח</span></button>
    <button class="tile" data-go="tasks"><span>משימות פתוחות</span><b>${tasks.length}</b><span>${tasks.filter(t=>t.date&&t.date<=today()).length} להיום או באיחור</span></button>
   </div>
-  ${(()=>{const B=balances();if(!B||!B.rows||!B.rows.length)return "";const tot=B.rows.filter(r=>/סה|ס"ה|ס״ה|תזרים/.test(r.name)),acc=B.rows.filter(r=>!tot.includes(r));
-    return `<section class="list" aria-label="יתרות"><div class="grp"><span>💰 יתרות</span><span style="font-weight:400;font-size:.8em">מהגיליון · ${esc(new Date(B.at).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))}</span></div>
-     ${acc.map(r=>`<div class="sum plain"><span>${esc(r.name)}${r.note?` <small>(${esc(r.note)})</small>`:""}</span><span>${ils(r.amount)}</span></div>`).join("")}
-     ${tot.map(r=>`<div class="sum"><span>${esc(r.name)}</span><span>${ils(r.amount)}</span></div>`).join("")}</section>`})()}
+  ${balancesSection()}
   ${nextT.length?`<section><div class="sechead"><h2>בקרוב</h2></div><div class="list" style="margin-top:8px">${nextT.map(taskRow).join("")}
    ${tasks.length>nowT.length+nextT.length?`<button class="row" type="button" data-go="tasks" style="justify-items:center"><span class="t" style="color:var(--accent)">כל המשימות (${tasks.length})</span></button>`:""}</div></section>`:""}
   <section class="list" aria-label="סיכום שנה">
@@ -1553,6 +1571,10 @@ async function jobView(m){
    <details class="jcard" ${hasNvr?"open":""}><summary><h3>📼 מערכת הקלטה (NVR / DVR)</h3></summary>
    <div class="pair">${[["nvr_model","דגם"],["nvr_serial","מספר סידורי (S/N)"],["nvr_user","שם משתמש"],["nvr_pass","סיסמה"],["nvr_code","קוד מצלמות"],["nvr_ip","IP קבוע"],["nvr_qr","P2P – מספר סידורי (S/N)"]].map(([k,l])=>`<div class="f"><label for="j_${k}">${l}</label><input id="j_${k}" data-nvr="${k}" type="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${k==="nvr_pass"||k==="nvr_code"?'class="secret"':""} value="${esc(j[k]||"")}"></div>`).join("")}</div>
    <div class="note" style="font-size:12.5px;margin:0">ה-P2P מתמלא לבד מהמספר הסידורי. נשמר אוטומטית. הסיסמה וקוד המצלמות מוסתרים – לחיצה מציגה אותם. הפרטים האלה לא נשלחים ללקוח.</div></details>
+   ${(()=>{const A=alarmInfo(j.id),FL=[["model","דגם רכזת"],["serial","מס׳ סידורי (S/N)"],["user","קוד לקוח"],["admin","קוד מנהל"],["center","מוקד"],["sub","מס׳ מנוי"],["app","אפליקציה / משתמש"]],has=Object.values(A).some(Boolean);
+    return `<details class="jcard" ${has?"open":""}><summary><h3>🚨 מערכת אזעקה</h3></summary>
+     <div class="pair">${FL.map(([k,l])=>`<div class="f"><label for="al_${k}">${l}</label><input id="al_${k}" data-alarm="${k}" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" ${k==="user"||k==="admin"?'class="secret"':""} value="${esc(A[k]||"")}"></div>`).join("")}</div>
+     <div class="note" style="font-size:12.5px;margin:0">קוד לקוח וקוד מנהל מוסתרים – לחיצה מציגה. נשמר אוטומטית. לא נשלח ללקוח.</div></details>`})()}
    <button class="btn ghost" type="button" data-edit="jobs" data-id="${esc(j.id)}" style="margin-top:10px;width:100%;opacity:.75">🗑️ מחיקת העבודה / שדות נוספים</button>`;
   // load images
   const urls=await signed([...photos.map(p=>p.path),j.signature_path].filter(Boolean));
@@ -1583,6 +1605,8 @@ async function jobView(m){
   document.querySelectorAll("[data-nvr]").forEach(i=>{const k=i.dataset.nvr;i.oninput=i.onchange=()=>{queue(k,i.value.trim()||null);
     if(k==="nvr_serial"){const q=$("#j_nvr_qr");if(q&&(!q.value.trim()||q.dataset.auto)){q.value=i.value.trim();q.dataset.auto="1";queue("nvr_qr",q.value||null)}}
     if(k==="nvr_qr")delete i.dataset.auto}});
+  {let at;const saveAl=()=>{const o={};document.querySelectorAll("[data-alarm]").forEach(i=>{const v=i.value.trim();if(v)o[i.dataset.alarm]=v});clearTimeout(at);at=setTimeout(()=>saveAlarm(j.id,o),600)};
+   document.querySelectorAll("[data-alarm]").forEach(i=>{i.oninput=saveAl});}
   $("#jSum").oninput=()=>{j.summary=$("#jSum").value;updWa();queue("summary",$("#jSum").value.trim())};
   $("#jPay").oninput=()=>queue("pay_link",$("#jPay").value.trim()||null);
   if(sb_)sb_.onclick=()=>flush();
@@ -2524,6 +2548,13 @@ document.addEventListener("click",async e=>{
     if(act==="post"){const wk=mkt.dataset.wk,ch=mkt.dataset.ch;M.log[wk]=M.log[wk]||{};if(M.log[wk][ch])delete M.log[wk][ch];else M.log[wk][ch]=true;if(await saveMarketing(M))render();return}
     if(act==="add"){const n=(prompt("שם הערוץ להוספה:")||"").trim();if(!n)return;if(!M.channels.includes(n)){M.channels.push(n);if(await saveMarketing(M))render()}return}
     if(act==="del"){if(!M.channels.length)return;const n=(prompt("איזה ערוץ להסיר?\n"+M.channels.join(", "))||"").trim();if(!n)return;const i=M.channels.indexOf(n);if(i<0){toast("לא נמצא ערוץ בשם הזה");return}M.channels.splice(i,1);if(await saveMarketing(M))render();return}
+    return}
+  const bl=e.target.closest("[data-bal]");if(bl){const v=bl.dataset.bal;
+    if(v==="edit"){balEdit=true;render()}
+    else if(v==="cancel"){balEdit=false;render()}
+    else if(v==="add"){const c=document.getElementById("balRows");if(c)c.insertAdjacentHTML("beforeend",balRow({},c.children.length))}
+    else if(v==="del"){const r=bl.closest(".balrow");if(r)r.remove()}
+    else if(v==="save"){const rows=[...document.querySelectorAll("#balRows .balrow")].map(d=>({name:d.querySelector(".bn").value.trim(),amount:num(d.querySelector(".ba").value)})).filter(r=>r.name);saveBalances(rows)}
     return}
   const ac=e.target.closest("[data-addcost]");if(ac){const jb=data.jobs.find(x=>x.id===ac.dataset.addcost);if(jb)openSheet("expenses",null,{for_job:jb.client||"",kind:"פרויקט",date:jb.date||today()});return}
   const fr=e.target.closest("[data-finrec]");if(fr){const d=finScope==="year"?finY+"-"+pad2(new Date().getMonth()+1)+"-01":finY+"-"+pad2(finM)+"-01";openSheet("expenses",null,{cat:fr.dataset.finrec,date:d,vendor:fr.dataset.finrec});return}
