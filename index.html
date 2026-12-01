@@ -2019,8 +2019,65 @@ async function shareReportPdf(j){
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text})}catch(e){}}
   else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("הדוח ירד למחשב")}
 }
-document.addEventListener("click",e=>{const r=e.target.closest("[data-report]");if(r){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===r.dataset.report);if(j)reportSheet(j)}
-  const s=e.target.closest("[data-repshare]");if(s){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===s.dataset.repshare);if(j)shareReportPdf(j)}});
+/* ---------- per-project cost/profit report – built in-app, internal, with a share button ---------- */
+function jobCred(j){return jobCosts(j).filter(x=>num(x.amount)<0)}
+function jobCostPos(j){return jobCosts(j).filter(x=>num(x.amount)>=0)}
+function jobIncomeTot(j){return num(j.price)+jobCred(j).reduce((a,x)=>a-(num(x.amount)-num(x.vat)),0)}
+function projNameOf(j){const p=data.projects.find(x=>x.job_id===j.id);return (p&&p.name)||j.place||j.client||""}
+function moneyHe(n){return (num(n)<0?"-₪":"₪")+Math.abs(Math.round(num(n))).toLocaleString("he-IL")}
+function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect){g.roundRect(x,y,w,h,r)}else{g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}}
+function hrLine(g,x1,x2,y){g.strokeStyle="#edf1f8";g.lineWidth=1;g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke()}
+function profitCanvas(j){
+  const pos=jobCostPos(j),cred=jobCred(j);
+  const costTot=pos.reduce((a,x)=>a+(num(x.amount)-num(x.vat)),0);
+  const income=jobIncomeTot(j),profit=income-costTot,margin=income?Math.round(profit/income*100):0;
+  const incRows=[["תשלום הלקוחה",num(j.price)]].concat(cred.map(x=>[x.vendor||"עמלה / זיכוי",-(num(x.amount)-num(x.vat))]));
+  const costRows=pos.map(x=>[x.vendor||x.cat||"עלות",num(x.amount)-num(x.vat)]);
+  const W=900,P=56,rh=46,S=2;
+  const H=360+incRows.length*rh+40+costRows.length*rh+60+128+70+40;
+  const c=document.createElement("canvas");c.width=W*S;c.height=H*S;const g=c.getContext("2d");g.scale(S,S);
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.direction="rtl";
+  g.fillStyle="#0c1d47";g.fillRect(0,0,W,120);
+  g.fillStyle="#fff";g.textAlign="right";g.font="800 34px Heebo, Arial";g.fillText("אהרן מערכות",W-P,54);
+  g.fillStyle="#9fb4e6";g.font="500 16px Heebo, Arial";g.fillText("דוח עלות ורווח · מסמך פנימי (לא ללקוח)",W-P,88);
+  g.textAlign="left";g.font="500 15px Heebo, Arial";g.fillText("055-975-9822",P,88);
+  let y=170;
+  g.fillStyle="#0c1d47";g.textAlign="right";g.font="800 27px Heebo, Arial";g.fillText(projNameOf(j),W-P,y);
+  y+=28;g.fillStyle="#5a6b86";g.font="400 15px Heebo, Arial";
+  g.fillText([j.client,j.date?heDate(j.date):"",'נטו, לפני מע״מ'].filter(Boolean).join(" · "),W-P,y);
+  y+=34;
+  g.fillStyle="#0c1d47";rr(g,P,y,W-2*P,54,12);g.fill();
+  g.fillStyle="#fff";g.textAlign="right";g.font="700 19px Heebo, Arial";g.fillText("הכנסה",W-P-16,y+34);
+  g.textAlign="left";g.font="800 21px Heebo, Arial";g.fillText(moneyHe(income),P+16,y+34);
+  y+=84;
+  g.font="400 16px Heebo, Arial";
+  for(const [lbl,amt] of incRows){g.fillStyle="#333";g.textAlign="right";g.fillText(String(lbl),W-P,y);g.textAlign="left";g.fillStyle="#11845b";g.fillText("+"+moneyHe(amt),P,y);hrLine(g,P,W-P,y+12);y+=rh}
+  y+=6;g.fillStyle="#0c1d47";g.textAlign="right";g.font="800 18px Heebo, Arial";g.fillText("עלויות",W-P,y);y+=34;
+  g.font="400 16px Heebo, Arial";
+  for(const [lbl,amt] of costRows){g.fillStyle="#333";g.textAlign="right";g.fillText(String(lbl),W-P,y);g.textAlign="left";g.fillStyle="#c0392b";g.fillText("-"+moneyHe(amt),P,y);hrLine(g,P,W-P,y+12);y+=rh}
+  g.fillStyle="#0c1d47";g.textAlign="right";g.font="700 17px Heebo, Arial";g.fillText("סה״כ עלות",W-P,y+4);g.textAlign="left";g.fillText(moneyHe(costTot),P,y+4);y+=50;
+  g.fillStyle="#eaf6f0";rr(g,P,y,W-2*P,88,12);g.fill();g.strokeStyle="#11845b";g.lineWidth=2;rr(g,P,y,W-2*P,88,12);g.stroke();
+  g.fillStyle="#0c1d47";g.textAlign="right";g.font="700 20px Heebo, Arial";g.fillText("רווח",W-P-18,y+38);
+  g.fillStyle="#11845b";g.font="800 32px Heebo, Arial";g.textAlign="left";g.fillText(moneyHe(profit),P+18,y+46);
+  g.fillStyle="#0c1d47";g.font="600 16px Heebo, Arial";g.textAlign="right";g.fillText("שיעור רווח "+margin+"%",W-P-18,y+70);
+  y+=128;
+  g.fillStyle="#9aa6bd";g.font="400 13px Heebo, Arial";g.textAlign="center";g.fillText("אהרן מערכות · אבטחה ותקשורת בידיים טובות · 055-975-9822",W/2,H-28);
+  return c;
+}
+async function profitBlob(j){if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}return await new Promise(ok=>profitCanvas(j).toBlob(ok,"image/png"))}
+async function shareProfit(j){toast("מכין את הדוח…");try{const blob=await profitBlob(j);const f=new File([blob],`עלות ורווח - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("הדוח ירד")}}catch(e){toast("לא הצלחתי להכין את הדוח")}}
+async function previewProfit(j){toast("מכין תצוגה…");try{const blob=await profitBlob(j);const url=URL.createObjectURL(blob);const w=window.open(url,"_blank");if(!w)location.href=url}catch(e){toast("התצוגה נכשלה")}}
+async function shareStoredPdf(path,name){const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,600);if(!s){toast("הקובץ לא נמצא");return}
+  const b=await fetch(s.signedUrl).then(r=>r.blob());const f=new File([b],String(name).replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("הקובץ ירד")}}
+document.addEventListener("click",e=>{const r=e.target.closest("[data-report]");if(r){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===r.dataset.report);if(j)reportSheet(j);return}
+  const s=e.target.closest("[data-repshare]");if(s){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===s.dataset.repshare);if(j)shareReportPdf(j);return}
+  const pf=e.target.closest("[data-profit]");if(pf){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===pf.dataset.profit);if(j)previewProfit(j);return}
+  const ps=e.target.closest("[data-profitshare]");if(ps){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ps.dataset.profitshare);if(j)shareProfit(j);return}
+  const ws=e.target.closest("[data-wshare]");if(ws){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ws.dataset.wshare);if(j&&j.warranty_path)shareStoredPdf(j.warranty_path,`תעודת אחריות ${j.warranty_no||""} - ${j.client||""} - אהרן מערכות.pdf`);return}});
 function wrap(g,text,maxW){const out=[];for(const para of String(text).split("\n")){let line="";for(const w of para.split(/\s+/)){const t=line?line+" "+w:w;if(g.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}out.push(line)}return out}
 async function shareReport(j){
   toast("מכין את האישור…");
@@ -2244,11 +2301,15 @@ function projDocs(p){
    <div style="display:grid;gap:12px">
     <div>
      <div style="font-weight:700;margin-bottom:5px">🛡️ תעודת אחריות${wNo?` <span class="pill good">מס׳ ${esc(wNo)}</span>`:""}</div>
-     <div class="bar" style="margin:0"><button class="btn" type="button" data-warr="${esc(j.id)}" style="flex:1">${wNo?"✏️ הפקה / שליחה מחדש":"🛡️ הפקה ושליחה"}</button>${j.warranty_path?`<button class="btn ghost" type="button" data-jfile="${esc(j.warranty_path)}">📄 התעודה</button>`:""}</div>
+     <div class="bar" style="margin:0"><button class="btn" type="button" data-warr="${esc(j.id)}" style="flex:1">${wNo?"✏️ הפקה / שליחה מחדש":"🛡️ הפקה ושליחה"}</button>${j.warranty_path?`<button class="btn ghost" type="button" data-jfile="${esc(j.warranty_path)}">📄</button><button class="btn ghost" type="button" data-wshare="${esc(j.id)}">📲 שליחה</button>`:""}</div>
     </div>
     <div>
      <div style="font-weight:700;margin-bottom:5px">📋 אישור תקינות${hasRep?` <span class="pill good">דוח ${esc(j.report_no||"")}</span>`:""}</div>
-     <div class="bar" style="margin:0"><button class="btn" type="button" data-report="${esc(j.id)}" style="flex:1">${hasRep?"✏️ עריכה":"📋 הפקה"}</button>${hasRep?`<button class="btn ghost" type="button" data-jfile="${esc(j.report_path)}">📄 פתיחה</button><button class="btn ghost" type="button" data-repshare="${esc(j.id)}">📲 שליחה</button>`:""}</div>
+     <div class="bar" style="margin:0"><button class="btn" type="button" data-report="${esc(j.id)}" style="flex:1">${hasRep?"✏️ עריכה":"📋 הפקה"}</button>${hasRep?`<button class="btn ghost" type="button" data-jfile="${esc(j.report_path)}">📄</button><button class="btn ghost" type="button" data-repshare="${esc(j.id)}">📲 שליחה</button>`:""}</div>
+    </div>
+    <div>
+     <div style="font-weight:700;margin-bottom:5px">💰 עלות ורווח <span class="pill">פנימי</span></div>
+     <div class="bar" style="margin:0"><button class="btn ghost" type="button" data-profit="${esc(j.id)}" style="flex:1">👁️ תצוגה</button><button class="btn" type="button" data-profitshare="${esc(j.id)}" style="flex:1">📲 שליחה</button></div>
     </div>
    </div></section>`;
 }
