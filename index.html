@@ -478,7 +478,7 @@ async function kvSet(key,obj){const row={key,value:JSON.stringify(obj),updated_a
 async function kvDel(key){await sb.from("app_settings").delete().eq("key",key);const a=data.app_settings=data.app_settings||[];const i=a.findIndex(x=>x.key===key);if(i>=0)a.splice(i,1)}
 function warrantyData(id){return kvGet("warr:"+id)}
 function profitData(id){return kvGet("profit:"+id)}
-const openQuotes=()=>data.morning_docs.filter(d=>d.type===10&&d.status===0&&(data.quote_followups.find(f=>f.doc_id===d.id)||{}).status!=="נמחק");
+const openQuotes=()=>data.morning_docs.filter(d=>d.type===10&&d.status===0&&!["נמחק","ארכיון"].includes((data.quote_followups.find(f=>f.doc_id===d.id)||{}).status));
 
 /* ---------- auth ---------- */
 /* Is this the home-screen app? In-app browsers (links from chats/mail) forget the login and block Face ID. */
@@ -903,16 +903,20 @@ function workView(){
   </div>`;
 }
 function quotesView(){
-  const cur=filt.quotes||"active", all=openQuotes();
-  const fl={active:d=>activeQ(fu(d)),due:isDue,closed:d=>!activeQ(fu(d)),all:()=>true};
+  const cur=filt.quotes||"active";
+  const all=data.morning_docs.filter(d=>d.type===10&&d.status===0);
+  const st=d=>fu(d).status;
+  const fl={active:d=>activeQ(fu(d)),due:isDue,closed:d=>!activeQ(fu(d))&&!["ארכיון","נמחק"].includes(st(d)),archive:d=>st(d)==="ארכיון",trash:d=>st(d)==="נמחק"};
   const byNew=(a,b)=>String(b.doc_date||"").localeCompare(String(a.doc_date||""))||(+b.number||0)-(+a.number||0);
   const byDue=(a,b)=>String(fu(a).next_date||"9").localeCompare(String(fu(b).next_date||"9"))||byNew(a,b);
   const qs=all.filter(fl[cur]).sort(cur==="due"?byDue:byNew);
-  const nDue=all.filter(isDue).length;
+  const nDue=all.filter(isDue).length,nArch=all.filter(fl.archive).length,nTrash=all.filter(fl.trash).length;
+  const emptyMsg={active:"אין הצעות לטיפול.",due:"אין הצעות לחזור אליהן היום 👍",closed:"אין הצעות סגורות.",archive:"הארכיון ריק.",trash:"הפח ריק 👍"}[cur];
+  const note=cur==="trash"?`<div class="note">הצעות שמחקת. עדיין קיימות ב-Morning. ״רוקן את הפח״ יסגור אותן ב-Morning לצמיתות.</div>${qs.length?`<div class="bar"><button class="btn" type="button" id="emptyTrash" style="flex:1;background:#d23f49;color:#fff;border:0">🗑 רוקן את הפח (${qs.length})</button></div>`:""}`:cur==="archive"?`<div class="note">הצעות שהעברת לארכיון. החלק שורה ימינה להשאיר בארכיון, שמאלה למחיקה, או פתח כדי להחזיר.</div>`:`<div class="note">הצעות פתוחות ב־Morning. לכל הצעה תאריך לחזור ללקוח. החלק שורה ימינה לארכיון, שמאלה למחיקה.</div>`;
   return `<div class="bar"><h2 style="flex:1">הצעות מחיר</h2><button class="btn" type="button" data-newquote>+ הצעה חדשה</button><button class="btn ghost" type="button" data-go="home">חזרה</button></div>
-  <div class="note">הצעות פתוחות ב־Morning. לכל הצעה יש תאריך לחזור ללקוח (בהתחלה: 3 ימים אחרי ההצעה). שליחת וואטסאפ מהכרטיס דוחה אוטומטית ב־3 ימים.</div>
-  <div class="filters" role="group" aria-label="סינון">${[["active","לטיפול"],["due",`להיום (${nDue})`],["closed","נסגרו"],["all","הכל"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}</div>
-  <div class="list">${qs.length?qs.map(quoteRow).join(""):`<div class="empty">${cur==="due"?"אין הצעות לחזור אליהן היום 👍":"אין הצעות כאן."}</div>`}<div class="sum"><span>${qs.length} הצעות</span><span>${ils(qs.reduce((a,d)=>a+num(d.amount),0))}</span></div></div>`;
+  ${note}
+  <div class="filters" role="group" aria-label="סינון">${[["active","לטיפול"],["due",`להיום (${nDue})`],["closed","נסגרו"],["archive",`📥 ארכיון${nArch?` (${nArch})`:""}`],["trash",`🗑 פח${nTrash?` (${nTrash})`:""}`]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}</div>
+  <div class="list">${qs.length?qs.map(quoteRow).join(""):`<div class="empty">${emptyMsg}</div>`}<div class="sum"><span>${qs.length} הצעות</span><span>${ils(qs.reduce((a,d)=>a+num(d.amount),0))}</span></div></div>`;
 }
 /* new quote (הצעת מחיר) in Morning from the app – optional draft from supplier/competitor files, cost and margin,
    preview first, then create. Nothing is sent to the client. pre.replaces = an older quote this one fixes. */
@@ -3065,10 +3069,19 @@ document.addEventListener("touchstart",e=>{const face=e.target.closest(".sw-face
 document.addEventListener("touchmove",e=>{if(!swEl)return;swDx=e.touches[0].clientX-swX0;if(Math.abs(swDx)>6)swMoved=true;const t=Math.max(-104,Math.min(104,swDx));swEl.style.transition="none";swEl.style.transform="translateX("+t+"px)"},{passive:true});
 document.addEventListener("touchend",()=>{if(!swEl)return;const el=swEl;el.style.transition="";if(swDx>60)el.style.transform="translateX(104px)";else if(swDx<-60)el.style.transform="translateX(-104px)";else el.style.transform="";if(swMoved)swSuppress=true;swEl=null});
 async function archiveQuote(id){await saveFu(id,{status:"ארכיון",next_date:null});toast("הועבר לארכיון 📥");render()}
-async function deleteQuote(id){await saveFu(id,{status:"נמחק",next_date:null});toast("ההצעה נמחקה 🗑");render()}
+async function deleteQuote(id){await saveFu(id,{status:"נמחק",next_date:null});toast("לפח 🗑");render()}
+async function emptyTrash(){
+  const trashed=data.morning_docs.filter(d=>d.type===10&&d.status===0&&fu(d).status==="נמחק");
+  if(!trashed.length){toast("הפח ריק");return}
+  if(!confirm(`לרוקן את הפח? ${trashed.length} הצעות ייסגרו ב-Morning לצמיתות ולא יחזרו.`))return;
+  const btn=$("#emptyTrash");if(btn){btn.disabled=true;btn.textContent="מרוקן…"}
+  let ok=0;for(const d of trashed){try{const res=await sb.functions.invoke("issue",{body:{action:"quote_close",id:d.id}});if((res.data||{}).ok)ok++}catch(e){}}
+  await loadAll();toast(`הפח רוקן · ${ok} נסגרו ב-Morning`);render();
+}
 document.addEventListener("click",async e=>{
   const ar=e.target.closest("[data-arch]");if(ar){archiveQuote(ar.dataset.arch);return}
   const dl=e.target.closest("[data-del]");if(dl){deleteQuote(dl.dataset.del);return}
+  if(e.target.closest("#emptyTrash")){emptyTrash();return}
   if(e.target.closest("#logout")){try{localStorage.removeItem(FID);localStorage.removeItem("aharon-app-data")}catch(x){}await sb.auth.signOut();return}
   if(e.target.closest("#faceToggle")){if(getFid()){try{localStorage.removeItem(FID)}catch(x){}toast("Face ID כובה")}else if(await canFaceId()){await enableFaceId()}else toast("המכשיר הזה לא תומך ב-Face ID");render();return}
   if(e.target.closest("#backProj")){curProject=null;selPt=null;render();return}
@@ -3144,7 +3157,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v99";
+const APP_VER="aharon-app-v100";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
