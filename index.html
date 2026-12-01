@@ -711,7 +711,7 @@ function home(){
    ${!todayJobs.length&&!todayProj.length&&!nowT.length?`<div class="empty">אין עבודות או משימות להיום 👌</div>`:""}</div>
    ${tmrJobs.length?`<h3 class="subh">מחר</h3><div class="list">${tmrJobs.map(j=>row("jobs",j)).join("")}</div>`:""}
   </section>
-  ${quotes.length?`<button class="tile ${dueQ.length?'warn':''}" data-go="quotes" data-f="${dueQ.length?'due':'active'}"><span>הצעות מחיר · לחזור ללקוחות</span><b>${dueQ.length?dueQ.length+" להיום":"אין להיום"}</b><span>${quotes.length} פתוחות · ${ils(quotes.reduce((a,d)=>a+num(d.amount),0))} · לחץ לרשימה</span></button>`:""}
+  ${quotes.length?`<button class="tile ${dueQ.length?'warn':''}" data-go="quotes" data-f="active"><span>הצעות מחיר · לחזור ללקוחות</span><b>${dueQ.length?dueQ.length+" להיום":"אין להיום"}</b><span>${quotes.length} פתוחות · ${ils(quotes.reduce((a,d)=>a+num(d.amount),0))} · לחץ לרשימה</span></button>`:""}
   <div class="tiles">
    <button class="tile ${owedSum?'good':''}" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b><span>${P.clients.length} לקוחות${P.inv.length?` · ${ils(P.sInv)} בחשבוניות`:""}</span></button>
    <button class="tile ${debtSum?'warn':''}" data-go="debts" data-f="open"><span>אני חייב</span><b>${ils(debtSum)}</b><span>${open.length} חובות פתוחים</span></button>
@@ -887,7 +887,9 @@ function workView(){
 function quotesView(){
   const cur=filt.quotes||"active", all=openQuotes();
   const fl={active:d=>activeQ(fu(d)),due:isDue,closed:d=>!activeQ(fu(d)),all:()=>true};
-  const qs=all.filter(fl[cur]).sort((a,b)=>String(fu(a).next_date||"9").localeCompare(String(fu(b).next_date||"9"))||String(b.doc_date).localeCompare(String(a.doc_date)));
+  const byNew=(a,b)=>String(b.doc_date||"").localeCompare(String(a.doc_date||""))||(+b.number||0)-(+a.number||0);
+  const byDue=(a,b)=>String(fu(a).next_date||"9").localeCompare(String(fu(b).next_date||"9"))||byNew(a,b);
+  const qs=all.filter(fl[cur]).sort(cur==="due"?byDue:byNew);
   const nDue=all.filter(isDue).length;
   return `<div class="bar"><h2 style="flex:1">הצעות מחיר</h2><button class="btn" type="button" data-newquote>+ הצעה חדשה</button><button class="btn ghost" type="button" data-go="home">חזרה</button></div>
   <div class="note">הצעות פתוחות ב־Morning. לכל הצעה יש תאריך לחזור ללקוח (בהתחלה: 3 ימים אחרי ההצעה). שליחת וואטסאפ מהכרטיס דוחה אוטומטית ב־3 ימים.</div>
@@ -3114,7 +3116,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v96";
+const APP_VER="aharon-app-v97";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
