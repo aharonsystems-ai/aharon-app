@@ -2180,19 +2180,147 @@ async function shareWarranty(j){toast("מכין תעודה…");try{const b=awai
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
   else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("התעודה ירדה")}}catch(e){toast("לא הצלחתי להכין את התעודה")}}
 async function previewWarranty(j){toast("מכין תצוגה…");try{const b=await warrantyBlob(j);const url=URL.createObjectURL(b);const w=window.open(url,"_blank");if(!w)location.href=url}catch(e){toast("התצוגה נכשלה")}}
+/* ---------- integrity report (דוח בדיקה ואישור תקינות) – built in-app, insurance-grade, from report_data ---------- */
+async function loadSig(path){if(!path)return null;try{await signed([path]);if(!fileUrl[path])return null;return await new Promise((ok,no)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=no;i.src=fileUrl[path]})}catch(e){return null}}
+async function reportCanvas(j){
+  const W=900,P=52,S=2,NAVY="#0c1d47",ACC="#1747b8";
+  const d=j.report_data||{};
+  const RESULTS=[
+    "תקין לחלוטין — המערכת פועלת במלואה ועומדת בדרישות הביטוח / הדרישות שהוצגו.",
+    "תקין עם המלצות — מומלץ לטפל בסעיפים שצוינו; עומד בדרישות הבסיס.",
+    "לא תקין — נדרש תיקון / שדרוג; המערכת אינה עומדת כרגע בדרישות הביטוח."];
+  const res=Number(d.result||0);
+  const rows=(arr,labels)=>(arr||[]).map((r,i)=>r&&(r.detail||r.ok!=null)?{label:labels[i]||"",detail:(r.detail||"").trim(),ok:r.ok}:null).filter(Boolean);
+  const aRows=rows(d.alarm,R_ALARM), cRows=rows(d.cams,R_CAMS);
+  const notes=(d.notes||[]).map(s=>String(s||"").trim()).filter(Boolean);
+  const decl="אני הח״מ מאשר כי בדקתי את המערכות הנ״ל בתאריך הנקוב. הבדיקה כללה בדיקה פיזית ותפקודית של הרכיבים המפורטים לעיל ובהתאם למגבלות הבדיקה. אישור זה מתייחס למצב המערכת ורכיביה כפי שנבדקו במועד הבדיקה בלבד, ואינו מהווה התחייבות או אחריות לפעולה תקינה או להיעדר תקלה עתידית. מומלץ לבצע בדיקה תקופתית אחת לשנה לשמירה על תקינות המערכת.";
+  const visit=(d.visit||[]);
+  // signatures
+  const insPath=((data.app_settings||[]).find(x=>x.key==="installer_signature")||{}).value;
+  const insSig=(d.installer_sig===false)?null:await loadSig(insPath);
+  const cliSig=(j.signature_path&&d.client_sig!==false)?await loadSig(j.signature_path):null;
+  // measure helper
+  const m=document.createElement("canvas").getContext("2d");
+  const contentW=W-2*P;
+  const rowLines=r=>{m.font="400 14.5px Heebo, Arial";const txt=r.detail?r.detail:"";return Math.max(1,wrap(m,txt,contentW-230).length)};
+  const sectionH=rs=>rs.length?(44+rs.reduce((a,r)=>a+Math.max(24,rowLines(r)*20+6),0)+12):0;
+  m.font="400 14px Heebo, Arial";const declLines=wrap(m,decl,contentW-24);
+  // geometry
+  let y=150;
+  const yTitle=y; y+=84;          // title + sub + לכל מאן דבעי
+  const yMeta=y; const metaH=118; y+=metaH+26;
+  const yIntro=y; y+=34;
+  const aH=sectionH(aRows), cH=sectionH(cRows);
+  const yA=y; if(aH){y+=aH+22;}
+  const yC=y; if(cH){y+=cH+22;}
+  const yRes=y; const resH=40+RESULTS.length*34+10; y+=resH+20;
+  const yNotes=y; const notesH=notes.length?(36+notes.length*26):0; if(notesH){y+=notesH+16;}
+  const yNext=y; y+=34;
+  const yDecl=y; const declH=30+declLines.length*20+10; y+=declH+20;
+  const ySig=y; const sigH=150; y+=sigH+58;
+  const H=y;
+  const c=document.createElement("canvas");c.width=W*S;c.height=H*S;const g=c.getContext("2d");g.scale(S,S);
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.direction="rtl";g.textBaseline="alphabetic";
+  g.strokeStyle="#d7dee8";g.lineWidth=2;rr(g,14,14,W-28,H-28,16);g.stroke();
+  g.strokeStyle="#eef1f7";g.lineWidth=1;rr(g,21,21,W-42,H-42,12);g.stroke();
+  // header
+  g.fillStyle=NAVY;rr(g,14,14,W-28,118,16);g.fill();g.fillRect(14,70,W-28,62);
+  g.fillStyle="#fff";g.textAlign="right";g.font="800 32px Heebo, Arial";g.fillText("אהרן מערכות",W-P,62);
+  g.fillStyle="#9fb4e6";g.font="500 15px Heebo, Arial";g.fillText("אבטחה ותקשורת בידיים טובות",W-P,92);
+  g.textAlign="left";g.fillStyle="#cdd9f2";g.font="600 15px Heebo, Arial";g.fillText("055-975-9822",P,62);
+  g.font="400 13px Heebo, Arial";g.fillText("עוסק מורשה · אור החיים 12, מודיעין עילית",P,92);
+  // title
+  g.fillStyle=NAVY;g.textAlign="center";g.font="800 31px Heebo, Arial";g.fillText("דוח בדיקה ואישור תקינות",W/2,yTitle+6);
+  g.fillStyle=ACC;g.font="600 16px Heebo, Arial";g.fillText("מערכות אזעקה ומצלמות אבטחה",W/2,yTitle+34);
+  g.fillStyle="#8591a8";g.font="500 14px Heebo, Arial";g.fillText("לכל מאן דבעי",W/2,yTitle+58);
+  // meta box
+  g.fillStyle="#f6f8fc";rr(g,P,yMeta,contentW,metaH,12);g.fill();g.strokeStyle="#e6ebf4";g.lineWidth=1;rr(g,P,yMeta,contentW,metaH,12);g.stroke();
+  const half=contentW/2;
+  const kv=(label,val,cx,ty)=>{g.textAlign="right";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText(label,cx,ty);g.fillStyle=NAVY;g.font="700 16px Heebo, Arial";g.fillText(val||"—",cx,ty+22)};
+  kv("שם המזמין",d.client||j.client||projNameOf(j),W-P-16,yMeta+26);
+  kv("תאריך הבדיקה",d.date?heDate(d.date):(j.date?heDate(j.date):""),W-P-half,yMeta+26);
+  kv("כתובת",d.address||j.address||j.place||"",W-P-16,yMeta+70);
+  kv("טלפון",d.phone||j.phone||"",W-P-half,yMeta+70);
+  g.textAlign="left";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText(d.no?("בדיקה מס׳ "+d.no):"",P+16,yMeta+26);
+  g.fillStyle=NAVY;g.font="700 14px Heebo, Arial";g.fillText("בודק: אהרן לוי לוין",P+16,yMeta+48);
+  if(visit.length){g.fillStyle=ACC;g.font="600 12px Heebo, Arial";g.fillText(visit.join("  ·  "),P+16,yMeta+70)}
+  // intro
+  g.textAlign="right";g.fillStyle="#2a3650";g.font="500 15px Heebo, Arial";
+  g.fillText("הריני לאשר כי בעסק זה נבדקה מערכת אבטחה הכוללת את הרכיבים הבאים:",W-P,yIntro+18);
+  // sections
+  const drawSection=(yy,title,rs)=>{
+    g.textAlign="right";g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText(title,W-P,yy);
+    let by=yy+14;g.fillStyle="#f6f8fc";const boxH=sectionH(rs)-14;rr(g,P,by,contentW,boxH,12);g.fill();g.strokeStyle="#e6ebf4";g.lineWidth=1;rr(g,P,by,contentW,boxH,12);g.stroke();
+    let ry=by+30;
+    for(const r of rs){
+      const mark=r.ok===true?["✓","#1aa06a"]:r.ok===false?["✗","#c0392b"]:["•","#8591a8"];
+      g.fillStyle=mark[1];g.beginPath();g.arc(W-P-22,ry-5,9,0,7);g.fill();g.fillStyle="#fff";g.font="800 12px Heebo, Arial";g.textAlign="center";g.fillText(mark[0],W-P-22,ry-1);
+      g.textAlign="right";g.fillStyle=NAVY;g.font="700 14.5px Heebo, Arial";g.fillText(r.label,W-P-40,ry);
+      const lblW=g.measureText(r.label).width;
+      g.fillStyle="#44506a";g.font="400 14.5px Heebo, Arial";
+      const dl=wrap(g,r.detail,contentW-230);
+      dl.forEach((l,i)=>{g.fillText(l,W-P-40-lblW-14,ry+i*20)});
+      ry+=Math.max(24,dl.length*20+6);
+    }
+  };
+  if(aH)drawSection(yA,"🚨 מערכת אזעקה",aRows);
+  if(cH)drawSection(yC,"📷 מצלמות אבטחה",cRows);
+  // result
+  let y2=yRes;g.textAlign="right";g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText("תוצאת הבדיקה",W-P,y2);y2+=34;
+  RESULTS.forEach((t,i)=>{const on=i===res;
+    g.strokeStyle=on?ACC:"#c6cfe0";g.lineWidth=on?2:1.3;g.fillStyle=on?ACC:"#fff";rr(g,W-P-22,y2-14,18,18,4);on?g.fill():g.stroke();
+    if(on){g.strokeStyle="#fff";g.lineWidth=2.2;g.beginPath();g.moveTo(W-P-18.5,y2-5.5);g.lineTo(W-P-15,y2-2);g.lineTo(W-P-8.5,y2-10);g.stroke()}
+    g.textAlign="right";g.fillStyle=on?NAVY:"#5a6b86";g.font=(on?"700":"400")+" 14.5px Heebo, Arial";
+    const tl=wrap(g,t,contentW-40);tl.forEach((l,k)=>g.fillText(l,W-P-32,y2+k*20));
+    y2+=34;});
+  // notes
+  if(notesH){let yn=yNotes;g.textAlign="right";g.fillStyle=NAVY;g.font="800 16px Heebo, Arial";g.fillText("הערות והמלצות",W-P,yn);yn+=28;
+    g.fillStyle="#44506a";g.font="400 14px Heebo, Arial";notes.forEach((n,i)=>{g.fillText((i+1)+". "+n,W-P,yn);yn+=26})}
+  // next check
+  g.textAlign="right";g.fillStyle="#5a6b86";g.font="600 14px Heebo, Arial";
+  if(d.next)g.fillText("בדיקה הבאה מומלצת עד: "+heDate(d.next),W-P,yNext+18);
+  // declaration
+  let yd=yDecl;g.textAlign="right";g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.fillText("הצהרה",W-P,yd);yd+=24;
+  g.fillStyle="#6a7690";g.font="400 13px Heebo, Arial";declLines.forEach(l=>{g.fillText(l,W-P,yd);yd+=20});
+  // signatures
+  let ys=ySig;hrLine(g,P,W-P,ys-8);
+  // installer (right)
+  g.textAlign="right";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText("בכבוד רב, הבודק",W-P,ys+20);
+  if(insSig){try{const sh=70,sw=Math.min(230,insSig.width*sh/insSig.height);g.drawImage(insSig,W-P-sw,ys+26,sw,sh)}catch(e){g.fillStyle=NAVY;g.font="italic 700 26px Heebo, Arial";g.fillText("אהרן לוין",W-P,ys+64)}}
+  else{g.fillStyle=NAVY;g.font="italic 700 26px Heebo, Arial";g.fillText("אהרן לוין",W-P,ys+64)}
+  g.strokeStyle="#c6cfe0";g.lineWidth=1;g.beginPath();g.moveTo(W-P,ys+108);g.lineTo(W-P-250,ys+108);g.stroke();
+  g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.textAlign="right";g.fillText("אהרן לוי לוין · בודק מוסמך",W-P,ys+130);
+  // client (left)
+  g.textAlign="left";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText("חתימת המזמין",P,ys+20);
+  if(cliSig){try{const sh=70,sw=Math.min(230,cliSig.width*sh/cliSig.height);g.drawImage(cliSig,P,ys+26,sw,sh)}catch(e){}}
+  g.strokeStyle="#c6cfe0";g.lineWidth=1;g.beginPath();g.moveTo(P,ys+108);g.lineTo(P+250,ys+108);g.stroke();
+  if(d.client||j.client){g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.textAlign="left";g.fillText(d.client||j.client,P,ys+130)}
+  // footer
+  g.fillStyle=NAVY;g.fillRect(14,H-54,W-28,40);
+  g.fillStyle="#cdd9f2";g.font="500 13px Heebo, Arial";g.textAlign="center";
+  g.fillText("אהרן מערכות · אבטחה ותקשורת בידיים טובות · 055-975-9822 · aharonsystems.com",W/2,H-28);
+  return c;
+}
+async function reportCanvasBlob(j){if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}return await new Promise(async ok=>{const c=await reportCanvas(j);c.toBlob(ok,"image/png")})}
+function reportFileName(j){return `אישור תקינות ${(j.report_data&&j.report_data.no)||j.report_no||""} - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()}
+async function previewReport(j){if(!j.report_data){toast("קודם ממלאים את הבדיקה (✏️)");return reportSheet(j)}toast("מכין תצוגה…");try{const b=await reportCanvasBlob(j);const url=URL.createObjectURL(b);const w=window.open(url,"_blank");if(!w)location.href=url}catch(e){toast("התצוגה נכשלה")}}
+async function shareReport(j){if(!j.report_data){toast("קודם ממלאים את הבדיקה (✏️)");return reportSheet(j)}toast("מכין אישור…");try{const b=await reportCanvasBlob(j);const f=new File([b],reportFileName(j),{type:"image/png"});
+  const text=`דוח בדיקה ואישור תקינות ${(j.report_data&&j.report_data.no)||j.report_no||""} – ${j.client||projNameOf(j)}\nאהרן מערכות · 055-975-9822`;
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text})}catch(e){}}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("האישור ירד")}}catch(e){toast("לא הצלחתי להכין את האישור")}}
 document.addEventListener("click",e=>{const r=e.target.closest("[data-report]");if(r){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===r.dataset.report);if(j)reportSheet(j);return}
-  const s=e.target.closest("[data-repshare]");if(s){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===s.dataset.repshare);if(j)shareReportPdf(j);return}
+  const s=e.target.closest("[data-repshare]");if(s){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===s.dataset.repshare);if(j)shareReport(j);return}
   const pf=e.target.closest("[data-profit]");if(pf){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===pf.dataset.profit);if(j)previewProfit(j);return}
   const ps=e.target.closest("[data-profitshare]");if(ps){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ps.dataset.profitshare);if(j)shareProfit(j);return}
   const ws=e.target.closest("[data-wshare]");if(ws){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ws.dataset.wshare);if(j&&j.warranty_path)shareStoredPdf(j.warranty_path,`תעודת אחריות ${j.warranty_no||""} - ${j.client||""} - אהרן מערכות.pdf`);return}
   const dpv=e.target.closest("[data-docprev]");if(dpv){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dpv.dataset.docprev);if(!j)return;const t=dpv.dataset.doctype;
     if(t==="warr")previewWarranty(j);
     else if(t==="inv"){j.invoice_path?openJobFile(j.invoice_path):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
-    else{j.report_path?openJobFile(j.report_path):(toast("קודם ממלאים את הבדיקה (✏️)"),reportSheet(j))}return}
+    else{previewReport(j)}return}
   const dsh=e.target.closest("[data-docshare]");if(dsh){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dsh.dataset.docshare);if(!j)return;const t=dsh.dataset.doctype;
     if(t==="warr")shareWarranty(j);
     else if(t==="inv"){j.invoice_path?shareStoredPdf(j.invoice_path,`חשבונית - ${j.client||""} - אהרן מערכות.pdf`):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
-    else{j.report_path?shareReportPdf(j):(toast("קודם מפיקים את האישור (✏️)"),reportSheet(j))}return}
+    else{shareReport(j)}return}
   const ded=e.target.closest("[data-docedit]");if(ded){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ded.dataset.docedit);if(!j)return;ded.dataset.doctype==="inv"?issueSheet(j,false):reportSheet(j);return}
   const ss=e.target.closest("[data-sendsel]");if(ss){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ss.dataset.sendsel);if(!j)return;
     const sec=ss.closest("section")||document;const types=[...sec.querySelectorAll("[data-selsend]:checked")].map(x=>x.dataset.selsend);
@@ -2425,8 +2553,8 @@ function projDocs(p){
   if(!j)return `<section class="jcard" style="margin-top:10px"><h3>📄 מסמכי הפרויקט</h3>
     <div class="note" style="margin:0">המסמכים מופקים מהעבודה של הפרויקט. פתח קודם עבודה מהפרויקט (הכפתור למעלה).</div></section>`;
   const invStat=j.morning_doc_id?` <span class="pill good">הופקה</span>`:(j.invoice_path?` <span class="pill good">מוכנה</span>`:` <span class="pill">להפקה</span>`);
-  const rReady=!!j.report_path;
-  const rStat=rReady?` <span class="pill good">דוח ${esc(j.report_no||"")}</span>`:` <span class="pill">למילוי</span>`;
+  const rReady=!!(j.report_data||j.report_path);
+  const rStat=rReady?` <span class="pill good">דוח ${esc((j.report_data&&j.report_data.no)||j.report_no||"")}</span>`:` <span class="pill">למילוי</span>`;
   return `<section class="jcard" style="margin-top:10px"><h3>📄 מסמכי הפרויקט</h3>
    <div style="display:grid;gap:12px">
     ${pDocRow(j,"🧾","חשבונית מס · Morning",invStat,"inv",true)}
@@ -2456,7 +2584,7 @@ async function shareSelectedDocs(j,types){
   const files=[];
   const storedBlob=async path=>{const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,600);return s?await fetch(s.signedUrl).then(r=>r.blob()):null};
   try{
-    if(types.includes("rep")&&j.report_path){const b=await storedBlob(j.report_path);if(b)files.push(new File([b],`אישור תקינות - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}
+    if(types.includes("rep")){if(j.report_data){const b=await reportCanvasBlob(j);if(b)files.push(new File([b],reportFileName(j),{type:"image/png"}))}else if(j.report_path){const b=await storedBlob(j.report_path);if(b)files.push(new File([b],`אישור תקינות - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}}
     if(types.includes("warr")){const b=await warrantyBlob(j);files.push(new File([b],`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"}))}
     if(types.includes("inv")&&j.invoice_path){const b=await storedBlob(j.invoice_path);if(b)files.push(new File([b],`חשבונית - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}
     if(types.includes("profit")){const b=await profitBlob(j);files.push(new File([b],`עלות ורווח - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"}))}
