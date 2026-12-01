@@ -2144,10 +2144,9 @@ async function warrantyCanvas(j){
   // background watermark logo
   if(logo){g.save();g.globalAlpha=0.09;const ww=W*0.9,hh=ww;g.drawImage(logo,(W-ww)/2,(H-hh)/2-10,ww,hh);g.restore();}
   // frame
-  g.strokeStyle="#d7dee8";g.lineWidth=2;rr(g,14,14,W-28,H-28,16);g.stroke();
-  g.strokeStyle="#eef1f7";g.lineWidth=1;rr(g,21,21,W-42,H-42,12);g.stroke();
+  /* full-bleed: no outer frame */
   // header
-  g.fillStyle=NAVY;rr(g,14,14,W-28,118,16);g.fill();g.fillRect(14,70,W-28,62);
+  g.fillStyle=NAVY;g.fillRect(0,0,W,132);
   let wx=W-P;
   if(logo){const ls=58,lx=W-P-ls,ly=73-ls/2;g.save();rr(g,lx,ly,ls,ls,13);g.clip();g.drawImage(logo,lx,ly,ls,ls);g.restore();wx=lx-16;}
   g.fillStyle="#fff";g.textAlign="right";g.font="800 32px Heebo, Arial";g.fillText("אהרן מערכות",wx,62);
@@ -2206,7 +2205,7 @@ async function warrantyCanvas(j){
   g.fillStyle=NAVY;g.font="700 16px Heebo, Arial";g.textAlign="right";g.fillText("אהרן לוי לוין · אהרן מערכות",W-P,ys+144);
   g.fillStyle="#8591a8";g.font="500 13px Heebo, Arial";g.fillText("מתקין מוסמך · 055-975-9822",W-P-260,ys+144);
   // footer
-  g.fillStyle=NAVY;g.fillRect(14,H-54,W-28,40);
+  g.fillStyle=NAVY;g.fillRect(0,H-48,W,48);
   g.fillStyle="#cdd9f2";g.font="500 13px Heebo, Arial";g.textAlign="center";
   g.fillText("אהרן מערכות · אבטחה ותקשורת בידיים טובות · 055-975-9822 · אור החיים 12, מודיעין עילית",W/2,H-28);
   return c;
@@ -2257,10 +2256,9 @@ async function reportCanvas(j){
   g.fillStyle="#fff";g.fillRect(0,0,W,H);g.direction="rtl";g.textBaseline="alphabetic";
   // background watermark logo
   if(logo){g.save();g.globalAlpha=0.09;const ww=W*0.9,hh=ww;g.drawImage(logo,(W-ww)/2,(H-hh)/2-10,ww,hh);g.restore();}
-  g.strokeStyle="#d7dee8";g.lineWidth=2;rr(g,14,14,W-28,H-28,16);g.stroke();
-  g.strokeStyle="#eef1f7";g.lineWidth=1;rr(g,21,21,W-42,H-42,12);g.stroke();
+  /* full-bleed: no outer frame */
   // header
-  g.fillStyle=NAVY;rr(g,14,14,W-28,118,16);g.fill();g.fillRect(14,70,W-28,62);
+  g.fillStyle=NAVY;g.fillRect(0,0,W,132);
   let wx=W-P;
   if(logo){const ls=58,lx=W-P-ls,ly=73-ls/2;g.save();rr(g,lx,ly,ls,ls,13);g.clip();g.drawImage(logo,lx,ly,ls,ls);g.restore();wx=lx-16;}
   g.fillStyle="#fff";g.textAlign="right";g.font="800 32px Heebo, Arial";g.fillText("אהרן מערכות",wx,62);
@@ -2331,7 +2329,7 @@ async function reportCanvas(j){
   g.strokeStyle="#c6cfe0";g.lineWidth=1;g.beginPath();g.moveTo(W-P,ys+108);g.lineTo(W-P-250,ys+108);g.stroke();
   g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.textAlign="right";g.fillText("אהרן לוי לוין · בודק מוסמך · אהרן מערכות",W-P,ys+130);
   // footer
-  g.fillStyle=NAVY;g.fillRect(14,H-54,W-28,40);
+  g.fillStyle=NAVY;g.fillRect(0,H-48,W,48);
   g.fillStyle="#cdd9f2";g.font="500 13px Heebo, Arial";g.textAlign="center";
   g.fillText("אהרן מערכות · אבטחה ותקשורת בידיים טובות · 055-975-9822 · aharonsystems.com",W/2,H-28);
   return c;
@@ -3055,7 +3053,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v91";
+const APP_VER="aharon-app-v92";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
