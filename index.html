@@ -2073,18 +2073,56 @@ async function shareStoredPdf(path,name){const {data:s}=await sb.storage.from("j
   const b=await fetch(s.signedUrl).then(r=>r.blob());const f=new File([b],String(name).replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
   else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("הקובץ ירד")}}
+/* ---------- standalone warranty certificate – generated from job data, shared by the owner (no invoice, no auto-email) ---------- */
+function plusYearHe(d){if(!d)return "";const t=new Date(d+"T12:00:00");if(isNaN(t))return "";t.setFullYear(t.getFullYear()+1);return heDate(t.toISOString().slice(0,10))}
+function warrantyCanvas(j){
+  const W=900,P=56,S=2;
+  const items=String(j.summary||j.work||j.place||"—").trim();
+  const terms="האחריות ניתנת לשנה מלאה מיום ההתקנה ומכסה תקלות בציוד, בחיווט ובהתקנה בתנאי שימוש תקין. האחריות אינה מכסה נזק מכוון, גניבה, ברק, הצפה, נזקי חשמל/מתח, או שינויים ותיקונים שבוצעו בידי גורם אחר. קריאת שירות באחריות — בתיאום מראש.";
+  const m=document.createElement("canvas").getContext("2d");
+  m.font="400 17px Heebo, Arial";const itemLines=wrap(m,items,W-2*P);
+  m.font="400 15px Heebo, Arial";const termLines=wrap(m,terms,W-2*P);
+  const H=120+56+34+(j.warranty_no?22:0)+40+30+itemLines.length*26+30+30+34+termLines.length*24+46+56;
+  const c=document.createElement("canvas");c.width=W*S;c.height=H*S;const g=c.getContext("2d");g.scale(S,S);
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.direction="rtl";
+  g.fillStyle="#0c1d47";g.fillRect(0,0,W,120);
+  g.fillStyle="#fff";g.textAlign="right";g.font="800 34px Heebo, Arial";g.fillText("אהרן מערכות",W-P,52);
+  g.fillStyle="#9fb4e6";g.font="500 16px Heebo, Arial";g.fillText("אבטחה ותקשורת בידיים טובות",W-P,84);
+  g.textAlign="left";g.font="500 15px Heebo, Arial";g.fillText("055-975-9822",P,84);
+  let y=120+56;
+  g.fillStyle="#0c1d47";g.textAlign="center";g.font="800 30px Heebo, Arial";g.fillText("תעודת אחריות",W/2,y);
+  y+=34;g.fillStyle="#5a6b86";g.font="400 15px Heebo, Arial";
+  g.fillText([j.client,j.address||j.place,j.date?heDate(j.date):""].filter(Boolean).join("   ·   "),W/2,y);
+  if(j.warranty_no){y+=22;g.fillText("מס׳ תעודה: "+j.warranty_no,W/2,y)}
+  y+=40;g.textAlign="right";
+  g.fillStyle="#0c1d47";g.font="800 18px Heebo, Arial";g.fillText("פרטי ההתקנה",W-P,y);y+=30;
+  g.fillStyle="#333";g.font="400 17px Heebo, Arial";for(const l of itemLines){g.fillText(l,W-P,y);y+=26}
+  y+=30;g.fillStyle="#0c1d47";g.font="800 18px Heebo, Arial";g.fillText("תקופת האחריות",W-P,y);y+=30;
+  g.fillStyle="#333";g.font="400 16px Heebo, Arial";g.fillText(`שנה מלאה מיום ההתקנה${j.date?` — עד ${plusYearHe(j.date)}`:""}.`,W-P,y);y+=34;
+  g.fillStyle="#555";g.font="400 15px Heebo, Arial";for(const l of termLines){g.fillText(l,W-P,y);y+=24}
+  y+=22;g.fillStyle="#0c1d47";g.font="700 17px Heebo, Arial";g.fillText("בברכה, אהרן מערכות · 055-975-9822",W-P,y);
+  g.fillStyle="#9aa6bd";g.font="400 13px Heebo, Arial";g.textAlign="center";g.fillText("אהרן מערכות · אבטחה ותקשורת בידיים טובות",W/2,H-24);
+  return c;
+}
+async function warrantyBlob(j){if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}return await new Promise(ok=>warrantyCanvas(j).toBlob(ok,"image/png"))}
+async function shareWarranty(j){toast("מכין תעודה…");try{const b=await warrantyBlob(j);const f=new File([b],`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("התעודה ירדה")}}catch(e){toast("לא הצלחתי להכין את התעודה")}}
+async function previewWarranty(j){toast("מכין תצוגה…");try{const b=await warrantyBlob(j);const url=URL.createObjectURL(b);const w=window.open(url,"_blank");if(!w)location.href=url}catch(e){toast("התצוגה נכשלה")}}
 document.addEventListener("click",e=>{const r=e.target.closest("[data-report]");if(r){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===r.dataset.report);if(j)reportSheet(j);return}
   const s=e.target.closest("[data-repshare]");if(s){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===s.dataset.repshare);if(j)shareReportPdf(j);return}
   const pf=e.target.closest("[data-profit]");if(pf){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===pf.dataset.profit);if(j)previewProfit(j);return}
   const ps=e.target.closest("[data-profitshare]");if(ps){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ps.dataset.profitshare);if(j)shareProfit(j);return}
   const ws=e.target.closest("[data-wshare]");if(ws){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ws.dataset.wshare);if(j&&j.warranty_path)shareStoredPdf(j.warranty_path,`תעודת אחריות ${j.warranty_no||""} - ${j.client||""} - אהרן מערכות.pdf`);return}
-  const dpv=e.target.closest("[data-docprev]");if(dpv){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dpv.dataset.docprev);if(!j)return;
-    if(dpv.dataset.doctype==="warr"){j.warranty_path?openJobFile(j.warranty_path):(toast("קודם ממלאים מספר תעודה (✏️)"),issueSheet(j,true))}
+  const dpv=e.target.closest("[data-docprev]");if(dpv){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dpv.dataset.docprev);if(!j)return;const t=dpv.dataset.doctype;
+    if(t==="warr")previewWarranty(j);
+    else if(t==="inv"){j.invoice_path?openJobFile(j.invoice_path):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
     else{j.report_path?openJobFile(j.report_path):(toast("קודם ממלאים את הבדיקה (✏️)"),reportSheet(j))}return}
-  const dsh=e.target.closest("[data-docshare]");if(dsh){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dsh.dataset.docshare);if(!j)return;
-    if(dsh.dataset.doctype==="warr"){j.warranty_path?shareStoredPdf(j.warranty_path,`תעודת אחריות ${j.warranty_no||""} - ${j.client||""} - אהרן מערכות.pdf`):(toast("קודם מפיקים את התעודה (✏️)"),issueSheet(j,true))}
+  const dsh=e.target.closest("[data-docshare]");if(dsh){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dsh.dataset.docshare);if(!j)return;const t=dsh.dataset.doctype;
+    if(t==="warr")shareWarranty(j);
+    else if(t==="inv"){j.invoice_path?shareStoredPdf(j.invoice_path,`חשבונית - ${j.client||""} - אהרן מערכות.pdf`):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
     else{j.report_path?shareReportPdf(j):(toast("קודם מפיקים את האישור (✏️)"),reportSheet(j))}return}
-  const ded=e.target.closest("[data-docedit]");if(ded){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ded.dataset.docedit);if(!j)return;ded.dataset.doctype==="warr"?issueSheet(j,true):reportSheet(j);return}});
+  const ded=e.target.closest("[data-docedit]");if(ded){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ded.dataset.docedit);if(!j)return;ded.dataset.doctype==="inv"?issueSheet(j,false):reportSheet(j);return}});
 function wrap(g,text,maxW){const out=[];for(const para of String(text).split("\n")){let line="";for(const w of para.split(/\s+/)){const t=line?line+" "+w:w;if(g.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}out.push(line)}return out}
 async function shareReport(j){
   toast("מכין את האישור…");
@@ -2299,32 +2337,33 @@ function projQuote(p){return p.quote_doc_id&&data.morning_docs.find(d=>d.id===p.
 function projOfQuote(id){return data.projects.find(p=>p.quote_doc_id===id)}
 function projJobOf(p){return p.job_id&&data.jobs.find(j=>j.id===p.job_id)}
 // per-project documents: warranty certificate + integrity confirmation, on the project's linked job
-function docRow(j,emoji,title,status,type){
+function pDocRow(j,emoji,title,status,type,hasEdit){
   return `<div>
    <div style="font-weight:700;margin-bottom:5px">${emoji} ${title}${status}</div>
    <div class="bar" style="margin:0">
     <button class="btn ghost" type="button" data-docprev="${esc(j.id)}" data-doctype="${type}" style="flex:1">👁️ תצוגה</button>
     <button class="btn" type="button" data-docshare="${esc(j.id)}" data-doctype="${type}" style="flex:1">📲 שליחה</button>
-    <button class="btn ghost" type="button" data-docedit="${esc(j.id)}" data-doctype="${type}" title="מילוי / עריכה">✏️</button>
+    ${hasEdit?`<button class="btn ghost" type="button" data-docedit="${esc(j.id)}" data-doctype="${type}" title="מילוי / עריכה / הפקה">✏️</button>`:""}
    </div></div>`;
 }
 function projDocs(p){
   const j=projJobOf(p);
   if(!j)return `<section class="jcard" style="margin-top:10px"><h3>📄 מסמכי הפרויקט</h3>
-    <div class="note" style="margin:0">תעודת אחריות ואישור תקינות מופקים מהעבודה של הפרויקט וממולאים מהפרטים שלו. פתח קודם עבודה מהפרויקט (הכפתור למעלה).</div></section>`;
-  const wReady=!!j.warranty_path, wNo=j.warranty_no, rReady=!!j.report_path;
-  const wStat=wNo?` <span class="pill good">מס׳ ${esc(wNo)}</span>`:wReady?` <span class="pill good">מוכנה</span>`:` <span class="pill">למילוי</span>`;
+    <div class="note" style="margin:0">המסמכים מופקים מהעבודה של הפרויקט. פתח קודם עבודה מהפרויקט (הכפתור למעלה).</div></section>`;
+  const invStat=j.morning_doc_id?` <span class="pill good">הופקה</span>`:(j.invoice_path?` <span class="pill good">מוכנה</span>`:` <span class="pill">להפקה</span>`);
+  const rReady=!!j.report_path;
   const rStat=rReady?` <span class="pill good">דוח ${esc(j.report_no||"")}</span>`:` <span class="pill">למילוי</span>`;
   return `<section class="jcard" style="margin-top:10px"><h3>📄 מסמכי הפרויקט</h3>
    <div style="display:grid;gap:12px">
-    ${docRow(j,"🛡️","תעודת אחריות",wStat,"warr")}
-    ${docRow(j,"📋","אישור תקינות",rStat,"rep")}
+    ${pDocRow(j,"🧾","חשבונית מס · Morning",invStat,"inv",true)}
+    ${pDocRow(j,"🛡️","תעודת אחריות",` <span class="pill good">מוכנה</span>`,"warr",false)}
+    ${pDocRow(j,"📋","אישור תקינות",rStat,"rep",true)}
     <div>
      <div style="font-weight:700;margin-bottom:5px">💰 עלות ורווח <span class="pill">פנימי</span></div>
      <div class="bar" style="margin:0"><button class="btn ghost" type="button" data-profit="${esc(j.id)}" style="flex:1">👁️ תצוגה</button><button class="btn" type="button" data-profitshare="${esc(j.id)}" style="flex:1">📲 שליחה</button></div>
     </div>
    </div>
-   <div class="note" style="margin-top:8px">תעודת אחריות ואישור תקינות — בפעם הראשונה לוחצים ✏️ וממלאים (מספר / בדיקה), ואז 👁️ תצוגה ו-📲 שליחה עובדות ישירות. "עלות ורווח" מחושב לבד. 📲 שליחה פותחת את תפריט השיתוף של הטלפון — אתה בוחר לאן; שום דבר לא נשלח ללקוח אוטומטית.</div>
+   <div class="note" style="margin-top:8px">🧾 חשבונית מס יוצאת דרך Morning (מייל מאהרן מערכות). 🛡️ תעודת אחריות נוצרת מהפרטים — 👁️ תצוגה ו-📲 שליחה ישירות. 📋 אישור תקינות: ✏️ ממלאים בדיקה, ואז תצוגה/שליחה. 📲 שליחה פותחת את תפריט השיתוף — אתה בוחר לאן; לא נשלח ללקוח אוטומטית.</div>
   </section>`;
 }
 function countsText(p){return ["cam","net","wifi","audio","other"].filter(k=>cnt(p,k)).map(k=>`${cnt(p,k)} ${({cam:"מצלמות",net:"נק׳ רשת",wifi:"נק׳ WiFi",audio:"אודיו",other:"אחר"})[k]}`).join(" · ")}
