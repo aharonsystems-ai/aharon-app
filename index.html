@@ -2091,88 +2091,102 @@ async function shareStoredPdf(path,name){const {data:s}=await sb.storage.from("j
 /* ---------- standalone warranty certificate – generated from job data, shared by the owner (no invoice, no auto-email) ---------- */
 function plusYearHe(d){if(!d)return "";const t=new Date(d+"T12:00:00");if(isNaN(t))return "";t.setFullYear(t.getFullYear()+1);return heDate(t.toISOString().slice(0,10))}
 async function warrantyCanvas(j){
-  const W=900,P=52,S=2,NAVY="#0c1d47",ACC="#1747b8";
-  // installed systems — detected from the job, fall back to summary lines
-  let installed=guessItems(j);
+  const W=900,P=52,S=2,NAVY="#0c1d47",ACC="#1747b8",PAGE=1273; // A4 portrait at 900w
+  const contentW=W-2*P, half=contentW/2;
+  // installed systems — prefer the real components from the report, else high-level detection
+  let installed=[];
+  const rd=j.report_data;
+  if(rd&&Array.isArray(rd.alarm))installed=rd.alarm.map(r=>r&&r.detail?r.detail.trim():"").filter(Boolean);
+  if(rd&&Array.isArray(rd.cams))installed=installed.concat(rd.cams.map(r=>r&&r.detail?r.detail.trim():"").filter(Boolean));
+  if(!installed.length)installed=guessItems(j);
   if(!installed.length){installed=String(j.summary||j.work||"").split(/\n|،|,|·/).map(s=>s.trim()).filter(Boolean).slice(0,6);}
   if(!installed.length)installed=[String(j.kind||j.place||"מערכת שהותקנה")];
   const included=["תקלות בציוד שסופק והותקן","כשלים בחיווט ובחיבורים","עבודה ותיקון במסגרת האחריות","קריאת שירות בתיאום מראש"];
   const excluded=["נזק מכוון או שימוש לא תקין","גניבה, פריצה או ונדליזם","נזקי ברק, הצפה, אש ועומסי מתח","שינוי או תיקון בידי גורם אחר","בלאי סוללות ואביזרים מתכלים"];
-  // preload installer signature (optional)
+  // signature + logo
   let sig=null;try{const ip=((data.app_settings||[]).find(x=>x.key==="installer_signature")||{}).value;
     if(ip){await signed([ip]);if(fileUrl[ip])sig=await new Promise((ok,no)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=no;i.src=fileUrl[ip]})}}catch(e){sig=null}
-  // geometry
-  const instRows=Math.ceil(installed.length/2);
-  const yTitle=150, yInfo=yTitle+70, infoH=70;
-  const yInst=yInfo+infoH+30, instBoxH=46+instRows*34+12;
-  const yPer=yInst+instBoxH+28, perH=70;
-  const yTerms=yPer+perH+30, termsRows=Math.max(included.length,excluded.length), termsH=44+termsRows*28+10;
-  const ySig=yTerms+termsH+34, sigH=150;
-  const H=ySig+sigH+58;
+  let logo=null;try{logo=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src="icon-192.png"})}catch(e){logo=null}
+  // measure installed rows
+  const m=document.createElement("canvas").getContext("2d");m.font="600 15px Heebo, Arial";
+  const instLines=installed.map(t=>wrap(m,t,contentW-70));
+  const instBoxH=20+instLines.reduce((a,ls)=>a+Math.max(30,ls.length*22+8),0)+14;
+  // geometry (top-down)
+  const yTitle=190;
+  const yInfo=yTitle+56, infoH=84;
+  const yInstHead=yInfo+infoH+40, yInstBox=yInstHead+16;
+  const yPer=yInstBox+instBoxH+34, perH=74;
+  const yTermsHead=yPer+perH+38, termsRows=Math.max(included.length,excluded.length), termsH=40+termsRows*30+12;
+  const contentBottom=yTermsHead+termsH;
+  const sigTop=Math.max(contentBottom+44, PAGE-250);
+  const H=sigTop+250;
   const c=document.createElement("canvas");c.width=W*S;c.height=H*S;const g=c.getContext("2d");g.scale(S,S);
   g.fillStyle="#fff";g.fillRect(0,0,W,H);g.direction="rtl";g.textBaseline="alphabetic";
-  // outer certificate frame
+  // background watermark logo
+  if(logo){g.save();g.globalAlpha=0.09;const ww=W*0.9,hh=ww;g.drawImage(logo,(W-ww)/2,(H-hh)/2-10,ww,hh);g.restore();}
+  // frame
   g.strokeStyle="#d7dee8";g.lineWidth=2;rr(g,14,14,W-28,H-28,16);g.stroke();
   g.strokeStyle="#eef1f7";g.lineWidth=1;rr(g,21,21,W-42,H-42,12);g.stroke();
   // header
   g.fillStyle=NAVY;rr(g,14,14,W-28,118,16);g.fill();g.fillRect(14,70,W-28,62);
-  g.fillStyle="#fff";g.textAlign="right";g.font="800 32px Heebo, Arial";g.fillText("אהרן מערכות",W-P,62);
-  g.fillStyle="#9fb4e6";g.font="500 15px Heebo, Arial";g.fillText("אבטחה ותקשורת בידיים טובות",W-P,92);
+  let wx=W-P;
+  if(logo){const ls=58,lx=W-P-ls,ly=73-ls/2;g.save();rr(g,lx,ly,ls,ls,13);g.clip();g.drawImage(logo,lx,ly,ls,ls);g.restore();wx=lx-16;}
+  g.fillStyle="#fff";g.textAlign="right";g.font="800 32px Heebo, Arial";g.fillText("אהרן מערכות",wx,62);
+  g.fillStyle="#9fb4e6";g.font="500 15px Heebo, Arial";g.fillText("אבטחה ותקשורת בידיים טובות",wx,92);
   g.textAlign="left";g.fillStyle="#cdd9f2";g.font="600 15px Heebo, Arial";g.fillText("055-975-9822",P,62);
   g.font="400 13px Heebo, Arial";g.fillText("עוסק מורשה · אור החיים 12, מודיעין עילית",P,92);
-  // round warranty seal (top-left of body)
-  const sx=P+44,sy=yTitle+2,sr=44;
+  // seal
+  const sx=P+46,sy=yTitle-4,sr=46;
   g.beginPath();g.arc(sx,sy,sr,0,7);g.fillStyle=ACC;g.fill();
   g.beginPath();g.arc(sx,sy,sr-6,0,7);g.strokeStyle="rgba(255,255,255,.65)";g.lineWidth=1.4;g.stroke();
-  g.fillStyle="#fff";g.textAlign="center";g.font="800 30px Heebo, Arial";g.fillText("12",sx,sy+2);
-  g.font="700 12px Heebo, Arial";g.fillText("חודשים",sx,sy+20);g.font="600 10px Heebo, Arial";g.fillText("אחריות",sx,sy-16);
+  g.fillStyle="#fff";g.textAlign="center";g.font="800 32px Heebo, Arial";g.fillText("12",sx,sy+4);
+  g.font="700 12px Heebo, Arial";g.fillText("חודשים",sx,sy+22);g.font="600 10px Heebo, Arial";g.fillText("אחריות",sx,sy-18);
   // title
-  g.fillStyle=NAVY;g.textAlign="center";g.font="800 34px Heebo, Arial";g.fillText("תעודת אחריות",W/2,yTitle+4);
-  g.fillStyle=ACC;g.fillRect(W/2-54,yTitle+18,108,3);
+  g.fillStyle=NAVY;g.textAlign="center";g.font="800 36px Heebo, Arial";g.fillText("תעודת אחריות",W/2,yTitle+4);
+  g.fillStyle=ACC;g.fillRect(W/2-58,yTitle+20,116,3);
   // info box
-  g.fillStyle="#f6f8fc";rr(g,P,yInfo,W-2*P,infoH,12);g.fill();g.strokeStyle="#e6ebf4";g.lineWidth=1;rr(g,P,yInfo,W-2*P,infoH,12);g.stroke();
-  const half=(W-2*P)/2;
+  g.fillStyle="#f6f8fc";rr(g,P,yInfo,contentW,infoH,12);g.fill();g.strokeStyle="#e6ebf4";g.lineWidth=1;rr(g,P,yInfo,contentW,infoH,12);g.stroke();
   const kv=(label,val,cx,ty)=>{g.textAlign="right";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText(label,cx,ty);g.fillStyle=NAVY;g.font="700 17px Heebo, Arial";g.fillText(val||"—",cx,ty+24)};
-  kv("לכבוד",j.client||projNameOf(j),W-P-16,yInfo+24);
-  kv("כתובת / אתר",j.address||j.place||projNameOf(j),W-P-half,yInfo+24);
-  g.textAlign="left";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText(j.warranty_no?("תעודה מס׳ "+j.warranty_no):"",P+16,yInfo+24);
-  g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.fillText(j.date?("תאריך התקנה "+heDate(j.date)):"",P+16,yInfo+48);
+  kv("לכבוד",j.client||projNameOf(j),W-P-16,yInfo+28);
+  kv("כתובת / אתר",j.address||j.place||projNameOf(j),W-P-half,yInfo+28);
+  g.textAlign="left";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText(j.warranty_no?("תעודה מס׳ "+j.warranty_no):"",P+16,yInfo+28);
+  g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.fillText(j.date?("תאריך התקנה "+heDate(j.date)):"",P+16,yInfo+54);
   // installed systems
-  let y=yInst;
-  g.textAlign="right";g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText("המערכות שהותקנו",W-P,y);
-  y+=18;g.fillStyle="#f6f8fc";rr(g,P,y,W-2*P,instBoxH,12);g.fill();g.strokeStyle="#e6ebf4";rr(g,P,y,W-2*P,instBoxH,12);g.stroke();
-  let iy=y+40;
-  installed.forEach((it,idx)=>{const col=idx%2,row=Math.floor(idx/2);const cx=W-P-24-col*half;const ry=iy+row*34;
-    g.fillStyle="#1aa06a";g.beginPath();g.arc(cx-6,ry-5,9,0,7);g.fill();g.fillStyle="#fff";g.font="800 12px Heebo, Arial";g.textAlign="center";g.fillText("✓",cx-6,ry-1);
-    g.textAlign="right";g.fillStyle="#2a3650";g.font="600 16px Heebo, Arial";g.fillText(it,cx-22,ry)});
-  y+=instBoxH;
-  // warranty period (accent box)
-  y=yPer;g.fillStyle=NAVY;rr(g,P,y,W-2*P,perH,12);g.fill();
-  g.textAlign="right";g.fillStyle="#9fb4e6";g.font="600 13px Heebo, Arial";g.fillText("תקופת האחריות",W-P-18,y+26);
-  g.fillStyle="#fff";g.font="800 20px Heebo, Arial";g.fillText("12 חודשים מלאים מיום ההתקנה",W-P-18,y+52);
-  if(j.date){g.textAlign="left";g.fillStyle="#cdd9f2";g.font="600 15px Heebo, Arial";g.fillText("בתוקף עד "+plusYearHe(j.date),P+18,y+44)}
+  g.textAlign="right";g.fillStyle=ACC;rr(g,W-P-16,yInstHead-14,16,16,4);g.fill();
+  g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText("המערכות שהותקנו",W-P-26,yInstHead);
+  g.fillStyle="#f6f8fc";rr(g,P,yInstBox,contentW,instBoxH,12);g.fill();g.strokeStyle="#e6ebf4";rr(g,P,yInstBox,contentW,instBoxH,12);g.stroke();
+  let iy=yInstBox+34;
+  instLines.forEach(ls=>{
+    g.fillStyle="#1aa06a";g.beginPath();g.arc(W-P-24,iy-5,9.5,0,7);g.fill();g.fillStyle="#fff";g.font="800 12px Heebo, Arial";g.textAlign="center";g.fillText("✓",W-P-24,iy-1);
+    g.textAlign="right";g.fillStyle="#2a3650";g.font="600 15px Heebo, Arial";ls.forEach((l,i)=>g.fillText(l,W-P-46,iy+i*22));
+    iy+=Math.max(30,ls.length*22+8);
+  });
+  // warranty period band
+  let y=yPer;g.fillStyle=NAVY;rr(g,P,y,contentW,perH,12);g.fill();
+  g.textAlign="right";g.fillStyle="#9fb4e6";g.font="600 13px Heebo, Arial";g.fillText("תקופת האחריות",W-P-18,y+28);
+  g.fillStyle="#fff";g.font="800 21px Heebo, Arial";g.fillText("12 חודשים מלאים מיום ההתקנה",W-P-18,y+56);
+  if(j.date){g.textAlign="left";g.fillStyle="#cdd9f2";g.font="600 15px Heebo, Arial";g.fillText("בתוקף עד "+plusYearHe(j.date),P+18,y+46)}
   // terms — two columns
-  y=yTerms;g.textAlign="right";g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText("תנאי האחריות",W-P,y);y+=14;
+  y=yTermsHead;g.textAlign="right";g.fillStyle=ACC;rr(g,W-P-16,y-14,16,16,4);g.fill();
+  g.fillStyle=NAVY;g.font="800 18px Heebo, Arial";g.fillText("תנאי האחריות",W-P-26,y);
   const colW=half-10;
-  const drawCol=(title,list,x,mark,mc)=>{g.textAlign="right";g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.fillText(title,x,y+26);
-    let ly=y+54;for(const t of list){g.fillStyle=mc;g.font="800 15px Heebo, Arial";g.fillText(mark,x,ly);
-      g.fillStyle="#44506a";g.font="400 14px Heebo, Arial";const ls=wrap(g,t,colW-28);let first=true;for(const l of ls){g.fillText(l,x-22,ly);if(first){first=false}ly+=0;}ly+=28}};
+  const drawCol=(title,list,x,mark,mc)=>{g.textAlign="right";g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.fillText(title,x,y+30);
+    let ly=y+60;for(const t of list){g.fillStyle=mc;g.font="800 15px Heebo, Arial";g.fillText(mark,x,ly);
+      g.fillStyle="#44506a";g.font="400 14px Heebo, Arial";const ls=wrap(g,t,colW-28);ls.forEach((l,i)=>g.fillText(l,x-22,ly+i*18));ly+=Math.max(30,ls.length*18+12)}};
   drawCol("כלול באחריות",included,W-P,"✓","#1aa06a");
   drawCol("לא כלול באחריות",excluded,W-P-half,"✗","#c0392b");
-  y+=termsH;
-  // signature
-  y=ySig;hrLine(g,P,W-P,y-6);
-  g.textAlign="right";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText("בכבוד רב,",W-P,y+22);
-  if(sig){try{const sh=78,sw=Math.min(240,sig.width*sh/sig.height);g.drawImage(sig,W-P-sw,y+28,sw,sh)}catch(e){g.fillStyle=NAVY;g.font="italic 700 30px Heebo, Arial";g.fillText("אהרן לוין",W-P,y+70)}}
-  else{g.fillStyle=NAVY;g.font="italic 700 30px Heebo, Arial";g.fillText("אהרן לוין",W-P,y+70)}
-  g.strokeStyle="#c6cfe0";g.lineWidth=1;g.beginPath();g.moveTo(W-P,y+118);g.lineTo(W-P-250,y+118);g.stroke();
-  g.fillStyle=NAVY;g.font="700 16px Heebo, Arial";g.textAlign="right";g.fillText("אהרן לוין · אהרן מערכות",W-P,y+140);
-  g.fillStyle="#8591a8";g.font="500 13px Heebo, Arial";g.fillText("מתקין מוסמך · 055-975-9822",W-P-250,y+140);g.textAlign="right";
+  // signature (near page bottom)
+  let ys=sigTop;hrLine(g,P,W-P,ys-10);
+  g.textAlign="right";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText("בכבוד רב,",W-P,ys+20);
+  if(sig){try{const sh=80,sw=Math.min(250,sig.width*sh/sig.height);g.drawImage(sig,W-P-sw,ys+26,sw,sh)}catch(e){g.fillStyle=NAVY;g.font="italic 700 30px Heebo, Arial";g.fillText("אהרן לוין",W-P,ys+70)}}
+  else{g.fillStyle=NAVY;g.font="italic 700 30px Heebo, Arial";g.fillText("אהרן לוין",W-P,ys+70)}
+  g.strokeStyle="#c6cfe0";g.lineWidth=1;g.beginPath();g.moveTo(W-P,ys+120);g.lineTo(W-P-260,ys+120);g.stroke();
+  g.fillStyle=NAVY;g.font="700 16px Heebo, Arial";g.textAlign="right";g.fillText("אהרן לוי לוין · אהרן מערכות",W-P,ys+144);
+  g.fillStyle="#8591a8";g.font="500 13px Heebo, Arial";g.fillText("מתקין מוסמך · 055-975-9822",W-P-260,ys+144);
   // footer
   g.fillStyle=NAVY;g.fillRect(14,H-54,W-28,40);
   g.fillStyle="#cdd9f2";g.font="500 13px Heebo, Arial";g.textAlign="center";
   g.fillText("אהרן מערכות · אבטחה ותקשורת בידיים טובות · 055-975-9822 · אור החיים 12, מודיעין עילית",W/2,H-28);
-  // round bottom corners of footer over the frame
   return c;
 }
 async function warrantyBlob(j){if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}return await new Promise(async ok=>{const c=await warrantyCanvas(j);c.toBlob(ok,"image/png")})}
