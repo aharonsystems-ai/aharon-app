@@ -2108,7 +2108,10 @@ async function warrantyCanvas(j){
   const W=900,P=52,S=2,NAVY="#0c1d47",ACC="#1747b8",PAGE=1273; // A4 portrait at 900w
   const contentW=W-2*P, half=contentW/2;
   const wd=warrantyData(j.id)||{};
-  const wClient=wd.client||j.client||projNameOf(j), wAddr=wd.address||j.address||j.place||projNameOf(j);
+  const wProj=projNameOf(j)||j.place||"";
+  let wClient=wd.client||j.client||wProj;
+  if(!wd.client&&wProj&&wClient&&wClient.indexOf(wProj)<0)wClient=wClient+" · "+wProj;
+  const wAddr=wd.address||j.address||j.place||wProj;
   const wDate=wd.date||j.date||"", wNo=wd.no||j.warranty_no||"";
   // installed systems — edited override, else the real components from the report, else high-level detection
   let installed=[];
@@ -2276,7 +2279,8 @@ async function reportCanvas(j){
   g.fillStyle="#f6f8fc";rr(g,P,yMeta,contentW,metaH,12);g.fill();g.strokeStyle="#e6ebf4";g.lineWidth=1;rr(g,P,yMeta,contentW,metaH,12);g.stroke();
   const half=contentW/2;
   const kv=(label,val,cx,ty)=>{g.textAlign="right";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText(label,cx,ty);g.fillStyle=NAVY;g.font="700 16px Heebo, Arial";g.fillText(val||"—",cx,ty+22)};
-  kv("שם המזמין",d.client||j.client||projNameOf(j),W-P-16,yMeta+26);
+  let metaClient=d.client||j.client||projNameOf(j);{const pr=projNameOf(j)||j.place||"";if(pr&&metaClient&&metaClient.indexOf(pr)<0)metaClient=metaClient+" · "+pr;}
+  kv("שם המזמין",metaClient,W-P-16,yMeta+26);
   kv("תאריך הבדיקה",d.date?heDate(d.date):(j.date?heDate(j.date):""),W-P-half,yMeta+26);
   kv("כתובת",d.address||j.address||j.place||"",W-P-16,yMeta+70);
   kv("טלפון",d.phone||j.phone||"",W-P-half,yMeta+70);
@@ -3032,7 +3036,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v88";
+const APP_VER="aharon-app-v89";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
