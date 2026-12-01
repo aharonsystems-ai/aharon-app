@@ -702,7 +702,7 @@ function home(){
   <div class="tiles">
    <button class="tile ${owedSum?'good':''}" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b><span>${P.clients.length} לקוחות${P.inv.length?` · ${ils(P.sInv)} בחשבוניות`:""}</span></button>
    <button class="tile ${debtSum?'warn':''}" data-go="debts" data-f="open"><span>אני חייב</span><b>${ils(debtSum)}</b><span>${open.length} חובות פתוחים</span></button>
-   <button class="tile ${low.length?'bad':'good'}" data-go="stock" data-f="low"><span>חסר במלאי</span><b>${low.length}</b><span>${data.stock.length} פריטים</span></button>
+   <button class="tile" data-go="stock"><span>שווי מלאי</span><b>${ils(data.stock.reduce((a,s)=>a+num(s.qty)*num(s.unit_cost),0))}</b><span>${data.stock.length} פריטים${low.length?` · ${low.length} חסרים`:""}</span></button>
    <button class="tile" data-go="clients"><span>לקוחות</span><b>${clientsAll().length}</b><span>עבודות, תשלומים וחובות לכל לקוח</span></button>
    <button class="tile" data-go="finance"><span>💰 דשבורד כספים</span><b>${ils(profit)}</b><span>רווח ${y} · מע״מ, מיסים ורווח לכל עבודה</span></button>
    ${(()=>{const M=marketing(),wk=weekSat(0),log=M.log[wk]||{},done=M.channels.filter(c=>log[c]).length;
@@ -1709,7 +1709,8 @@ async function issueSheet(j,withW){
   el.innerHTML=`<form id="edit" novalidate><h3>${wOn?"🧾 חשבונית + תעודת אחריות":"🧾 חשבונית"}</h3>
    <div class="note">החשבונית מופקת ב-Morning. עם תעודת אחריות – הלקוח מקבל מייל אחד מהג'ימייל של אהרן מערכות, עם החשבונית והתעודה מצורפות. בלי תעודה – Morning שולח לו את החשבונית.</div>
    <div class="f"><label for="iMode">מה לצרף</label><select id="iMode">
-     <option value="new" ${mode0==="new"?"selected":""}>חשבונית חדשה ב-Morning + תעודת אחריות</option>
+     <option value="invoice">רק חשבונית מס</option>
+     <option value="new" ${mode0==="new"?"selected":""}>חשבונית מס + תעודת אחריות</option>
      ${linked?`<option value="linked" selected>${esc(linked.type_name)} ${esc(linked.number)} (כבר הופקה) + תעודת אחריות</option>`:""}
      <option value="warranty">רק תעודת אחריות</option></select></div>
    <div id="iNew">
@@ -1743,8 +1744,9 @@ async function issueSheet(j,withW){
   const mode=()=>$("#iMode").value;
   const tot=()=>{const net=[...form.querySelectorAll(".iline")].reduce((a,r)=>a+num(r.querySelector('[data-l="quantity"]').value)*num(r.querySelector('[data-l="price"]').value),0);
     const incl=$("#iIncl").checked,t=incl?net:net*1.18;$("#iTot").innerHTML=`<span>סה״כ לתשלום כולל מע״מ</span><span>₪${t.toLocaleString("he-IL",{minimumFractionDigits:2,maximumFractionDigits:2})}</span>`};
-  const sync=()=>{const m=mode();if(m==="warranty")$("#iWon").checked=true;$("#iW").hidden=!$("#iWon").checked;$("#iNew").hidden=m!=="new";$("#iPayF").hidden=$("#iType").value!=="320";
-    $("#iGo").textContent=m==="new"?"🧾 הפקה ב-Morning ושליחה":"✉️ שליחה במייל";$("#iGo").dataset.sure="";tot()};
+  const sync=()=>{const m=mode();if(m==="warranty")$("#iWon").checked=true;else if(m==="invoice")$("#iWon").checked=false;else if(m==="new")$("#iWon").checked=true;
+    $("#iW").hidden=!$("#iWon").checked;$("#iNew").hidden=(m==="warranty"||m==="linked");$("#iPayF").hidden=$("#iType").value!=="320";
+    $("#iGo").textContent=(m==="new"||m==="invoice")?"🧾 הפקה ב-Morning ושליחה":"✉️ שליחה במייל";$("#iGo").dataset.sure="";tot()};
   sync();form.addEventListener("input",tot);$("#iMode").onchange=sync;$("#iWon").onchange=async()=>{if($("#iWon").checked&&!$("#iWno").value){try{const {data:r}=await sb.functions.invoke("issue",{body:{action:"next"}});if(r&&r.next)$("#iWno").value=r.next}catch(e){}}sync()};$("#iType").onchange=sync;$("#iIncl").onchange=tot;
   $("#iAdd").onclick=()=>{$("#iLines").insertAdjacentHTML("beforeend",line());};
   $("#iLines").onclick=e=>{const b=e.target.closest("[data-rmline]");if(b&&form.querySelectorAll(".iline").length>1){b.closest(".iline").remove();tot()}};
@@ -1764,15 +1766,17 @@ async function issueSheet(j,withW){
       if(r.invoice)openPdf64(r.invoice,w1);else if(w1)w1.close();if(r.warranty)openPdf64(r.warranty,w2);else if(w2)w2.close();
       if(mode()==="linked"&&linked&&linked.url)window.open(linked.url,"_blank");return}
     const go=e.target.closest("#iGo");if(!go)return;
-    const b=body(mode()==="new"?"issue":"send");b.force=mode()==="new";
+    const inv=(mode()==="new"||mode()==="invoice");
+    const b=body(inv?"issue":"send");b.force=inv;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)){$("#iMail").focus();msg("צריך מייל של הלקוח");return}
-    if(mode()==="new"&&!b.lines.some(l=>l.description&&l.price)){msg("צריך שורה עם תיאור ומחיר");return}
+    if(inv&&!b.lines.some(l=>l.description&&l.price)){msg("צריך שורה עם תיאור ומחיר");return}
     if(mode()==="warranty"&&!b.warranty.no){$("#iWno").focus();msg("צריך מספר תעודה");return}
-    if(!go.dataset.sure){go.dataset.sure="1";go.textContent=mode()==="new"?"ללחוץ שוב: מפיק חשבונית אמיתית ב-Morning ושולח ל-"+b.email:"ללחוץ שוב לשליחה ל-"+b.email;return}
-    go.disabled=true;go.textContent=mode()==="new"?"מפיק ושולח…":"שולח…";msg("");
+    if(!go.dataset.sure){go.dataset.sure="1";go.textContent=inv?"ללחוץ שוב: מפיק חשבונית אמיתית ב-Morning ושולח ל-"+b.email:"ללחוץ שוב לשליחה ל-"+b.email;return}
+    go.disabled=true;go.textContent=inv?"מפיק ושולח…":"שולח…";msg("");
     const r=await call(b);go.disabled=false;
     if(!r.ok){msg(r.message||"נכשל");go.dataset.sure="";sync();await loadAll();return}
     {const up={};if(b.phone&&b.phone!==j.phone)up.phone=b.phone;if(b.address&&b.address!==j.address&&b.address!==j.place)up.address=b.address;
+     if(b.email&&b.email!==(j.client_email||""))up.client_email=b.email;
      if(Object.keys(up).length)await sb.from("jobs").update(up).eq("id",j.id);}
     form.dataset.dirty="";toast(r.message||"נשלח");el.hidden=true;await loadAll();
   };
