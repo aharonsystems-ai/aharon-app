@@ -2238,8 +2238,8 @@ async function reportCanvas(j){
   const sectionH=rs=>rs.length?(50+rs.reduce((a,r)=>a+Math.max(36,rowLines(r)*24+14),0)+16):0;
   m.font="400 14px Heebo, Arial";const declLines=wrap(m,decl,contentW-24);
   // geometry
-  let y=150;
-  const yTitle=y; y+=88;          // title + sub + לכל מאן דבעי
+  let y=180;
+  const yTitle=y; y+=88;          // title + sub + לכל מאן דבעי (extra gap below the navy header)
   const yMeta=y; const metaH=118; y+=metaH+30;
   const yIntro=y; y+=50;
   const aH=sectionH(aRows), cH=sectionH(cRows);
