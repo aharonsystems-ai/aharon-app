@@ -2094,9 +2094,7 @@ function profitCanvas(j){
   return c;
 }
 async function profitBlob(j){if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}return await new Promise(ok=>profitCanvas(j).toBlob(ok,"image/png"))}
-async function shareProfit(j){toast("מכין את הדוח…");try{const blob=await profitBlob(j);const f=new File([blob],`עלות ורווח - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
-  else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("הדוח ירד")}}catch(e){toast("לא הצלחתי להכין את הדוח")}}
+async function shareProfit(j){return sharePdf(()=>profitCanvas(j),`עלות ורווח - ${projNameOf(j)} - אהרן מערכות.pdf`,`עלות ורווח (פנימי) – ${projNameOf(j)}`)}
 async function previewProfit(j){toast("מכין תצוגה…");try{const blob=await profitBlob(j);const url=URL.createObjectURL(blob);const w=window.open(url,"_blank");if(!w)location.href=url}catch(e){toast("התצוגה נכשלה")}}
 async function shareStoredPdf(path,name){const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,600);if(!s){toast("הקובץ לא נמצא");return}
   const b=await fetch(s.signedUrl).then(r=>r.blob());const f=new File([b],String(name).replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"});
@@ -2214,9 +2212,7 @@ async function warrantyCanvas(j){
   return c;
 }
 async function warrantyBlob(j){if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}return await new Promise(async ok=>{const c=await warrantyCanvas(j);c.toBlob(ok,"image/png")})}
-async function shareWarranty(j){toast("מכין תעודה…");try{const b=await warrantyBlob(j);const f=new File([b],`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
-  else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("התעודה ירדה")}}catch(e){toast("לא הצלחתי להכין את התעודה")}}
+async function shareWarranty(j){return sharePdf(()=>warrantyCanvas(j),`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.pdf`,`תעודת אחריות – ${j.client||projNameOf(j)}\nאהרן מערכות · 055-975-9822`)}
 async function previewWarranty(j){toast("מכין תצוגה…");try{const b=await warrantyBlob(j);const url=URL.createObjectURL(b);const w=window.open(url,"_blank");if(!w)location.href=url}catch(e){toast("התצוגה נכשלה")}}
 /* ---------- integrity report (דוח בדיקה ואישור תקינות) – built in-app, insurance-grade, from report_data ---------- */
 async function loadSig(path){if(!path)return null;try{await signed([path]);if(!fileUrl[path])return null;return await new Promise((ok,no)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=no;i.src=fileUrl[path]})}catch(e){return null}}
@@ -2343,10 +2339,7 @@ async function reportCanvas(j){
 async function reportCanvasBlob(j){if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}return await new Promise(async ok=>{const c=await reportCanvas(j);c.toBlob(ok,"image/png")})}
 function reportFileName(j){return `אישור תקינות ${(j.report_data&&j.report_data.no)||j.report_no||""} - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()}
 async function previewReport(j){if(!j.report_data){toast("קודם ממלאים את הבדיקה (✏️)");return reportSheet(j)}toast("מכין תצוגה…");try{const b=await reportCanvasBlob(j);const url=URL.createObjectURL(b);const w=window.open(url,"_blank");if(!w)location.href=url}catch(e){toast("התצוגה נכשלה")}}
-async function shareReport(j){if(!j.report_data){toast("קודם ממלאים את הבדיקה (✏️)");return reportSheet(j)}toast("מכין אישור…");try{const b=await reportCanvasBlob(j);const f=new File([b],reportFileName(j),{type:"image/png"});
-  const text=`דוח בדיקה ואישור תקינות ${(j.report_data&&j.report_data.no)||j.report_no||""} – ${j.client||projNameOf(j)}\nאהרן מערכות · 055-975-9822`;
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text})}catch(e){}}
-  else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast("האישור ירד")}}catch(e){toast("לא הצלחתי להכין את האישור")}}
+async function shareReport(j){if(!j.report_data){toast("קודם ממלאים את הבדיקה (✏️)");return reportSheet(j)}return sharePdf(()=>reportCanvas(j),reportFileName(j),`דוח בדיקה ואישור תקינות ${(j.report_data&&j.report_data.no)||j.report_no||""} – ${j.client||projNameOf(j)}\nאהרן מערכות · 055-975-9822`)}
 /* ---------- edit sheets for warranty + profit (stored in app_settings, rendered by the canvases) ---------- */
 function warrantySheet(j){
   const el=$("#sheet"),wd=warrantyData(j.id)||{};
@@ -2438,6 +2431,28 @@ async function shareCompletion(j){
 
 /* ---------- barcode scanner ---------- */
 function loadScript(src){return new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function canvasToPdfBlob(canvas){
+  await loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
+  const JSP=(window.jspdf&&window.jspdf.jsPDF)||window.jsPDF;
+  const pdf=new JSP({orientation:"p",unit:"mm",format:"a4"});
+  const pw=210,ph=297,imgW=pw,imgH=canvas.height*pw/canvas.width;
+  const img=canvas.toDataURL("image/jpeg",0.95);
+  if(imgH<=ph+0.5){pdf.addImage(img,"JPEG",0,0,imgW,imgH,undefined,"FAST");}
+  else{let y=0;while(y<imgH-0.5){if(y>0)pdf.addPage();pdf.addImage(img,"JPEG",0,-y,imgW,imgH,undefined,"FAST");y+=ph;}}
+  return pdf.output("blob");
+}
+async function sharePdf(canvasFn,filename,text){
+  toast("מכין מסמך…");
+  try{
+    if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}
+    const c=await canvasFn();
+    const blob=await canvasToPdfBlob(c);
+    const name=String(filename).replace(/\.(png|jpe?g)$/i,".pdf").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim();
+    const f=new File([blob],name,{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text})}catch(e){}}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast("המסמך ירד")}
+  }catch(e){toast("לא הצלחתי להכין את המסמך")}
+}
 async function startScan(){
   const ov=document.createElement("div");ov.className="scan";
   ov.innerHTML=`<video playsinline muted autoplay></video><div class="frame"></div><div class="hint">כוון את הברקוד למסגרת</div>
@@ -2664,10 +2679,12 @@ async function shareSelectedDocs(j,types){
   const files=[];
   const storedBlob=async path=>{const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,600);return s?await fetch(s.signedUrl).then(r=>r.blob()):null};
   try{
-    if(types.includes("rep")){if(j.report_data){const b=await reportCanvasBlob(j);if(b)files.push(new File([b],reportFileName(j),{type:"image/png"}))}else if(j.report_path){const b=await storedBlob(j.report_path);if(b)files.push(new File([b],`אישור תקינות - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}}
-    if(types.includes("warr")){const b=await warrantyBlob(j);files.push(new File([b],`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"}))}
+    const pdfFile=async (canvas,name)=>new File([await canvasToPdfBlob(canvas)],name.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"});
+    if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}
+    if(types.includes("rep")){if(j.report_data){files.push(await pdfFile(await reportCanvas(j),`אישור תקינות - ${projNameOf(j)} - אהרן מערכות.pdf`))}else if(j.report_path){const b=await storedBlob(j.report_path);if(b)files.push(new File([b],`אישור תקינות - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}}
+    if(types.includes("warr")){files.push(await pdfFile(await warrantyCanvas(j),`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.pdf`))}
     if(types.includes("inv")&&j.invoice_path){const b=await storedBlob(j.invoice_path);if(b)files.push(new File([b],`חשבונית - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}
-    if(types.includes("profit")){const b=await profitBlob(j);files.push(new File([b],`עלות ורווח - ${projNameOf(j)} - אהרן מערכות.png`.replace(/[\\/:*?"<>|]+/g," "),{type:"image/png"}))}
+    if(types.includes("profit")){files.push(await pdfFile(profitCanvas(j),`עלות ורווח - ${projNameOf(j)} - אהרן מערכות.pdf`))}
     if(!files.length){toast("לא נבחרו מסמכים (או שעוד לא הופקו)");return}
     if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files})}
     else{for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}toast("הקבצים ירדו")}
@@ -3036,7 +3053,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v89";
+const APP_VER="aharon-app-v90";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
