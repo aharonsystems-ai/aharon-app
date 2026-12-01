@@ -85,6 +85,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .chipbtn[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border:0;border-top:1px solid var(--line);cursor:pointer;background:none;width:100%;text-align:right;font:inherit;color:inherit;text-decoration:none}
+.swipe{position:relative}
+.sw-act{position:absolute;top:0;bottom:0;width:104px;border:0;display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:700;color:#fff;font-size:14px;cursor:pointer}
+.sw-arch{left:0;background:#1f9d57}
+.sw-del{right:0;background:#d23f49}
+.sw-face{position:relative;z-index:1;background:var(--card);transition:transform .18s ease;touch-action:pan-y}
 .row:first-child{border-top:0}
 .row .t{font-weight:700;min-width:0;overflow-wrap:anywhere}
 .row .s{color:var(--muted);font-size:13px;min-width:0;overflow-wrap:anywhere;grid-column:1}
@@ -473,7 +478,7 @@ async function kvSet(key,obj){const row={key,value:JSON.stringify(obj),updated_a
 async function kvDel(key){await sb.from("app_settings").delete().eq("key",key);const a=data.app_settings=data.app_settings||[];const i=a.findIndex(x=>x.key===key);if(i>=0)a.splice(i,1)}
 function warrantyData(id){return kvGet("warr:"+id)}
 function profitData(id){return kvGet("profit:"+id)}
-const openQuotes=()=>data.morning_docs.filter(d=>d.type===10&&d.status===0);
+const openQuotes=()=>data.morning_docs.filter(d=>d.type===10&&d.status===0&&(data.quote_followups.find(f=>f.doc_id===d.id)||{}).status!=="נמחק");
 
 /* ---------- auth ---------- */
 /* Is this the home-screen app? In-app browsers (links from chats/mail) forget the login and block Face ID. */
@@ -856,7 +861,7 @@ function marketingView(){
   </div>`;
 }
 /* ---------- quotes: follow-up pipeline ---------- */
-const QST=["פתוחה","בטיפול","זכינו","הפסדנו","לא רלוונטי"];
+const QST=["פתוחה","בטיפול","זכינו","הפסדנו","לא רלוונטי","ארכיון"];
 const addDays=(d,n)=>{const t=new Date(String(d||today()).slice(0,10)+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
 const daysSince=d=>d?Math.round((Date.parse(today())-Date.parse(String(d).slice(0,10)))/864e5):0;
 const activeQ=f=>f.status==="פתוחה"||f.status==="בטיפול";
@@ -883,7 +888,7 @@ function quoteRow(d){
   if(activeQ(f)){const late=f.next_date&&f.next_date<today();p=isDue(d)?`<span class="pill bad">${late?"באיחור "+daysSince(f.next_date)+" ימים":"לחזור היום"}</span>`:`<span class="pill">לחזור ${heDate(f.next_date)}</span>`}
   else p=`<span class="pill ${f.status==="זכינו"?"good":""}">${esc(f.status)}</span>`;
   const s=[`הצעה ${d.number}`,age>0?`לפני ${age} ימים`:"היום",f.status==="בטיפול"?"בטיפול":"",f.contacts?`פניתי ${f.contacts}×`:"",quotePhone(d,f)?"":"אין טלפון",projOfQuote(d.id)?"📐 "+projOfQuote(d.id).name:"",quoteDesc(d)].filter(Boolean).join(" · ");
-  return `<button type="button" class="row" data-quote="${esc(d.id)}"><span class="t">${esc(d.client||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button>`;
+  return `<div class="swipe"><button type="button" class="sw-act sw-arch" data-arch="${esc(d.id)}">📥 ארכיון</button><button type="button" class="sw-act sw-del" data-del="${esc(d.id)}">🗑 מחק</button><button type="button" class="row sw-face" data-quote="${esc(d.id)}"><span class="t">${esc(d.client||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button></div>`;
 }
 function workView(){
   const nq=openQuotes().length,dq=openQuotes().filter(isDue).length;
@@ -3054,7 +3059,16 @@ async function invToMorning(btn){
   toast(error?"השליחה ל-Morning נכשלה":(r&&r.message)||"נשלח");await loadAll();
 }
 
+let swEl=null,swX0=0,swDx=0,swMoved=false,swSuppress=false;
+function swClose(except){document.querySelectorAll(".sw-face").forEach(f=>{if(f!==except)f.style.transform=""})}
+document.addEventListener("touchstart",e=>{const face=e.target.closest(".sw-face");if(!face){swEl=null;return}swEl=face;swX0=e.touches[0].clientX;swDx=0;swMoved=false;swClose(face)},{passive:true});
+document.addEventListener("touchmove",e=>{if(!swEl)return;swDx=e.touches[0].clientX-swX0;if(Math.abs(swDx)>6)swMoved=true;const t=Math.max(-104,Math.min(104,swDx));swEl.style.transition="none";swEl.style.transform="translateX("+t+"px)"},{passive:true});
+document.addEventListener("touchend",()=>{if(!swEl)return;const el=swEl;el.style.transition="";if(swDx>60)el.style.transform="translateX(104px)";else if(swDx<-60)el.style.transform="translateX(-104px)";else el.style.transform="";if(swMoved)swSuppress=true;swEl=null});
+async function archiveQuote(id){await saveFu(id,{status:"ארכיון",next_date:null});toast("הועבר לארכיון 📥");render()}
+async function deleteQuote(id){await saveFu(id,{status:"נמחק",next_date:null});toast("ההצעה נמחקה 🗑");render()}
 document.addEventListener("click",async e=>{
+  const ar=e.target.closest("[data-arch]");if(ar){archiveQuote(ar.dataset.arch);return}
+  const dl=e.target.closest("[data-del]");if(dl){deleteQuote(dl.dataset.del);return}
   if(e.target.closest("#logout")){try{localStorage.removeItem(FID);localStorage.removeItem("aharon-app-data")}catch(x){}await sb.auth.signOut();return}
   if(e.target.closest("#faceToggle")){if(getFid()){try{localStorage.removeItem(FID)}catch(x){}toast("Face ID כובה")}else if(await canFaceId()){await enableFaceId()}else toast("המכשיר הזה לא תומך ב-Face ID");render();return}
   if(e.target.closest("#backProj")){curProject=null;selPt=null;render();return}
@@ -3089,7 +3103,7 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#mergeBtn")){const v=$("#mergeSel").value;if(!v){toast("בחר לקוח לאיחוד");return}mergeClient(v,curClient,e.target.closest("#mergeBtn"));return}
   const um=e.target.closest("[data-unmerge]");if(um){unmerge(um.dataset.unmerge,um);return}
   if(e.target.closest("[data-voice]")){voiceSheet();return}
-  const qd=e.target.closest("[data-quote]");if(qd){openQuote(qd.dataset.quote);return}
+  const qd=e.target.closest("[data-quote]");if(qd){if(swSuppress){swSuppress=false;return}if(qd.classList.contains("sw-face")&&qd.style.transform&&qd.style.transform!=="translateX(0px)"){qd.style.transform="";return}openQuote(qd.dataset.quote);return}
   const iv=e.target.closest("[data-inv]");if(iv){invSheet(iv.dataset.inv);return}
   const im=e.target.closest("[data-invm]");if(im){invMonth=ymAdd(invMonth||ymNow(),Number(im.dataset.invm));if(filt.invoices==="check")filt.invoices="all";render();return}
   if(e.target.closest("#invAcc")){e.preventDefault();invSetAccountant();return}
@@ -3130,7 +3144,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v98";
+const APP_VER="aharon-app-v99";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
