@@ -3031,6 +3031,23 @@ document.addEventListener("click",async e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden&&sheetMayClose())$("#sheet").hidden=true});
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+// auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
+const APP_VER="aharon-app-v88";
+let verChecking=false;
+async function checkVersion(){
+  if(verChecking||document.hidden)return;verChecking=true;
+  try{const t=await fetch("sw.js?ts="+Date.now(),{cache:"no-store"}).then(r=>r.text());
+    const m=t.match(/aharon-app-v\d+/);
+    if(m&&m[0]!==APP_VER&&sessionStorage.getItem("ver-reloaded")!==m[0]){
+      sessionStorage.setItem("ver-reloaded",m[0]);
+      try{const regs=await navigator.serviceWorker.getRegistrations();for(const r of regs)await r.update();}catch(e){}
+      location.reload();
+    }
+  }catch(e){}finally{verChecking=false}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
+window.addEventListener("focus",checkVersion);
+setTimeout(checkVersion,4000);
 boot();
 })();
 
