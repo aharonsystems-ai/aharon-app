@@ -313,7 +313,9 @@ const ICON={
 };
 ICON.projects='<path d="M3 5h7v14H3zM14 5h7v6h-7zM14 15h7v4h-7z"/>';
 ICON.clients='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>';
-const TABS=[["home","בית"],["jobs","עבודות"],["clients","לקוחות"],["projects","פרויקטים"],["quotes","הצעות"],["stock","מלאי"],["tasks","משימות"],["debts","חובות"],["expenses","הוצאות"]];
+ICON.work='<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>';
+const TABS=[["home","בית"],["clients","לקוחות"],["work","עבודה"],["tasks","משימות"]];
+const VIEW_LABELS={home:"בית",jobs:"עבודות",clients:"לקוחות",projects:"פרויקטים",quotes:"הצעות מחיר",stock:"מלאי",tasks:"משימות",debts:"חובות",expenses:"הוצאות",work:"עבודה"};
 const PT={cam:{l:"מצלמה",c:"#1747b8",s:"C"},net:{l:"נק׳ רשת",c:"#11845b",s:"N"},wifi:{l:"WiFi",c:"#7b3fc4",s:"W"},audio:{l:"אודיו",c:"#d9730d",s:"A"},other:{l:"אחר",c:"#5d6b85",s:"•"}};
 const OWED="חייבים לי", isOwed=d=>d.dir===OWED;
 const TAX=["ביטוח לאומי","מס הכנסה",'מע"מ'];
@@ -655,6 +657,7 @@ function render(){
   const m=$("#main");
   if(!loaded){m.innerHTML=`<div class="list"><div class="empty">טוען נתונים…</div></div>`;return}
   if(tab==="home"){m.innerHTML=home();return}
+  if(tab==="work"){m.innerHTML=workView();return}
   if(tab==="finance"){m.innerHTML=financeView();return}
   if(tab==="marketing"){m.innerHTML=marketingView();return}
   if(tab==="quotes"){m.innerHTML=quotesView();return}
@@ -714,6 +717,7 @@ function home(){
    <button class="tile ${owedSum?'good':''}" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b><span>${P.clients.length} לקוחות${P.inv.length?` · ${ils(P.sInv)} בחשבוניות`:""}</span></button>
    <button class="tile ${debtSum?'warn':''}" data-go="debts" data-f="open"><span>אני חייב</span><b>${ils(debtSum)}</b><span>${open.length} חובות פתוחים</span></button>
    <button class="tile" data-go="stock"><span>שווי מלאי</span><b>${ils(data.stock.reduce((a,s)=>a+num(s.qty)*num(s.unit_cost),0))}</b><span>${data.stock.length} פריטים${low.length?` · ${low.length} חסרים`:""}</span></button>
+   <button class="tile" data-go="expenses"><span>הוצאות</span><b>${data.expenses.length}</b><span>ציוד, רכב, מיסים, מוקד</span></button>
    <button class="tile" data-go="clients"><span>לקוחות</span><b>${clientsAll().length}</b><span>עבודות, תשלומים וחובות לכל לקוח</span></button>
    <button class="tile" data-go="finance"><span>💰 דשבורד כספים</span><b>${ils(profit)}</b><span>רווח ${y} · מע״מ, מיסים ורווח לכל עבודה</span></button>
    ${(()=>{const M=marketing(),wk=weekSat(0),log=M.log[wk]||{},done=M.channels.filter(c=>log[c]).length;
@@ -869,6 +873,18 @@ function quoteRow(d){
   else p=`<span class="pill ${f.status==="זכינו"?"good":""}">${esc(f.status)}</span>`;
   const s=[`הצעה ${d.number}`,age>0?`לפני ${age} ימים`:"היום",f.status==="בטיפול"?"בטיפול":"",f.contacts?`פניתי ${f.contacts}×`:"",quotePhone(d,f)?"":"אין טלפון",projOfQuote(d.id)?"📐 "+projOfQuote(d.id).name:"",d.description||""].filter(Boolean).join(" · ");
   return `<button type="button" class="row" data-quote="${esc(d.id)}"><span class="t">${esc(d.client||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button>`;
+}
+function workView(){
+  const nq=openQuotes().length,dq=openQuotes().filter(isDue).length;
+  const nj=(data.jobs||[]).length,np=(data.projects||[]).length;
+  const unpaid=(data.jobs||[]).filter(j=>j.paid!=="כן").length;
+  return `<div class="bar"><h2 style="flex:1">עבודה</h2></div>
+  <div class="note">הצעה → עבודה → פרויקט — הכול במקום אחד.</div>
+  <div class="tiles" style="margin-top:8px">
+   <button class="tile ${dq?'warn':''}" data-go="quotes" data-f="${dq?'due':'active'}"><span>הצעות מחיר</span><b>${nq}</b><span>${dq?dq+' לחזור היום':'פתוחות · לחץ לרשימה'}</span></button>
+   <button class="tile" data-go="jobs"><span>עבודות</span><b>${nj}</b><span>${unpaid?unpaid+' לא שולמו':'כל העבודות'}</span></button>
+   <button class="tile" data-go="projects"><span>פרויקטים</span><b>${np}</b><span>מסמכים, תוכניות ותמונות</span></button>
+  </div>`;
 }
 function quotesView(){
   const cur=filt.quotes||"active", all=openQuotes();
@@ -1095,7 +1111,7 @@ function sorted(k){
 function listView(k){
   const cur=filt[k]||FILTERS[k][0][0];
   const extra=k==="stock"?`<div class="bar"><label class="btn" style="flex:1;text-align:center;cursor:pointer">🤖 צילום מדבקה (AI)<input type="file" accept="image/*" id="aiFile" hidden></label><button class="btn ghost" type="button" id="scanBtn">📷 ברקוד</button></div><div class="bar"><button class="btn ghost" type="button" id="pullItems" style="flex:1">משיכת פריטים מ-Morning</button></div>`:"";
-  return `<div class="bar"><h2 style="flex:1">${TABS.find(t=>t[0]===k)[1]}</h2>${k==="expenses"?`<button class="btn ghost" type="button" data-go="invoices">חשבוניות${invToCheck().length?" ("+invToCheck().length+")":""}</button>`:""}<button class="btn${k==="stock"?" ghost":""}" type="button" data-new="${k}">+ ${SCHEMA[k].title}</button></div>
+  return `<div class="bar"><button class="btn ghost" type="button" data-go="${(k==="jobs"||k==="projects")?"work":"home"}">→ ${(k==="jobs"||k==="projects")?"עבודה":"בית"}</button><h2 style="flex:1">${VIEW_LABELS[k]||k}</h2>${k==="expenses"?`<button class="btn ghost" type="button" data-go="invoices">חשבוניות${invToCheck().length?" ("+invToCheck().length+")":""}</button>`:""}<button class="btn${k==="stock"?" ghost":""}" type="button" data-new="${k}">+ ${SCHEMA[k].title}</button></div>
   ${extra}
   <div class="bar"><input id="q" type="search" placeholder="חיפוש" aria-label="חיפוש"></div>
   ${CF[k]?cfiltHtml(k):""}
@@ -3100,7 +3116,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v94";
+const APP_VER="aharon-app-v95";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
