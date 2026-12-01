@@ -2198,7 +2198,7 @@ async function reportCanvas(j){
   // signatures
   const insPath=((data.app_settings||[]).find(x=>x.key==="installer_signature")||{}).value;
   const insSig=(d.installer_sig===false)?null:await loadSig(insPath);
-  const cliSig=(j.signature_path&&d.client_sig!==false)?await loadSig(j.signature_path):null;
+  let logo=null;try{logo=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src="icon-192.png"})}catch(e){logo=null}
   // measure helper
   const m=document.createElement("canvas").getContext("2d");
   const contentW=W-2*P;
@@ -2225,8 +2225,10 @@ async function reportCanvas(j){
   g.strokeStyle="#eef1f7";g.lineWidth=1;rr(g,21,21,W-42,H-42,12);g.stroke();
   // header
   g.fillStyle=NAVY;rr(g,14,14,W-28,118,16);g.fill();g.fillRect(14,70,W-28,62);
-  g.fillStyle="#fff";g.textAlign="right";g.font="800 32px Heebo, Arial";g.fillText("אהרן מערכות",W-P,62);
-  g.fillStyle="#9fb4e6";g.font="500 15px Heebo, Arial";g.fillText("אבטחה ותקשורת בידיים טובות",W-P,92);
+  let wx=W-P;
+  if(logo){const ls=58,lx=W-P-ls,ly=73-ls/2;g.save();rr(g,lx,ly,ls,ls,13);g.clip();g.drawImage(logo,lx,ly,ls,ls);g.restore();wx=lx-16;}
+  g.fillStyle="#fff";g.textAlign="right";g.font="800 32px Heebo, Arial";g.fillText("אהרן מערכות",wx,62);
+  g.fillStyle="#9fb4e6";g.font="500 15px Heebo, Arial";g.fillText("אבטחה ותקשורת בידיים טובות",wx,92);
   g.textAlign="left";g.fillStyle="#cdd9f2";g.font="600 15px Heebo, Arial";g.fillText("055-975-9822",P,62);
   g.font="400 13px Heebo, Arial";g.fillText("עוסק מורשה · אור החיים 12, מודיעין עילית",P,92);
   // title
@@ -2289,12 +2291,7 @@ async function reportCanvas(j){
   if(insSig){try{const sh=70,sw=Math.min(230,insSig.width*sh/insSig.height);g.drawImage(insSig,W-P-sw,ys+26,sw,sh)}catch(e){g.fillStyle=NAVY;g.font="italic 700 26px Heebo, Arial";g.fillText("אהרן לוין",W-P,ys+64)}}
   else{g.fillStyle=NAVY;g.font="italic 700 26px Heebo, Arial";g.fillText("אהרן לוין",W-P,ys+64)}
   g.strokeStyle="#c6cfe0";g.lineWidth=1;g.beginPath();g.moveTo(W-P,ys+108);g.lineTo(W-P-250,ys+108);g.stroke();
-  g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.textAlign="right";g.fillText("אהרן לוי לוין · בודק מוסמך",W-P,ys+130);
-  // client (left)
-  g.textAlign="left";g.fillStyle="#8591a8";g.font="600 12px Heebo, Arial";g.fillText("חתימת המזמין",P,ys+20);
-  if(cliSig){try{const sh=70,sw=Math.min(230,cliSig.width*sh/cliSig.height);g.drawImage(cliSig,P,ys+26,sw,sh)}catch(e){}}
-  g.strokeStyle="#c6cfe0";g.lineWidth=1;g.beginPath();g.moveTo(P,ys+108);g.lineTo(P+250,ys+108);g.stroke();
-  if(d.client||j.client){g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.textAlign="left";g.fillText(d.client||j.client,P,ys+130)}
+  g.fillStyle=NAVY;g.font="700 15px Heebo, Arial";g.textAlign="right";g.fillText("אהרן לוי לוין · בודק מוסמך · אהרן מערכות",W-P,ys+130);
   // footer
   g.fillStyle=NAVY;g.fillRect(14,H-54,W-28,40);
   g.fillStyle="#cdd9f2";g.font="500 13px Heebo, Arial";g.textAlign="center";
