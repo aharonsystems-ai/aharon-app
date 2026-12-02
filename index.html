@@ -1051,7 +1051,7 @@ function openQuote(id){
   el.innerHTML=`<form id="qform" novalidate><h3>${esc(d.client||"הצעת מחיר")}</h3>
    <div class="note">הצעה ${esc(d.number)} · ${heDate(d.doc_date)} · <b>${ils(d.amount)}</b><br>${esc(quoteDesc(d))}${d.url?`<br><a href="${esc(d.url)}" target="_blank" rel="noopener">פתיחת ההצעה</a>`:""}${f.contacts?`<br>פניתי ${f.contacts} פעמים${f.last_contact?" · אחרון "+heDate(f.last_contact):""}`:""}</div>
    <div class="f"><label for="q_phone">טלפון</label><input id="q_phone" type="tel" dir="ltr" value="${esc(quotePhone(d,f))}" placeholder="05x-xxxxxxx"></div>
-   <div class="bar"><a class="btn" id="q_wa" href="#" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">💬 וואטסאפ ללקוח</a><a class="btn ghost" id="q_call" href="#" style="text-decoration:none">📞 חיוג</a></div>
+   <div class="bar"><a class="btn" id="q_wa" href="#" style="flex:1;text-align:center;text-decoration:none">💬 שליחת ההצעה בוואטסאפ (PDF)</a><a class="btn ghost" id="q_call" href="#" style="text-decoration:none">📞 חיוג</a></div>
    <div class="bar"><a class="btn ghost" id="q_mail" href="#" style="flex:1;text-align:center;text-decoration:none">📧 שליחת מייל ללקוח</a></div>
    <div class="f"><label for="q_next">לחזור ללקוח בתאריך</label><input id="q_next" type="date" value="${esc(f.next_date||"")}"></div>
    <div class="filters">${[["מחר",1],["3 ימים",3],["שבוע",7],["שבועיים",14]].map(([l,n])=>`<button type="button" class="chipbtn" data-days="${n}">${l}</button>`).join("")}</div>
@@ -1074,7 +1074,10 @@ function openQuote(id){
     $("#q_next").value=next;$("#q_status").value=st;
     saveFu(d.id,{phone:ph.value.trim()||null,contacts:num(c.contacts)+1,last_contact:new Date().toISOString(),next_date:next,status:st,notes:$("#q_notes").value.trim()||null});
   };
-  wa.onclick=contact;call.onclick=contact;
+  call.onclick=contact;
+  wa.onclick=async e=>{e.preventDefault();
+    if(waPhone(ph.value)){const c=data.quote_followups.find(x=>x.doc_id===d.id)||f,next=addDays(today(),3),st=$("#q_status").value==="פתוחה"?"בטיפול":$("#q_status").value;$("#q_next").value=next;$("#q_status").value=st;saveFu(d.id,{phone:ph.value.trim()||null,contacts:num(c.contacts)+1,last_contact:new Date().toISOString(),next_date:next,status:st,notes:$("#q_notes").value.trim()||null});}
+    await shareQuoteFile(d);};
   mail.onclick=async e=>{e.preventDefault();
     let to=qMail();
     if(!to){to=(prompt("מייל הלקוח:")||"").trim();if(!to)return;try{await sb.from("morning_docs").update({client_email:to}).eq("id",d.id);d.client_email=to}catch(_){}}
@@ -2568,19 +2571,45 @@ async function emailDoc(canvasFn,filename,to,subject){
     toast("נשלח למייל ✓");return true;
   }catch(e){toast("שליחת המייל נכשלה");return false}
 }
+async function quotePdfBlob(d){
+  const g=await sb.functions.invoke("issue",{body:{action:"quote_get",id:d.id}});
+  const q=g.data||{};
+  if(!q.ok||!q.lines||!q.lines.length)return null;
+  const body={action:"quote_preview",client:q.client||d.client||"לקוח",phone:q.phone||"",email:q.email||"",address:q.address||"",description:q.description||"",remarks:q.remarks||"",vat_included:!!q.vat_included,lines:q.lines};
+  const p=await sb.functions.invoke("issue",{body});const r=p.data||{};
+  if(!r.ok||!r.pdf)return null;
+  const bin=atob(r.pdf),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  return new Blob([arr],{type:"application/pdf"});
+}
+async function shareQuoteFile(d){
+  toast("מכין את הקובץ…");
+  let blob=null;try{blob=await quotePdfBlob(d)}catch(e){}
+  const name=`הצעת מחיר ${d.number} - אהרן מערכות.pdf`;
+  if(blob){
+    const f=new File([blob],name,{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:quoteText(d)});return}catch(e){if(e&&e.name==="AbortError")return}}
+    try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast("הקובץ ירד — צרף אותו בוואטסאפ");return}catch(e){}
+  }
+  toast("לא הצלחתי להפיק קובץ — נשלח קישור");
+  const ph=$("#q_phone"),p=ph?waPhone(ph.value):"";
+  location.href=p?`https://wa.me/${p}?text=${encodeURIComponent(quoteText(d))}`:`https://wa.me/?text=${encodeURIComponent(quoteText(d))}`;
+}
 async function emailQuote(d,to){
   const murl=((data.app_settings||[]).find(x=>x.key==="mailer_url")||{}).value;
   const msec=((data.app_settings||[]).find(x=>x.key==="mailer_secret")||{}).value;
   if(!murl||!msec){toast("שליחת מייל לא מוגדרת");return false}
   if(!to){toast("אין מייל ללקוח");return false}
-  toast("שולח מייל…");
+  toast("מכין ושולח…");
   try{
+    let att=[];
+    try{const blob=await quotePdfBlob(d);if(blob){const path="owner/outbox-q"+Date.now()+".pdf";const up=await sb.storage.from("jobfiles").upload(path,blob,{contentType:"application/pdf",upsert:true});if(!up.error){const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,3600);if(s&&s.signedUrl)att=[{name:`הצעת מחיר ${d.number} - אהרן מערכות.pdf`,url:s.signedUrl}]}}}catch(e){}
     const subject=`הצעת מחיר ${d.number} – אהרן מערכות`;
-    const html=`שלום ${esc(d.client||"")},<br><br>מצורפת הצעת מחיר ${esc(d.number)} מאהרן מערכות – ${esc(quoteDesc(d))}.<br>${d.url?`<a href="${esc(d.url)}">לצפייה ולהורדת ההצעה (PDF)</a><br>`:""}<br>אשמח לעמוד לרשותך לכל שאלה.<br><br>בברכה,<br>אהרן · אהרן מערכות · ${BIZ_PHONE}<br>aharonsystems.com`;
-    await fetch(murl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({secret:msec,to,subject,html,attachments:[]})});
+    const tail=att.length?"ההצעה מצורפת כקובץ PDF.<br>":(d.url?`<a href="${esc(d.url)}">לצפייה ולהורדת ההצעה (PDF)</a><br>`:"");
+    const html=`שלום ${esc(d.client||"")},<br><br>מצורפת הצעת מחיר ${esc(d.number)} מאהרן מערכות – ${esc(quoteDesc(d))}.<br>${tail}<br>אשמח לעמוד לרשותך לכל שאלה.<br><br>בברכה,<br>אהרן · אהרן מערכות · ${BIZ_PHONE}<br>aharonsystems.com`;
+    await fetch(murl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({secret:msec,to,subject,html,attachments:att})});
     const c=data.quote_followups.find(x=>x.doc_id===d.id)||fu(d);
     await saveFu(d.id,{contacts:num(c.contacts)+1,last_contact:new Date().toISOString()});
-    toast("ההצעה נשלחה למייל ✓");return true;
+    toast(att.length?"ההצעה נשלחה עם קובץ ✓":"ההצעה נשלחה למייל ✓");return true;
   }catch(e){toast("שליחת המייל נכשלה");return false}
 }
 function docMeta(kind,j){
@@ -3269,7 +3298,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v106";
+const APP_VER="aharon-app-v107";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
