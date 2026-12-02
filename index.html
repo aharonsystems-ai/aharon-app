@@ -1050,6 +1050,7 @@ function openQuote(id){
    <div class="note">הצעה ${esc(d.number)} · ${heDate(d.doc_date)} · <b>${ils(d.amount)}</b><br>${esc(quoteDesc(d))}${d.url?`<br><a href="${esc(d.url)}" target="_blank" rel="noopener">פתיחת ההצעה</a>`:""}${f.contacts?`<br>פניתי ${f.contacts} פעמים${f.last_contact?" · אחרון "+heDate(f.last_contact):""}`:""}</div>
    <div class="f"><label for="q_phone">טלפון</label><input id="q_phone" type="tel" dir="ltr" value="${esc(quotePhone(d,f))}" placeholder="05x-xxxxxxx"></div>
    <div class="bar"><a class="btn" id="q_wa" href="#" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">💬 וואטסאפ ללקוח</a><a class="btn ghost" id="q_call" href="#" style="text-decoration:none">📞 חיוג</a></div>
+   <div class="bar"><a class="btn ghost" id="q_mail" href="#" style="flex:1;text-align:center;text-decoration:none">📧 שליחת מייל ללקוח</a></div>
    <div class="f"><label for="q_next">לחזור ללקוח בתאריך</label><input id="q_next" type="date" value="${esc(f.next_date||"")}"></div>
    <div class="filters">${[["מחר",1],["3 ימים",3],["שבוע",7],["שבועיים",14]].map(([l,n])=>`<button type="button" class="chipbtn" data-days="${n}">${l}</button>`).join("")}</div>
    <div class="f"><label for="q_status">סטטוס</label><select id="q_status">${QST.map(s=>`<option ${s===f.status?"selected":""}>${s}</option>`).join("")}</select></div>
@@ -1059,8 +1060,10 @@ function openQuote(id){
    <div class="bar"><button class="btn ghost" type="button" data-fixquote="${esc(d.id)}" style="flex:1">✏️ תיקון (הצעה חדשה במקומה)</button><button class="btn ghost" type="button" data-closequote="${esc(d.id)}">סגירה ב-Morning</button></div>
    <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
   el.hidden=false;
-  const form=$("#qform"),ph=$("#q_phone"),wa=$("#q_wa"),call=$("#q_call");
-  const links=()=>{const p=waPhone(ph.value);wa.href=p?`https://wa.me/${p}?text=${encodeURIComponent(quoteText(d))}`:"#";call.href=p?"tel:+"+p:"#"};
+  const form=$("#qform"),ph=$("#q_phone"),wa=$("#q_wa"),call=$("#q_call"),mail=$("#q_mail");
+  const qMail=()=>{if(d.client_email)return d.client_email;const o=data.jobs.find(x=>x.client_email&&normName(x.client)===normName(d.client))||data.morning_docs.find(x=>x.client_email&&normName(x.client)===normName(d.client));return o?o.client_email:""};
+  const mailHref=()=>{const to=qMail();const subj=`הצעת מחיר ${d.number} – אהרן מערכות`;const body=`שלום ${d.client||""},\nמצורפת הצעת מחיר ${d.number} מאהרן מערכות – ${quoteDesc(d)}.\n${d.url?"לצפייה בהצעה: "+d.url+"\n":""}אשמח לעמוד לרשותך לכל שאלה.\nבברכה,\nאהרן · אהרן מערכות · ${BIZ_PHONE}`;return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`};
+  const links=()=>{const p=waPhone(ph.value);wa.href=p?`https://wa.me/${p}?text=${encodeURIComponent(quoteText(d))}`:"#";call.href=p?"tel:+"+p:"#";mail.href=mailHref()};
   links();ph.oninput=links;
   ph.onblur=()=>{const v=ph.value.trim();if(waPhone(v)&&v!==(f.phone||""))saveFu(d.id,{phone:v})};
   const contact=e=>{
@@ -3242,7 +3245,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v103";
+const APP_VER="aharon-app-v104";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
