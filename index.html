@@ -1063,6 +1063,7 @@ function openQuote(id){
    <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
   el.hidden=false;
   const form=$("#qform"),ph=$("#q_phone"),wa=$("#q_wa"),call=$("#q_call"),mail=$("#q_mail");
+  let qPdf=null;setTimeout(()=>{quotePdfBlob(d).then(b=>{qPdf=b}).catch(()=>{})},60);
   const qMail=()=>{if(d.client_email)return d.client_email;const o=data.jobs.find(x=>x.client_email&&normName(x.client)===normName(d.client))||data.morning_docs.find(x=>x.client_email&&normName(x.client)===normName(d.client));return o?o.client_email:""};
   const mailHref=()=>{const to=qMail();const subj=`הצעת מחיר ${d.number} – אהרן מערכות`;const body=`שלום ${d.client||""},\nמצורפת הצעת מחיר ${d.number} מאהרן מערכות – ${quoteDesc(d)}.\n${d.url?"לצפייה בהצעה: "+d.url+"\n":""}אשמח לעמוד לרשותך לכל שאלה.\nבברכה,\nאהרן · אהרן מערכות · ${BIZ_PHONE}`;return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`};
   const links=()=>{const p=waPhone(ph.value);wa.href=p?`https://wa.me/${p}?text=${encodeURIComponent(quoteText(d))}`:"#";call.href=p?"tel:+"+p:"#";mail.href=mailHref()};
@@ -1077,7 +1078,7 @@ function openQuote(id){
   call.onclick=contact;
   wa.onclick=async e=>{e.preventDefault();
     if(waPhone(ph.value)){const c=data.quote_followups.find(x=>x.doc_id===d.id)||f,next=addDays(today(),3),st=$("#q_status").value==="פתוחה"?"בטיפול":$("#q_status").value;$("#q_next").value=next;$("#q_status").value=st;saveFu(d.id,{phone:ph.value.trim()||null,contacts:num(c.contacts)+1,last_contact:new Date().toISOString(),next_date:next,status:st,notes:$("#q_notes").value.trim()||null});}
-    await shareQuoteFile(d);};
+    await shareQuoteFile(d,qPdf);};
   mail.onclick=async e=>{e.preventDefault();
     let to=qMail();
     if(!to){to=(prompt("מייל הלקוח:")||"").trim();if(!to)return;try{await sb.from("morning_docs").update({client_email:to}).eq("id",d.id);d.client_email=to}catch(_){}}
@@ -2581,9 +2582,9 @@ async function quotePdfBlob(d){
   const bin=atob(r.pdf),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
   return new Blob([arr],{type:"application/pdf"});
 }
-async function shareQuoteFile(d){
-  toast("מכין את הקובץ…");
-  let blob=null;try{blob=await quotePdfBlob(d)}catch(e){}
+async function shareQuoteFile(d,pre){
+  let blob=pre||null;
+  if(!blob){toast("מכין את הקובץ…");try{blob=await quotePdfBlob(d)}catch(e){}}
   const name=`הצעת מחיר ${d.number} - אהרן מערכות.pdf`;
   if(blob){
     const f=new File([blob],name,{type:"application/pdf"});
@@ -3298,7 +3299,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v107";
+const APP_VER="aharon-app-v108";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
