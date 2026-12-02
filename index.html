@@ -670,12 +670,13 @@ function render(){
   }
   if(tab==="finance"){m.innerHTML=financeView();return}
   if(tab==="marketing"){m.innerHTML=marketingView();return}
-  if(tab==="quotes"){m.innerHTML=quotesView();return}
+  if(tab==="quotes"){m.innerHTML=quotesView();swHintOnce();return}
   if(tab==="invoices"){m.innerHTML=invView();const f=$("#invFile");if(f)f.onchange=()=>invUpload(f.files[0]);return}
   if(tab==="clients"){if(curClient){m.innerHTML=clientView();return}m.innerHTML=clientsView();const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();$("#clist").innerHTML=clientRows()}}return}
   if(tab==="projects"&&curProject){projectView(m);return}
   if(tab==="jobs"&&curJob){jobView(m);return}
   m.innerHTML=listView(tab);
+  if(tab==="jobs"||tab==="projects")swHintOnce();
   const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();m.querySelector(".list").outerHTML=listBody(tab)}}
   const cs=$("#cfSel");if(cs)cs.onchange=()=>{filtC[tab]=cs.value;render()};
 }
@@ -894,6 +895,7 @@ function quotePhone(d,f){if(f.phone)return f.phone;if(d.client_phone)return d.cl
   const j=c&&data.jobs.find(j=>j.phone&&j.client&&(j.client.includes(c)||c.includes(j.client)));return j?j.phone:""}
 function isDue(d){const f=fu(d);return activeQ(f)&&!!f.next_date&&f.next_date<=today()}
 function dueQuotes(){return openQuotes().filter(isDue)}
+function swHintOnce(){try{if(localStorage.getItem("sw_hint"))return;localStorage.setItem("sw_hint","1");setTimeout(()=>toast("💡 החלק שורה ימינה לארכיון, שמאלה למחיקה"),700)}catch(e){}}
 try{window.aharonDue=()=>loaded?dueQuotes().length:null;window.aharonDueList=()=>loaded?dueQuotes().map(d=>({c:d.client||"",n:d.number,amt:num(d.amount)})):null}catch(e){}
 function updateBadge(){try{const n=dueQuotes().length;if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
 async function saveFu(doc_id,patch){
@@ -905,7 +907,7 @@ async function saveFu(doc_id,patch){
   updateBadge();return r;
 }
 function quoteText(d){
-  return `שלום ${d.client||""},\nכאן אהרן מאהרן מערכות.\nרציתי לבדוק אם עברת על הצעת המחיר ששלחתי (מס׳ ${d.number} – ${quoteDesc(d)}).\nאשמח לענות על כל שאלה ולתאם מועד התקנה.\n${d.url?"ההצעה: "+d.url+"\n":""}אהרן מערכות · ${BIZ_PHONE}`;
+  return `שלום ${d.client||""},\nכאן אהרן מאהרן מערכות.\nרציתי לבדוק אם עברת על הצעת המחיר ששלחתי (מס׳ ${d.number} – ${quoteDesc(d)}).\nאשמח לענות על כל שאלה ולתאם מועד התקנה.\n${d.url?"📄 ההצעה להורדה (PDF): "+d.url+"\n":""}אהרן מערכות · ${BIZ_PHONE}`;
 }
 function quoteDesc(d){if(d.description&&d.description.trim())return d.description.trim();const pr=projOfQuote(d.id);if(pr&&pr.name)return pr.name;const j=data.jobs.find(j=>j.morning_doc_id===d.id);if(j&&j.work)return j.work;return "הצעת מחיר "+(d.number||"")}
 function quoteRow(d){
@@ -1053,7 +1055,7 @@ function openQuote(id){
    <div class="bar"><a class="btn ghost" id="q_mail" href="#" style="flex:1;text-align:center;text-decoration:none">📧 שליחת מייל ללקוח</a></div>
    <div class="f"><label for="q_next">לחזור ללקוח בתאריך</label><input id="q_next" type="date" value="${esc(f.next_date||"")}"></div>
    <div class="filters">${[["מחר",1],["3 ימים",3],["שבוע",7],["שבועיים",14]].map(([l,n])=>`<button type="button" class="chipbtn" data-days="${n}">${l}</button>`).join("")}</div>
-   <div class="f"><label for="q_status">סטטוס</label><select id="q_status">${QST.map(s=>`<option ${s===f.status?"selected":""}>${s}</option>`).join("")}</select></div>
+   <div class="f"><label for="q_status">סטטוס</label><select id="q_status">${(f.status&&!QST.includes(f.status)?[...QST,f.status]:QST).map(s=>`<option ${s===f.status?"selected":""}>${s}</option>`).join("")}</select></div>
    <div class="f"><label for="q_notes">הערות (מה הלקוח אמר)</label><textarea id="q_notes">${esc(f.notes||"")}</textarea></div>
    ${projOfQuote(d.id)?`<button class="btn ghost" type="button" data-open-project="${esc(projOfQuote(d.id).id)}">📐 פרויקט: ${esc(projOfQuote(d.id).name)}</button>`:""}
    ${job?`<button class="btn ghost" type="button" data-open-job="${esc(job.id)}">פתיחת העבודה של ההצעה</button>`:`<button class="btn ghost" type="button" id="q_won">🎉 זכינו – לפתוח עבודה</button>`}
@@ -3267,7 +3269,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v105";
+const APP_VER="aharon-app-v106";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
