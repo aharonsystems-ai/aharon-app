@@ -894,6 +894,7 @@ function quotePhone(d,f){if(f.phone)return f.phone;if(d.client_phone)return d.cl
   const j=c&&data.jobs.find(j=>j.phone&&j.client&&(j.client.includes(c)||c.includes(j.client)));return j?j.phone:""}
 function isDue(d){const f=fu(d);return activeQ(f)&&!!f.next_date&&f.next_date<=today()}
 function dueQuotes(){return openQuotes().filter(isDue)}
+try{window.aharonDue=()=>loaded?dueQuotes().length:null;window.aharonDueList=()=>loaded?dueQuotes().map(d=>({c:d.client||"",n:d.number,amt:num(d.amount)})):null}catch(e){}
 function updateBadge(){try{const n=dueQuotes().length;if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}}
 async function saveFu(doc_id,patch){
   const cur=data.quote_followups.find(f=>f.doc_id===doc_id);
@@ -3241,7 +3242,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v102";
+const APP_VER="aharon-app-v103";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
