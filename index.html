@@ -1073,6 +1073,13 @@ function openQuote(id){
     saveFu(d.id,{phone:ph.value.trim()||null,contacts:num(c.contacts)+1,last_contact:new Date().toISOString(),next_date:next,status:st,notes:$("#q_notes").value.trim()||null});
   };
   wa.onclick=contact;call.onclick=contact;
+  mail.onclick=async e=>{e.preventDefault();
+    let to=qMail();
+    if(!to){to=(prompt("מייל הלקוח:")||"").trim();if(!to)return;try{await sb.from("morning_docs").update({client_email:to}).eq("id",d.id);d.client_email=to}catch(_){}}
+    const murl=((data.app_settings||[]).find(x=>x.key==="mailer_url")||{}).value;
+    if(!murl){location.href=mailHref();return}
+    if(!confirm(`לשלוח את הצעה ${d.number} ל-${to}?`))return;
+    await emailQuote(d,to);};
   el.onclick=async e=>{
     if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;render();return}
     if(e.target.closest("[data-open-job]")){el.hidden=true;return}
@@ -2559,6 +2566,21 @@ async function emailDoc(canvasFn,filename,to,subject){
     toast("נשלח למייל ✓");return true;
   }catch(e){toast("שליחת המייל נכשלה");return false}
 }
+async function emailQuote(d,to){
+  const murl=((data.app_settings||[]).find(x=>x.key==="mailer_url")||{}).value;
+  const msec=((data.app_settings||[]).find(x=>x.key==="mailer_secret")||{}).value;
+  if(!murl||!msec){toast("שליחת מייל לא מוגדרת");return false}
+  if(!to){toast("אין מייל ללקוח");return false}
+  toast("שולח מייל…");
+  try{
+    const subject=`הצעת מחיר ${d.number} – אהרן מערכות`;
+    const html=`שלום ${esc(d.client||"")},<br><br>מצורפת הצעת מחיר ${esc(d.number)} מאהרן מערכות – ${esc(quoteDesc(d))}.<br>${d.url?`<a href="${esc(d.url)}">לצפייה ולהורדת ההצעה (PDF)</a><br>`:""}<br>אשמח לעמוד לרשותך לכל שאלה.<br><br>בברכה,<br>אהרן · אהרן מערכות · ${BIZ_PHONE}<br>aharonsystems.com`;
+    await fetch(murl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({secret:msec,to,subject,html,attachments:[]})});
+    const c=data.quote_followups.find(x=>x.doc_id===d.id)||fu(d);
+    await saveFu(d.id,{contacts:num(c.contacts)+1,last_contact:new Date().toISOString()});
+    toast("ההצעה נשלחה למייל ✓");return true;
+  }catch(e){toast("שליחת המייל נכשלה");return false}
+}
 function docMeta(kind,j){
   if(kind==="warr")return {fn:()=>warrantyCanvas(j),name:`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.pdf`,subject:`תעודת אחריות – ${j.client||projNameOf(j)} – אהרן מערכות`,to:j.client_email||""};
   if(kind==="rep")return j.report_data?{fn:()=>reportCanvas(j),name:`אישור תקינות ${(j.report_data&&j.report_data.no)||""} - ${projNameOf(j)} - אהרן מערכות.pdf`,subject:`אישור תקינות – ${j.client||projNameOf(j)} – אהרן מערכות`,to:j.client_email||""}:null;
@@ -3245,7 +3267,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v104";
+const APP_VER="aharon-app-v105";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
