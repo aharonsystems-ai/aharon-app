@@ -362,7 +362,7 @@ const SCHEMA={
 };
 const data={jobs:[],stock:[],tasks:[],debts:[],expenses:[],morning_docs:[],projects:[],quote_followups:[],client_aliases:[]};
 let curProject=null,curJob=null,curClient=null,backTo=null;
-let tab="home",q="",filt={},loaded=false,lastSync=null;
+let tab="home",q="",gq="",filt={},loaded=false,lastSync=null;
 let finScope="year",finY=new Date().getFullYear(),finM=new Date().getMonth()+1,finWk=0;
 let balEdit=false;
 const VATR=0.18;
@@ -378,6 +378,7 @@ function toast(t){const el=$("#toast");el.textContent=t;el.hidden=false;clearTim
 const jobDone=j=>j.paid==="כן"&&(!j.date||j.date<=today());
 const warrantyEnd=j=>{if(!j.date)return null;const d=new Date(j.date+"T12:00:00Z");d.setUTCFullYear(d.getUTCFullYear()+1);return d.toISOString().slice(0,10)};
 const warrantyOf=j=>{const e=warrantyEnd(j);if(!e||j.date>today())return "";return e>=today()?"on":"off"};
+function warrExpiring(days=60){const lim=addDays(today(),days);return data.jobs.filter(j=>warrantyOf(j)==="on"&&warrantyEnd(j)<=lim&&!arcGet("jobs",j.id))}
 function owedOf(j){if((!j.paid||j.paid==="לא ידוע")&&!j.morning_doc_id)return Math.max(0,num(j.price));if(j.paid==="לא")return Math.max(0,num(j.price)-num(j.paid_amount));if(j.paid==="חלקי")return Math.max(0,num(j.price)-num(j.paid_amount));return 0}
 // per-project costs: expenses tagged kind="פרויקט" whose "עבור לקוח/פרויקט" matches the job. Net of VAT (מע״מ מול מע״מ).
 function jobCosts(j){const keys=[...new Set([canon(j.place||""),canon(j.client||"")].filter(Boolean))];if(!keys.length)return [];return data.expenses.filter(x=>x.kind==="פרויקט"&&keys.includes(canon(x.for_job||"")))}
@@ -662,7 +663,11 @@ function render(){
   document.querySelectorAll("#nav button").forEach(b=>{if(b.dataset.tab===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   const m=$("#main");
   if(!loaded){m.innerHTML=`<div class="list"><div class="empty">טוען נתונים…</div></div>`;return}
-  if(tab==="home"){m.innerHTML=home();return}
+  if(tab==="home"){
+    m.innerHTML=`<div class="bar"><input id="gq" type="search" placeholder="🔍 חיפוש: לקוח, עבודה, הצעה, טלפון" aria-label="חיפוש כללי"></div><div id="gresults"></div><div id="homeWrap">${home()}</div>`;
+    const g=$("#gq");if(g){const apply=()=>{gq=g.value.trim();$("#gresults").innerHTML=gResults(gq);$("#homeWrap").style.display=gq?"none":""};g.value=gq;g.oninput=apply;if(gq)apply()}
+    return;
+  }
   if(tab==="finance"){m.innerHTML=financeView();return}
   if(tab==="marketing"){m.innerHTML=marketingView();return}
   if(tab==="quotes"){m.innerHTML=quotesView();return}
@@ -676,6 +681,20 @@ function render(){
 }
 function docRow(d){
   return `<a class="row" href="${esc(d.url||"#")}" target="_blank" rel="noopener"><span class="t">${esc(d.client||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${esc(d.type_name)} ${esc(d.number)} · ${heDate(d.doc_date)}${d.description?" · "+esc(d.description):""}</span><span class="p"><span class="pill ${d.type===10?"":"bad"}">${d.type===10?"הצעה":"פתוחה"}</span></span></a>`;
+}
+function gResults(query){
+  if(!query)return "";
+  const n=canon(query),dig=query.replace(/\D/g,"");
+  const hit=(...v)=>v.some(x=>{const s=String(x||"");return canon(s).includes(n)||(dig.length>=3&&s.replace(/\D/g,"").includes(dig))});
+  const sec=(title,rows)=>rows.length?`<h3 class="subh">${title} (${rows.length})</h3><div class="list">${rows.join("")}</div>`:"";
+  const cls=clientsAll().filter(c=>hit(c.name,c.phone)).slice(0,8)
+    .map(c=>`<button type="button" class="row" data-client="${esc(c.name)}"><span class="t">${esc(c.name)}</span><span class="n"></span><span class="s">${esc(c.phone||"")}</span><span class="p"><span class="pill">לקוח</span></span></button>`);
+  const jbs=data.jobs.filter(j=>!arcGet("jobs",j.id)&&hit(j.client,j.place,j.work,j.phone)).slice(0,10).map(j=>row("jobs",j));
+  const qzs=data.morning_docs.filter(d=>d.type===10&&d.status===0&&!["נמחק","ארכיון"].includes(fu(d).status)&&hit(d.client,d.description,d.number,quotePhone(d,fu(d)))).slice(0,10).map(quoteRow);
+  const pjs=data.projects.filter(p=>!arcGet("projects",p.id)&&hit(p.name,p.client,p.address)).slice(0,8).map(p=>row("projects",p));
+  const tks=data.tasks.filter(t=>t.done!=="בוצע"&&hit(t.title,t.client)).slice(0,8).map(taskRow);
+  const out=sec("לקוחות",cls)+sec("עבודות",jbs)+sec("הצעות מחיר",qzs)+sec("פרויקטים",pjs)+sec("משימות",tks);
+  return out||`<div class="list"><div class="empty">לא נמצאו תוצאות ל"${esc(query)}"</div></div>`;
 }
 let homeAnimated=false;
 function greeting(d=new Date()){const h=d.getHours(),w=d.getDay();
@@ -718,6 +737,7 @@ function home(){
    ${!todayJobs.length&&!todayProj.length&&!nowT.length?`<div class="empty">אין עבודות או משימות להיום 👌</div>`:""}</div>
    ${tmrJobs.length?`<h3 class="subh">מחר</h3><div class="list">${tmrJobs.map(j=>row("jobs",j)).join("")}</div>`:""}
   </section>
+  ${dueQ.length?`<button class="row" type="button" data-go="quotes" data-f="due" style="background:#fff7e0;border:1px solid #f0c33c;border-radius:14px;padding:14px;display:flex;align-items:center;gap:10px;text-align:right"><span style="font-size:20px">☀️</span><span class="t" style="flex:1;font-weight:800;color:#7a5c00">${dueQ.length} ${dueQ.length===1?"הצעה":"הצעות"} לחזור אליהן היום</span><span style="color:var(--accent);font-weight:800">פתח ›</span></button>`:""}
   <section class="qhero" style="background:var(--accent);color:#fff;border-radius:16px;padding:16px;display:grid;gap:12px;box-shadow:0 4px 14px rgba(0,0,0,.12)">
    <div style="display:flex;align-items:center;gap:12px">
     <span style="font-size:26px;line-height:1">📄</span>
@@ -735,6 +755,7 @@ function home(){
    <button class="tile ${owedSum?'good':''}" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b><span>${P.clients.length} לקוחות${P.inv.length?` · ${ils(P.sInv)} בחשבוניות`:""}</span></button>
    <button class="tile ${debtSum?'warn':''}" data-go="debts" data-f="open"><span>אני חייב</span><b>${ils(debtSum)}</b><span>${open.length} חובות פתוחים</span></button>
    <button class="tile" data-go="stock"><span>שווי מלאי</span><b>${ils(data.stock.reduce((a,s)=>a+num(s.qty)*num(s.unit_cost),0))}</b><span>${data.stock.length} פריטים${low.length?` · ${low.length} חסרים`:""}</span></button>
+   ${(()=>{const we=warrExpiring();return we.length?`<button class="tile warn" data-go="jobs" data-f="expiring"><span>🛡️ אחריות מסתיימת</span><b>${we.length}</b><span>ב-60 הימים הקרובים · הזדמנות לחזור ללקוח</span></button>`:""})()}
    <button class="tile" data-go="clients"><span>לקוחות</span><b>${clientsAll().length}</b><span>עבודות, תשלומים וחובות לכל לקוח</span></button>
    <button class="tile" data-go="finance"><span>💰 דשבורד כספים</span><b>${ils(profit)}</b><span>רווח ${y} · מע״מ, מיסים ורווח לכל עבודה</span></button>
    ${(()=>{const M=marketing(),wk=weekSat(0),log=M.log[wk]||{},done=M.channels.filter(c=>log[c]).length;
@@ -801,6 +822,7 @@ function financeView(){
     <button type="button" class="btn ghost" data-fin="1" aria-label="הבא">›</button>
    </div>
    <div class="segbtns"><button type="button" class="btn ${finScope==="week"?"":"ghost"}" data-fin="week">שבוע</button><button type="button" class="btn ${finScope==="month"?"":"ghost"}" data-fin="month">חודש</button><button type="button" class="btn ${finScope==="year"?"":"ghost"}" data-fin="year">שנה</button></div>
+   <div class="bar"><button type="button" class="btn ghost" id="exportAcc" style="flex:1">⬇️ ייצוא לרו״ח · ${esc(finPeriodLabel())}</button></div>
   </section>
   <div class="tiles">
    <button class="tile good" data-fin="noop"><span>הכנסות (לפני מע״מ)</span><b>${ils(income)}</b><span>${jobsP.length} עבודות · ${paidJobs} שולמו</span></button>
@@ -1069,7 +1091,7 @@ function openQuote(id){
   };
 }
 const FILTERS={
- jobs:[["all","הכל"],["owed","חייבים"],["done","בוצע"],["warranty","באחריות"],["expired","אחריות הסתיימה"],["unknown","תשלום לא ידוע"],["archive","📥 ארכיון"],["trash","🗑 פח"]],
+ jobs:[["all","הכל"],["owed","חייבים"],["done","בוצע"],["warranty","באחריות"],["expiring","🛡️ נגמרת בקרוב"],["expired","אחריות הסתיימה"],["unknown","תשלום לא ידוע"],["archive","📥 ארכיון"],["trash","🗑 פח"]],
  stock:[["all","הכל"],["have","יש במלאי"],["low","חסר"],["morning","מ-Morning"]],
  projects:[["active","פעילים"],["done","הסתיימו"],["all","הכל"],["archive","📥 ארכיון"],["trash","🗑 פח"]],
  tasks:[["open","פתוח"],["done","בוצע"],["all","הכל"]],
@@ -1115,6 +1137,7 @@ function pass(k,x){
   switch(k+":"+f){
    case "jobs:owed":return owedOf(x)>0&&!invMatches().has(x.id); case "jobs:unknown":return !x.paid||x.paid==="לא ידוע"; case "jobs:paid":case "jobs:done":return jobDone(x);
    case "jobs:warranty":return warrantyOf(x)==="on"; case "jobs:expired":return warrantyOf(x)==="off";
+   case "jobs:expiring":return warrantyOf(x)==="on"&&warrantyEnd(x)<=addDays(today(),60);
    case "stock:low":return num(x.min_qty)>0&&num(x.qty)<=num(x.min_qty);
    case "stock:have":return num(x.qty)>0; case "stock:morning":return !!x.morning_item_id;
    case "projects:active":return x.status!=="הסתיים"; case "projects:done":return x.status==="הסתיים";
@@ -2497,6 +2520,21 @@ async function sharePdf(canvasFn,filename,text){
     else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast("המסמך ירד")}
   }catch(e){toast("לא הצלחתי להכין את המסמך")}
 }
+async function exportAccountant(){
+  const jobsP=data.jobs.filter(j=>finInPeriod(j.date)).sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
+  const expP=data.expenses.filter(x=>finInPeriod(x.date)).sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
+  if(!jobsP.length&&!expP.length){toast("אין נתונים לתקופה הזו");return}
+  const rows=[["תאריך","סוג","לקוח/ספק","תיאור","סכום","מע״מ"]];
+  jobsP.forEach(j=>rows.push([j.date||"","הכנסה",j.client||"",j.work||j.place||"",num(j.price),Math.round(num(j.price)*VATR)]));
+  expP.forEach(x=>rows.push([x.date||"","הוצאה",x.vendor||x.cat||"",x.for_job||x.cat||"",num(x.amount),num(x.vat)||0]));
+  const inc=jobsP.reduce((a,j)=>a+num(j.price),0),exp=expP.reduce((a,x)=>a+num(x.amount),0);
+  rows.push([]);rows.push(["","סיכום","","הכנסות",inc,Math.round(inc*VATR)]);rows.push(["","","","הוצאות",exp,expP.reduce((a,x)=>a+num(x.vat),0)]);
+  const csv="﻿"+rows.map(r=>r.map(c=>{const s=String(c??"");return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(",")).join("\r\n");
+  const name=`אהרן מערכות - ${finPeriodLabel()}.csv`;
+  const file=new File([csv],name,{type:"text/csv"});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("הקובץ ירד")}catch(e){toast("הייצוא נכשל")}
+}
 async function downloadPdf(canvasFn,filename){try{if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}const c=await canvasFn();const blob=await canvasToPdfBlob(c);const name=String(filename).replace(/\.(png|jpe?g)$/i,".pdf").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim();const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast("המסמך ירד")}catch(e){toast("ההורדה נכשלה")}}
 async function emailDoc(canvasFn,filename,to,subject){
   const murl=((data.app_settings||[]).find(x=>x.key==="mailer_url")||{}).value;
@@ -3183,6 +3221,7 @@ document.addEventListener("click",async e=>{
     return}
   const ac=e.target.closest("[data-addcost]");if(ac){const jb=data.jobs.find(x=>x.id===ac.dataset.addcost);if(jb)openSheet("expenses",null,{for_job:jb.place||jb.client||"",kind:"פרויקט",date:jb.date||today()});return}
   const fr=e.target.closest("[data-finrec]");if(fr){const d=finScope==="year"?finY+"-"+pad2(new Date().getMonth()+1)+"-01":finY+"-"+pad2(finM)+"-01";openSheet("expenses",null,{cat:fr.dataset.finrec,date:d,vendor:fr.dataset.finrec});return}
+  if(e.target.closest("#exportAcc")){exportAccountant();return}
   const fn=e.target.closest("[data-fin]");if(fn){const v=fn.dataset.fin;
     if(v==="noop"){}
     else if(v==="year"||v==="month"||v==="week"){finScope=v}
@@ -3202,7 +3241,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v101";
+const APP_VER="aharon-app-v102";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
