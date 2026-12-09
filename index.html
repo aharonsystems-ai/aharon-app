@@ -1633,6 +1633,7 @@ function openSheet(k,id,prefill,note){
 
 /* ---------- job card: photos, signature, WhatsApp ---------- */
 const BIZ_PHONE="055-975-9822";
+const BIZ_EMAIL="aharonsystems@gmail.com";
 const fileUrl={};
 async function signed(paths){
   const need=paths.filter(p=>p&&!fileUrl[p]);
@@ -1900,7 +1901,7 @@ async function issueSheet(j,withW){
   $("#iLines").onclick=e=>{const b=e.target.closest("[data-rmline]");if(b&&form.querySelectorAll(".iline").length>1){b.closest(".iline").remove();tot()}};
   const body=action=>{const m=mode();return {action,job_id:j.id,with_invoice:m!=="warranty",type:Number($("#iType").value),date:$("#iDate").value,pay_type:Number($("#iPay").value),
     vat_included:$("#iIncl").checked,lines:[...form.querySelectorAll(".iline")].map(r=>({description:r.querySelector('[data-l="description"]').value.trim(),quantity:num(r.querySelector('[data-l="quantity"]').value)||1,price:num(r.querySelector('[data-l="price"]').value)})),
-    client:$("#iClient").value.trim(),email:$("#iMail").value.trim(),phone:$("#iPhone").value.trim(),address:$("#iAddr").value.trim(),tax_id:$("#iTax").value.trim(),mail_text:$("#iTxt").value.trim(),
+    client:$("#iClient").value.trim(),email:$("#iMail").value.trim(),phone:$("#iPhone").value.trim(),address:$("#iAddr").value.trim(),tax_id:$("#iTax").value.trim(),cc:BIZ_EMAIL,mail_text:$("#iTxt").value.trim(),
     description:(sum||"").split("\n")[0].slice(0,120),
     warranty:{no:$("#iWon").checked?$("#iWno").value.replace(/\D/g,""):"",date:$("#iWdate").value,items:[...form.querySelectorAll("[data-wi]:checked")].map(x=>x.dataset.wi),details:$("#iDet").value.trim()}}};
   const msg=t=>{const n=$("#iMsg");n.hidden=!t;n.textContent=t||""};
@@ -1971,7 +1972,7 @@ function multiIssueSheet(cname){
   tot();form.addEventListener("input",tot);form.addEventListener("change",tot);
   $("#mType").onchange=()=>{$("#mPayF").hidden=$("#mType").value!=="320"};
   const body=action=>{const rows=sel();return {action,job_ids:rows.map(r=>r.dataset.jid),job_id:rows[0]&&rows[0].dataset.jid,with_invoice:true,type:Number($("#mType").value),date:$("#mDate").value,pay_type:Number($("#mPay").value),
-    vat_included:$("#mIncl").checked,client:$("#mClient").value.trim(),email:$("#mMail").value.trim(),mail_text:$("#mTxt").value.trim(),attach_warranties:$("#mW").checked,
+    vat_included:$("#mIncl").checked,client:$("#mClient").value.trim(),email:$("#mMail").value.trim(),cc:BIZ_EMAIL,mail_text:$("#mTxt").value.trim(),attach_warranties:$("#mW").checked,
     description:"חשבונית מרוכזת – "+rows.length+" עבודות",
     lines:rows.map(r=>({description:r.querySelector('[data-l="description"]').value.trim(),quantity:num(r.querySelector('[data-l="quantity"]').value)||1,price:num(r.querySelector('[data-l="price"]').value)}))}};
   const msg=t=>{const n=$("#mMsg");n.hidden=!t;n.textContent=t||""};
@@ -3374,7 +3375,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v115";
+const APP_VER="aharon-app-v116";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
