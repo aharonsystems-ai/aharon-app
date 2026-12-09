@@ -1417,10 +1417,12 @@ async function unmerge(alias,btn){
 }
 function editClientSheet(name){
   const el=$("#sheet");name=normName(name);
+  const c=clientsAll().find(x=>x.name===canon(name))||{name};
+  const F=[["ecName","שם הלקוח","text",c.name||name,0],["ecPhone","טלפון","tel",c.phone||"",1],["ecPlace","עסק / מיקום","text",c.place||"",0],
+    ["ecAddr","כתובת","text",c.address||"",0],["ecMail","מייל","email",c.client_email||"",1],["ecTax","עוסק מורשה / ח.פ","tel",clientTax(name),1]];
   el.innerHTML=`<form id="ec" novalidate><h3>עריכת פרטי לקוח</h3>
-   <div class="f"><label for="ecName">שם הלקוח</label><input id="ecName" type="text" value="${esc(name)}"></div>
-   <div class="f"><label for="ecTax">עוסק מורשה / ח.פ</label><input id="ecTax" type="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="numeric" value="${esc(clientTax(name))}"></div>
-   <div class="note" style="font-size:12.5px">מספר העוסק נשמר ללקוח ומופיע בכל העבודות שלו ובטופס עבודה חדשה. שינוי השם מציג את כל העבודות של הלקוח תחת השם החדש (טלפון וכתובת נלקחים מהעבודות).</div>
+   ${F.map(([id,lb,tp,v,ltr])=>`<div class="f"><label for="${id}">${lb}</label><input id="${id}" type="${tp}" ${ltr?'dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"':''} value="${esc(v)}"></div>`).join("")}
+   <div class="note" style="font-size:12.5px">הטלפון, העסק, הכתובת והמייל מתעדכנים בכל העבודות של הלקוח. מספר העוסק נשמר ללקוח ומופיע בעבודות, בטופס עבודה חדשה ובחשבונית. שינוי השם מציג את כל העבודות תחת השם החדש.</div>
    <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button></div>
    <div class="note" id="ecMsg" hidden></div></form>`;
   el.hidden=false;
@@ -1428,10 +1430,14 @@ function editClientSheet(name){
   el.onclick=e=>{if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true}};
   form.onsubmit=async e=>{e.preventDefault();
     const btn=form.querySelector("[type=submit]");btn.disabled=true;
-    const newName=normName($("#ecName").value),taxVal=$("#ecTax").value.trim(),oldKey=canon(name);
     const msg=t=>{const n=$("#ecMsg");n.hidden=!t;n.textContent=t||""};
+    const newName=normName($("#ecName").value),taxVal=$("#ecTax").value.trim(),oldKey=canon(name);
     if(!newName){msg("צריך שם לקוח");btn.disabled=false;return}
+    const nv={phone:$("#ecPhone").value.trim(),place:$("#ecPlace").value.trim(),address:$("#ecAddr").value.trim(),client_email:$("#ecMail").value.trim()};
     try{
+      const ids=data.jobs.filter(j=>canon(j.client)===oldKey).map(j=>j.id);
+      const patch={};["phone","place","address","client_email"].forEach(f=>{if(nv[f]!==(c[f]||""))patch[f]=nv[f]||null});
+      if(ids.length&&Object.keys(patch).length){patch.updated_at=new Date().toISOString();const r=await sb.from("jobs").update(patch).in("id",ids);if(r.error)throw r.error}
       if(newName!==name){
         const moved=(data.client_aliases||[]).filter(a=>normName(a.name)===oldKey).map(a=>a.id);
         if(moved.length){const r=await sb.from("client_aliases").update({name:newName}).in("id",moved);if(r.error)throw r.error}
@@ -1860,6 +1866,7 @@ async function issueSheet(j,withW){
     <div class="f"><label for="iMail">מייל</label><input id="iMail" type="email" dir="ltr" autocapitalize="off" autocomplete="off" name="x-imail" value="${esc(clientMail(j))}"></div></div>
    <div class="pair"><div class="f"><label for="iPhone">טלפון</label><input id="iPhone" type="tel" dir="ltr" autocomplete="off" name="x-iphone" value="${esc(j.phone||"")}"></div>
     <div class="f"><label for="iAddr">כתובת ההתקנה</label><input id="iAddr" type="text" autocomplete="off" name="x-iaddr" value="${esc(j.address||j.place||"")}"></div></div>
+   <div class="f"><label for="iTax">עוסק מורשה / ח.פ (נכנס לחשבונית)</label><input id="iTax" type="tel" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" name="x-itax" value="${esc(clientTax(linked?.client||j.client||""))}"></div>
    <label class="vchk" style="margin-top:10px;font-size:16px"><input type="checkbox" id="iWon" ${wOn?"checked":""}> לצרף תעודת אחריות</label>
    <div id="iW">
    <div class="note" style="margin:0">נתת ללקוח תעודה מודפסת? רשום כאן את המספר שלה. אחרת המספר הבא בסדרה הדיגיטלית (300001 ואילך) ממולא לבד.</div>
@@ -1893,7 +1900,7 @@ async function issueSheet(j,withW){
   $("#iLines").onclick=e=>{const b=e.target.closest("[data-rmline]");if(b&&form.querySelectorAll(".iline").length>1){b.closest(".iline").remove();tot()}};
   const body=action=>{const m=mode();return {action,job_id:j.id,with_invoice:m!=="warranty",type:Number($("#iType").value),date:$("#iDate").value,pay_type:Number($("#iPay").value),
     vat_included:$("#iIncl").checked,lines:[...form.querySelectorAll(".iline")].map(r=>({description:r.querySelector('[data-l="description"]').value.trim(),quantity:num(r.querySelector('[data-l="quantity"]').value)||1,price:num(r.querySelector('[data-l="price"]').value)})),
-    client:$("#iClient").value.trim(),email:$("#iMail").value.trim(),phone:$("#iPhone").value.trim(),address:$("#iAddr").value.trim(),mail_text:$("#iTxt").value.trim(),
+    client:$("#iClient").value.trim(),email:$("#iMail").value.trim(),phone:$("#iPhone").value.trim(),address:$("#iAddr").value.trim(),tax_id:$("#iTax").value.trim(),mail_text:$("#iTxt").value.trim(),
     description:(sum||"").split("\n")[0].slice(0,120),
     warranty:{no:$("#iWon").checked?$("#iWno").value.replace(/\D/g,""):"",date:$("#iWdate").value,items:[...form.querySelectorAll("[data-wi]:checked")].map(x=>x.dataset.wi),details:$("#iDet").value.trim()}}};
   const msg=t=>{const n=$("#iMsg");n.hidden=!t;n.textContent=t||""};
@@ -1903,6 +1910,7 @@ async function issueSheet(j,withW){
     if(e.target.closest("#iSave")){const up={};const em=$("#iMail").value.trim(),ph=$("#iPhone").value.trim(),ad=$("#iAddr").value.trim();
       if(em&&em!==(j.client_email||""))up.client_email=em;if(ph&&ph!==(j.phone||""))up.phone=ph;if(ad&&ad!==j.address&&ad!==j.place)up.address=ad;
       if(Object.keys(up).length){up.updated_at=new Date().toISOString();const {error}=await sb.from("jobs").update(up).eq("id",j.id);if(error){msg("השמירה נכשלה");return}}
+      await setClientTax($("#iClient").value.trim()||j.client,$("#iTax").value.trim());
       form.dataset.dirty="";toast("נשמר ✓");el.hidden=true;await loadAll();return}
     if(e.target.closest("#iPrev")){const b=e.target.closest("#iPrev");const b0=body("preview");if(mode()==="linked")b0.with_invoice=false;
       const w1=b0.with_invoice?window.open("","_blank"):null,w2=b0.warranty.no?window.open("","_blank"):null;
@@ -1923,6 +1931,7 @@ async function issueSheet(j,withW){
     {const up={};if(b.phone&&b.phone!==j.phone)up.phone=b.phone;if(b.address&&b.address!==j.address&&b.address!==j.place)up.address=b.address;
      if(b.email&&b.email!==(j.client_email||""))up.client_email=b.email;
      if(Object.keys(up).length)await sb.from("jobs").update(up).eq("id",j.id);}
+    await setClientTax(b.client||j.client,b.tax_id||"");
     form.dataset.dirty="";toast(r.message||"נשלח");el.hidden=true;await loadAll();
   };
 }
@@ -3365,7 +3374,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v114";
+const APP_VER="aharon-app-v115";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
