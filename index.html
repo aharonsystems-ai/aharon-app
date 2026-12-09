@@ -339,7 +339,7 @@ const SCHEMA={
   ["client","שם לקוח","text",1],["phone","טלפון","tel",0,null,"half"],["place","עסק / מיקום","text",0,null,"half"],["address","כתובת","text"],
   ["kind","סוג","select",0,KINDS],["work","פרטי עבודה","textarea"],["date","תאריך עבודה","date",0,null,"half"],["time","שעה","time",0,null,"half"],["price","מחיר גבייה ₪","num",0,null,"half"],["cost","עלויות ₪","num",0,null,"half"],
   ["profit","רווח בפועל ₪","num",0,null,"half"],["paid","שולם?","select",0,["לא ידוע","כן","לא","חלקי"],"half"],["paid_amount","כמה שולם (חלקי) ₪","num",0,null,"half"],
-  ["receipt","הוצאה קבלה?","select",0,["","כן","לא"],"half"],["warranty_no","מס׳ תעודת אחריות","ltr",0,null,"half"],["client_email","מייל הלקוח","ltr",0,null,"half"],["notes","הערות","textarea"],
+  ["receipt","הוצאה קבלה?","select",0,["","כן","לא"],"half"],["warranty_no","מס׳ תעודת אחריות","ltr",0,null,"half"],["client_email","מייל הלקוח","ltr",0,null,"half"],["client_tax_id","עוסק מורשה / ח.פ של הלקוח","ltr",0,null,"half"],["notes","הערות","textarea"],
   ["nvr_model","דגם","ltr",0,null,"half","מערכת הקלטה (NVR / DVR)"],["nvr_serial","מספר סידורי (S/N)","ltr",0,null,"half"],
   ["nvr_user","שם משתמש","ltr",0,null,"half"],["nvr_pass","סיסמה","secret",0,null,"half"],
   ["nvr_code","קוד מצלמות","secret",0,null,"half"],["nvr_ip","IP קבוע","ltr",0,null,"half"],["nvr_qr","QR / P2P","ltr"]]},
@@ -478,6 +478,10 @@ async function saveAlarm(id,obj){const row={key:"alarm:"+id,value:JSON.stringify
 function kvGet(key){const r=(data.app_settings||[]).find(s=>s.key===key);if(!r)return null;try{return JSON.parse(r.value)}catch(e){return null}}
 async function kvSet(key,obj){const row={key,value:JSON.stringify(obj),updated_at:new Date().toISOString()};const {error}=await sb.from("app_settings").upsert(row);if(error)return false;const a=data.app_settings=data.app_settings||[],i=a.findIndex(x=>x.key===key);if(i>=0)a[i]=row;else a.push(row);return true}
 async function kvDel(key){await sb.from("app_settings").delete().eq("key",key);const a=data.app_settings=data.app_settings||[];const i=a.findIndex(x=>x.key===key);if(i>=0)a.splice(i,1)}
+// client business/tax number (עוסק מורשה / ח.פ), kept in app_settings by client name (no schema change)
+function taxMap(){return kvGet("client_tax")||{}}
+function clientTax(name){const n=canon(name);return n?(taxMap()[n]||""):""}
+async function setClientTax(name,val){const n=canon(name);if(!n)return;const m=taxMap(),v=String(val||"").trim();if(v){if(m[n]===v)return}else if(!(n in m))return;if(v)m[n]=v;else delete m[n];await kvSet("client_tax",m)}
 function warrantyData(id){return kvGet("warr:"+id)}
 function profitData(id){return kvGet("profit:"+id)}
 const openQuotes=()=>data.morning_docs.filter(d=>d.type===10&&d.status===0&&!["נמחק","ארכיון"].includes((data.quote_followups.find(f=>f.doc_id===d.id)||{}).status));
@@ -1274,11 +1278,12 @@ function clientAuto(inp,form){
     box.innerHTML=hits.map((c,i)=>`<button type="button" data-ci="${i}"><b>${esc(c.name)}</b><span>${esc([c.phone,c.place,c.address].filter(Boolean).join(" · ")||"בלי פרטים")}${c.jobs?` · ${c.jobs} עבודות`:""}</span></button>`).join("");box.hidden=false};
   inp.addEventListener("input",show);
   inp.addEventListener("blur",()=>setTimeout(()=>box.hidden=true,250));
+  const fillTax=c=>{const te=form.elements.client_tax_id,tv=clientTax(c.name);if(te&&tv&&!te.value.trim()){te.value=tv;return 1}return 0};
   inp.addEventListener("change",()=>{const t=normName(inp.value),c=all.find(x=>x.name===t);if(!c)return;
-    let filled=0;CLIENT_F.forEach(f=>{const el=form.elements[f];if(el&&c[f]&&!el.value.trim()){el.value=c[f];filled++}});if(filled)toast("פרטי הלקוח מולאו")});
+    let filled=0;CLIENT_F.forEach(f=>{const el=form.elements[f];if(el&&c[f]&&!el.value.trim()){el.value=c[f];filled++}});filled+=fillTax(c);if(filled)toast("פרטי הלקוח מולאו")});
   box.addEventListener("mousedown",e=>e.preventDefault());
   box.addEventListener("click",e=>{const b=e.target.closest("[data-ci]");if(!b)return;const c=hits[+b.dataset.ci];inp.value=c.name;box.hidden=true;
-    let filled=0;CLIENT_F.forEach(f=>{const el=form.elements[f];if(el&&c[f]&&el.value!==c[f]){el.value=c[f];filled++}});
+    let filled=0;CLIENT_F.forEach(f=>{const el=form.elements[f];if(el&&c[f]&&el.value!==c[f]){el.value=c[f];filled++}});filled+=fillTax(c);
     toast(filled?"פרטי הלקוח מולאו":"הלקוח נבחר")});
 }
 async function syncClient(saved,before,isNew){
@@ -1364,12 +1369,12 @@ function clientView(){
   const nvr=jobs.find(j=>j.nvr_model||j.nvr_serial||j.nvr_user||j.nvr_ip);
   const ph9=String(c.phone||"").replace(/\D/g,"").slice(-9);
   const sugg=all.filter(x=>x!==c&&([...x.names].some(n=>[...c.names].some(m=>likeName(n,m)))||(ph9.length===9&&String(x.phone||"").replace(/\D/g,"").slice(-9)===ph9))).slice(0,5);
-  const wa=waPhone(c.phone);
+  const wa=waPhone(c.phone),tax=clientTax(c.name);
   const paidLine=M.paidDocs?`<div class="sum plain"><span>שילם – לפי קבלות ב־Morning (${M.receipts.length})</span><span>${ils(M.paidDocs)}</span></div>`+(M.paidJobs&&Math.abs(M.paidJobs-M.paidDocs)>=1?`<div class="sum plain"><span>שילם – לפי מה שסימנת בעבודות</span><span>${ils(M.paidJobs)}</span></div>`:"")
     :`<div class="sum plain"><span>שילם (לפי העבודות)</span><span>${ils(M.paidJobs)}</span></div>`;
   const docRowC=d=>`<a class="row" href="${esc(d.url||"#")}" target="_blank" rel="noopener"><span class="t">${esc(d.type_name||"")} ${esc(d.number||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${heDate(d.doc_date)}${d.description?" · "+esc(d.description):""}</span><span class="p">${d.type===10?`<span class="pill">הצעה</span>`:d.type===320||d.type===400?`<span class="pill good">שולם</span>`:d.status===0?`<span class="pill bad">פתוחה</span>`:`<span class="pill good">סגורה · שולמה</span>`}</span></a>`;
   return `<div class="bar"><button class="btn ghost" type="button" data-go="clients">→ לקוחות</button><h2 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(c.name)}</h2></div>
-  <div class="note">${esc([c.place,c.address,c.phone].filter(Boolean).join(" · "))||"אין עדיין טלפון או כתובת – הם נלקחים מהעבודות."}${other.length?`<br>שמות נוספים: ${other.map(n=>`${esc(n)} <a href="#" data-unmerge="${esc(n)}">(הפרדה)</a>`).join(" · ")}`:""}</div>
+  <div class="note">${esc([c.place,c.address,c.phone].filter(Boolean).join(" · "))||"אין עדיין טלפון או כתובת – הם נלקחים מהעבודות."}${tax?`<br>עוסק מורשה / ח.פ: <b>${esc(tax)}</b>`:""}${other.length?`<br>שמות נוספים: ${other.map(n=>`${esc(n)} <a href="#" data-unmerge="${esc(n)}">(הפרדה)</a>`).join(" · ")}`:""}</div>
   <div class="bar">${c.phone?`<a class="btn ghost" href="tel:${esc(String(c.phone).replace(/[^\d+]/g,""))}" style="flex:1;text-align:center">📞 חיוג</a>`:""}${wa?`<a class="btn wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">WhatsApp</a>`:""}</div>
   ${wazeBtn(c.address)}
   <section class="list" aria-label="כסף">
@@ -1538,6 +1543,7 @@ function openSheet(k,id,prefill,note){
   const F=SCHEMA[k].fields;
   const field=([key,label,type,req,opts])=>{
     let v=x[key]??(key==="date"&&!id&&k!=="projects"?today():"");
+    if(key==="client_tax_id")v=x.client?clientTax(x.client):"";
     const idA=`f_${key}`;
     if(k==="stock"&&key==="qty")return `<div class="f"><label for="${idA}">${label}</label><div class="qtyrow"><button type="button" data-q="-1" aria-label="פחות">−</button><input id="${idA}" name="${key}" type="number" inputmode="decimal" step="any" value="${esc(v)}"><button type="button" data-q="1" aria-label="יותר">+</button></div></div>`;
     if(type==="select")return `<div class="f"><label for="${idA}">${label}</label><select id="${idA}" name="${key}">${opts.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`;
@@ -1573,6 +1579,7 @@ function openSheet(k,id,prefill,note){
     for(const [key,label,type,req] of F){let v=form.elements[key].value.trim();if(req&&!v){form.elements[key].focus();toast("צריך למלא: "+label);return}
       if(type==="num")v=v===""?null:Number(v);else if(type==="date"||type==="time")v=v||null;body[key]=v}
     body.updated_at=new Date().toISOString();
+    const taxVal=("client_tax_id" in body)?body.client_tax_id:undefined;delete body.client_tax_id;
     const btn=form.querySelector("[type=submit]");btn.disabled=true;
     const link=form.querySelector("#f_link")?.value;
     let res;
@@ -1581,7 +1588,7 @@ function openSheet(k,id,prefill,note){
     btn.disabled=false;
     if(res.error){toast("השמירה נכשלה. נסה שוב.");return}
     let extra="";
-    if(k==="jobs"&&!link&&res.data){const nUp=await syncClient(res.data,id?x:{},!id);if(nUp)extra=` · עודכן גם ב־${nUp} עבודות של ${normName(res.data.client)}`}
+    if(k==="jobs"&&!link&&res.data){if(taxVal!==undefined)await setClientTax(res.data.client,taxVal);const nUp=await syncClient(res.data,id?x:{},!id);if(nUp)extra=` · עודכן גם ב־${nUp} עבודות של ${normName(res.data.client)}`}
     toast("נשמר"+extra);el.hidden=true;await loadAll();
     if(k==="projects"&&!id&&res.data){curProject=res.data.id;render()}
     if(k==="jobs"&&!id&&res.data){if(tab==="clients"&&curClient){backTo=curClient;tab="jobs"}curJob=res.data.id;render()}
@@ -1841,10 +1848,17 @@ async function issueSheet(j,withW){
   const mode=()=>$("#iMode").value;
   const tot=()=>{const net=[...form.querySelectorAll(".iline")].reduce((a,r)=>a+num(r.querySelector('[data-l="quantity"]').value)*num(r.querySelector('[data-l="price"]').value),0);
     const incl=$("#iIncl").checked,t=incl?net:net*1.18;$("#iTot").innerHTML=`<span>סה״כ לתשלום כולל מע״מ</span><span>₪${t.toLocaleString("he-IL",{minimumFractionDigits:2,maximumFractionDigits:2})}</span>`};
-  const sync=()=>{const m=mode();if(m==="warranty")$("#iWon").checked=true;else if(m==="invoice")$("#iWon").checked=false;else if(m==="new")$("#iWon").checked=true;
+  const sync=()=>{const m=mode();
     $("#iW").hidden=!$("#iWon").checked;$("#iNew").hidden=(m==="warranty"||m==="linked");$("#iPayF").hidden=$("#iType").value!=="320";
     $("#iGo").textContent=(m==="new"||m==="invoice")?"🧾 הפקה ב-Morning ושליחה":"✉️ שליחה במייל";$("#iGo").dataset.sure="";tot()};
-  sync();form.addEventListener("input",tot);$("#iMode").onchange=sync;$("#iWon").onchange=async()=>{if($("#iWon").checked&&!$("#iWno").value){try{const {data:r}=await sb.functions.invoke("issue",{body:{action:"next"}});if(r&&r.next)$("#iWno").value=r.next}catch(e){}}sync()};$("#iType").onchange=sync;$("#iIncl").onchange=tot;
+  const modeSync=()=>{const m=mode();if(m==="warranty")$("#iWon").checked=true;else if(m==="invoice")$("#iWon").checked=false;else if(m==="new")$("#iWon").checked=true;sync()};
+  modeSync();form.addEventListener("input",tot);$("#iMode").onchange=modeSync;
+  $("#iWon").onchange=async()=>{const m=mode();
+    if((m==="warranty"||m==="linked")&&!$("#iWon").checked){$("#iWon").checked=true;return}
+    if($("#iWon").checked&&!$("#iWno").value){try{const {data:r}=await sb.functions.invoke("issue",{body:{action:"next"}});if(r&&r.next)$("#iWno").value=r.next}catch(e){}}
+    if(!$("#iWon").checked&&m==="new")$("#iMode").value="invoice";else if($("#iWon").checked&&m==="invoice")$("#iMode").value="new";
+    sync()};
+  $("#iType").onchange=sync;$("#iIncl").onchange=tot;
   $("#iAdd").onclick=()=>{$("#iLines").insertAdjacentHTML("beforeend",line());};
   $("#iLines").onclick=e=>{const b=e.target.closest("[data-rmline]");if(b&&form.querySelectorAll(".iline").length>1){b.closest(".iline").remove();tot()}};
   const body=action=>{const m=mode();return {action,job_id:j.id,with_invoice:m!=="warranty",type:Number($("#iType").value),date:$("#iDate").value,pay_type:Number($("#iPay").value),
@@ -3320,7 +3334,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v112";
+const APP_VER="aharon-app-v113";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
