@@ -156,6 +156,25 @@ nav button[aria-current=page]{color:var(--accent)}
 @media (max-width:420px){.ra button{width:30px;height:30px;font-size:13px}.ra{gap:1px;padding-left:4px}}
 .talk{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;padding:14px;font-size:17px;border-radius:14px}
 .pair .f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* bills */
+.f{min-width:0}
+.bform .f input,.bform .f select{min-width:0;max-width:100%;min-height:46px}
+.bform input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:right}
+.bform input[type=date]::-webkit-date-and-time-value{text-align:right}
+.bpick{display:block;text-align:center;cursor:pointer}
+.bphoto{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--chip);cursor:pointer}
+.bphoto img{display:block;width:100%;max-height:320px;object-fit:contain}
+.bhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bamt{font:700 30px var(--display);font-variant-numeric:tabular-nums}
+.blink{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;border-radius:14px;background:var(--chip);color:var(--accent);font:700 16px var(--body);text-decoration:none;border:1px solid var(--line)}
+.blink.pay{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bbox{display:grid;gap:3px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-size:14px}
+.bbox b{font-size:16px}
+.bbox.warn b{color:var(--warn)}.bbox.good b{color:var(--good)}.bbox.bad b{color:var(--bad)}
+.brow{display:flex;justify-content:space-between;gap:14px;padding:11px 14px;border-top:1px solid var(--line)}
+.brow:first-child{border-top:0}
+.brow span{color:var(--muted)}
+.brow b{font-weight:600;text-align:left;min-width:0;overflow-wrap:anywhere}
 .sec{font:700 15px var(--display);margin:6px 0 0;border-top:1px solid var(--line);padding-top:12px}
 .secret{-webkit-text-security:disc}
 .secret:focus{-webkit-text-security:none}
@@ -3170,35 +3189,63 @@ function billsView(){
      :`<div class="list"><div class="empty">${f==="open"?"אין שום דבר פתוח לתשלום 👌":"אין פריטים."}</div></div>`}
    <div class="note">לחיצה על שורה פותחת את התמונה, קישור לתשלום ומצב הערעור. אפשר לצלם דוח, חשבונית או טסט ולהוסיף עם "+ חדש".</div>`;
 }
-function billSheet(id,kind){
+function billSheet(id,kind,edit){
   const x=id?billsAll().find(b=>b.id===id):{kind:kind||"דוח",status:"פתוח",appeal:""};if(!x)return;
-  const F=[["kind","סוג","select",BILL_KINDS],["title","שם / תיאור","text"],["number","מספר דוח / מסמך","ltr"],["vehicle","רכב","text"],["amount","סכום ₪","num"],["issued","תאריך","date"],["due","לתשלום עד","date"],
-    ["status","סטטוס","select",BILL_ST],["pay_url","קישור לתשלום","url"],["appeal","ערעור","select",BILL_AP],["appeal_ref","מספר בקשת הערעור","ltr"],["appeal_date","הוגש בתאריך","date"],["appeal_due","להגיש ערעור עד","date"],["appeal_url","קישור למצב הערעור","url"],["notes","הערות","textarea"]];
+  const st=x.status||"פתוח",pay=safeUrl(x.pay_url),apu=safeUrl(x.appeal_url),el=$("#sheet");
+  const photo=x.photo_path?`<button type="button" id="billPhoto" class="bphoto"><img data-path="${esc(x.photo_path)}" alt="תמונת המסמך"></button>`:"";
+  const openPhoto=async()=>{const w=window.open("about:blank","_blank");const [u]=await signed([x.photo_path]);if(u){if(w)w.location=u;else location.href=u}else{if(w)w.close();toast("התמונה לא נפתחה")}};
+  const save=async(obj,msg)=>{const {id:_i,...cur}=obj;if(!await kvSet("bill:"+id,cur)){toast("לא נשמר. נסה שוב.");return false}toast(msg);el.hidden=true;await loadAll();return true};
+  /* ----- view: read-only card with big links ----- */
+  if(id&&!edit){
+    const late=billLate(x);
+    const pill=st!=="פתוח"?`<span class="pill ${st==="שולם"?"good":""}">${esc(st)}</span>`:`<span class="pill ${late?"bad":"warn"}">${late?"באיחור":"פתוח לתשלום"}</span>`;
+    const apCls=x.appeal==="ערעור התקבל"?"good":x.appeal==="ערעור נדחה"?"bad":"warn";
+    const R=(l,v)=>v?`<div class="brow"><span>${l}</span><b>${v}</b></div>`:"";
+    el.innerHTML=`<form id="edit" novalidate><h3>${esc(x.title||"ללא שם")}</h3>
+     <div class="bhead"><b class="bamt">${x.amount!=null&&x.amount!==""?ils(x.amount):""}</b>${pill}</div>
+     ${photo}
+     ${pay&&st==="פתוח"?`<a class="blink pay" href="${esc(pay)}" target="_blank" rel="noopener"><span>💳 לתשלום באתר</span><span>›</span></a>`:""}
+     ${apu?`<a class="blink" href="${esc(apu)}" target="_blank" rel="noopener"><span>📄 בדיקת מצב הערעור</span><span>›</span></a>`:""}
+     ${x.appeal?`<div class="bbox ${apCls}"><b>${esc(x.appeal)}</b>${[x.appeal_ref?"בקשה מס׳ "+esc(x.appeal_ref):"",x.appeal_date?"הוגש ב־"+heDate(x.appeal_date):"",x.appeal==="להגיש ערעור"&&x.appeal_due?"להגיש עד "+heDate(x.appeal_due):""].filter(Boolean).map(t=>`<span>${t}</span>`).join("")}</div>`:""}
+     <div class="list">${R("סוג",esc(x.kind||""))}${R("מספר",x.number?`<span dir="ltr">${esc(x.number)}</span>`:"")}${R("רכב",esc(x.vehicle||""))}${R("תאריך",x.issued?heDate(x.issued):"")}${R("לתשלום עד",x.due?heDate(x.due):"")}</div>
+     ${x.notes?`<div class="note" style="white-space:pre-wrap">${esc(x.notes)}</div>`:""}
+     ${!x.photo_path?`<div class="note">אין עדיין תמונה. אפשר לצלם דרך "עריכה".</div>`:""}
+     <div class="actions">${st==="פתוח"?`<button class="btn" type="button" id="billPaid">✓ שולם</button>`:`<button class="btn ghost" type="button" id="billReopen">החזרה לפתוח</button>`}<button class="btn ghost" type="button" id="billEdit">✏️ עריכה</button><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
+    el.hidden=false;loadThumbs(el);
+    el.onclick=async e=>{
+      if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
+      if(e.target.closest("#billPhoto")){openPhoto();return}
+      if(e.target.closest("#billEdit")){billSheet(id,null,true);return}
+      if(e.target.closest("#billPaid")){await save({...x,status:"שולם"},"✓ סומן כשולם");return}
+      if(e.target.closest("#billReopen")){await save({...x,status:"פתוח"},"הוחזר לפתוח");return}
+    };
+    $("#edit").onsubmit=e=>e.preventDefault();
+    return;
+  }
+  /* ----- edit / new ----- */
+  const F=[["kind","סוג","select",BILL_KINDS],["status","סטטוס","select",BILL_ST],["title","שם / תיאור","text"],["number","מספר דוח / מסמך","ltr"],["vehicle","רכב","text"],["amount","סכום ₪","num"],["issued","תאריך הדוח / המסמך","date"],["due","לתשלום עד","date"],
+    ["pay_url","קישור לתשלום","url"],["appeal","ערעור","select",BILL_AP],["appeal_ref","מספר בקשת הערעור","ltr"],["appeal_date","הערעור הוגש בתאריך","date"],["appeal_due","להגיש ערעור עד","date"],["appeal_url","קישור למצב הערעור","url"],["notes","הערות","textarea"]];
   const fld=([k,l,t,o])=>{const v=x[k]??"";const idA="b_"+k;
     if(t==="select")return `<div class="f"><label for="${idA}">${l}</label><select id="${idA}" name="${k}">${o.map(z=>`<option value="${esc(z)}" ${z===v?"selected":""}>${esc(z||"אין")}</option>`).join("")}</select></div>`;
     if(t==="textarea")return `<div class="f"><label for="${idA}">${l}</label><textarea id="${idA}" name="${k}">${esc(v)}</textarea></div>`;
     const it=t==="num"?'type="number" inputmode="decimal" step="any"':t==="date"?'type="date"':t==="url"?'type="url" inputmode="url" dir="ltr" placeholder="https://"':t==="ltr"?'type="text" dir="ltr"':'type="text"';
     return `<div class="f"><label for="${idA}">${l}</label><input id="${idA}" name="${k}" ${it} value="${esc(v)}"></div>`};
-  const pay=safeUrl(x.pay_url),apu=safeUrl(x.appeal_url),G=k=>fld(F.find(a=>a[0]===k));
-  const el=$("#sheet");
-  el.innerHTML=`<form id="edit" novalidate><h3>${esc(x.title||("חדש: "+(x.kind||"")))}</h3>
-   ${x.photo_path?`<button type="button" id="billPhoto" style="padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--chip);cursor:pointer"><img data-path="${esc(x.photo_path)}" alt="תמונת המסמך" style="display:block;width:100%;max-height:340px;object-fit:contain"></button>`:""}
-   <div class="actions">${pay&&(x.status||"פתוח")==="פתוח"?`<a class="btn" href="${esc(pay)}" target="_blank" rel="noopener" style="text-decoration:none">💳 לתשלום</a>`:""}${apu?`<a class="btn ghost" href="${esc(apu)}" target="_blank" rel="noopener" style="text-decoration:none">מצב הערעור</a>`:""}
-    <label class="btn ghost" style="cursor:pointer">📷 ${x.photo_path?"החלפת תמונה":"צילום / תמונה"}<input type="file" accept="image/*" id="billFile" hidden></label></div>
+  const G=k=>fld(F.find(a=>a[0]===k));
+  el.innerHTML=`<form id="edit" novalidate class="bform"><h3>${id?"עריכה: "+esc(x.title||""):"חדש: "+esc(x.kind||"")}</h3>
+   ${photo}
+   <label class="btn ghost bpick">📷 ${x.photo_path?"החלפת תמונה":"צילום / העלאת תמונה"}<input type="file" accept="image/*" id="billFile" hidden></label>
    <div id="billPick" class="note" hidden></div>
-   ${x.appeal?`<div class="note"><b>${esc(x.appeal)}</b>${x.appeal_ref?" · בקשה "+esc(x.appeal_ref):""}${x.appeal_date?" · הוגש "+heDate(x.appeal_date):""}${x.appeal==="להגיש ערעור"&&x.appeal_due?" · עד "+heDate(x.appeal_due):""}</div>`:""}
-   <div class="pair">${G("kind")}${G("status")}</div>${G("title")}<div class="pair">${G("number")}${G("vehicle")}</div><div class="pair">${G("amount")}${G("issued")}</div><div class="pair">${G("due")}${G("appeal")}</div>${G("pay_url")}
-   <div class="pair">${G("appeal_ref")}${G("appeal_date")}</div><div class="pair">${G("appeal_due")}${G("appeal_url")}</div>${G("notes")}
-   <div class="actions"><button class="btn" type="submit">שמירה</button>${id&&(x.status||"פתוח")==="פתוח"?`<button class="btn ghost" type="button" id="billPaid">✓ שולם</button>`:""}<button class="btn ghost" type="button" data-close>סגירה</button>${id?`<button class="btn danger" type="button" data-del>מחיקה</button>`:""}</div></form>`;
+   <div class="pair">${G("kind")}${G("status")}</div>${G("title")}<div class="pair">${G("number")}${G("amount")}</div>${G("vehicle")}${G("issued")}${G("due")}${G("pay_url")}
+   <h4 class="sec">ערעור</h4>${G("appeal")}${G("appeal_ref")}${G("appeal_date")}${G("appeal_due")}${G("appeal_url")}${G("notes")}
+   <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button>${id?`<button class="btn danger" type="button" data-del>מחיקה</button>`:""}</div></form>`;
   el.hidden=false;loadThumbs(el);
   const form=$("#edit");let file=null;
   form.addEventListener("input",()=>{form.dataset.dirty="1"});
-  $("#billFile").onchange=()=>{file=$("#billFile").files[0]||null;const n=$("#billPick");n.hidden=!file;n.textContent=file?"תמונה נבחרה. היא תישמר בלחיצה על שמירה.":"";if(file)form.dataset.dirty="1"};
+  $("#billFile").onchange=()=>{file=$("#billFile").files[0]||null;const n=$("#billPick");n.hidden=!file;n.textContent=file?"✓ תמונה נבחרה. היא תישמר בלחיצה על שמירה.":"";if(file)form.dataset.dirty="1"};
   const done=async msg=>{toast(msg);form.dataset.dirty="";el.hidden=true;await loadAll()};
   el.onclick=async e=>{
     if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true;return}
-    if(e.target.closest("#billPhoto")){const w=window.open("about:blank","_blank");const [u]=await signed([x.photo_path]);if(u){if(w)w.location=u;else location.href=u}else{if(w)w.close();toast("התמונה לא נפתחה")}return}
-    if(e.target.closest("#billPaid")){const {id:_i,...cur}=x;if(!await kvSet("bill:"+id,{...cur,status:"שולם"})){toast("לא נשמר. נסה שוב.");return}await done("✓ סומן כשולם");return}
+    if(e.target.closest("#billPhoto")){openPhoto();return}
     const del=e.target.closest("[data-del]");
     if(del){if(del.dataset.sure){if(x.photo_path)await sb.storage.from("jobfiles").remove([x.photo_path]).catch(()=>{});await kvDel("bill:"+id);await done("נמחק")}
       else{del.dataset.sure=1;del.textContent="ללחוץ שוב למחיקה"}}
@@ -3460,7 +3507,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v117";
+const APP_VER="aharon-app-v118";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
