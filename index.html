@@ -1693,7 +1693,7 @@ async function jobView(m){
     ${j.place||j.address?`<div class="jaddr">📍 ${esc([j.place,j.address].filter(Boolean).join(" · "))}</div>`:""}
     <div class="jacts">${ph?`<a class="btn ghost" href="tel:${esc(ph)}">📞 חיוג</a>`:""}${wph?`<a class="btn ghost" href="https://wa.me/${wph}" target="_blank" rel="noopener">💬 צ׳אט</a>`:""}${j.address?wazeBtn(j.address):""}</div>
    </div>
-   <div class="jquick">${j.morning_doc_id&&(j.invoice_path||docUrl(j.morning_doc_id))?`<button class="btn" type="button" id="viewInv">📄 ${esc(j.receipt||"החשבונית")}</button>`:""}<button class="btn${j.morning_doc_id?" ghost":""}" type="button" id="issueTop">${j.morning_doc_id?"✉️ שליחה שוב":"🧾 חשבונית"}</button><button class="btn ghost" type="button" id="issueTopW">🧾+🛡️ עם אחריות</button><label class="btn ghost" for="jPhotos">📷 תמונות</label></div>
+   <div class="jquick">${j.morning_doc_id&&(j.invoice_path||docUrl(j.morning_doc_id))?`<button class="btn" type="button" id="viewInv">📄 ${esc(j.receipt||"החשבונית")}</button>`:""}<button class="btn${j.morning_doc_id?" ghost":""}" type="button" id="issueTop">${j.morning_doc_id?"✉️ שליחה שוב":"🧾 חשבונית"}</button><button class="btn wa" type="button" id="waTop">📲 שליחה בוואטסאפ</button><button class="btn ghost" type="button" id="issueTopW">🧾+🛡️ עם אחריות</button><label class="btn ghost" for="jPhotos">📷 תמונות</label></div>
 
    <details class="jcard" ${j.client&&j.date&&j.price?"":"open"}><summary><h3>📋 פרטי העבודה</h3></summary>
     <div class="pair">${JF.map(([k,l,t,opts])=>`<div class="f"${t==="textarea"||k==="client"||k==="address"?' style="grid-column:1/-1"':""}><label for="jf_${k}">${l}</label>${
@@ -1765,7 +1765,7 @@ async function jobView(m){
   $("#jWno").onchange=async()=>{const v=$("#jWno").value.replace(/\D/g,"");const d=v&&data.jobs.find(x=>x.id!==j.id&&String(x.warranty_no||"")===v);if(d){toast(`תעודה ${v} כבר רשומה על ${d.client}`);$("#jWno").value=j.warranty_no||"";return}$("#jWno").value=v;await save({warranty_no:v||null})};
   $("#jMail").onchange=()=>save({client_email:$("#jMail").value.trim()||null});
   if($("#viewInv"))$("#viewInv").onclick=()=>{if(j.invoice_path)openJobFile(j.invoice_path);else window.open(docUrl(j.morning_doc_id),"_blank")};
-  $("#issueBtn").onclick=()=>issueSheet(j,false);$("#issueTop").onclick=()=>issueSheet(j,false);$("#issueBtnW").onclick=()=>issueSheet(j,true);$("#issueTopW").onclick=()=>issueSheet(j,true);
+  $("#issueBtn").onclick=()=>issueSheet(j,false);$("#issueTop").onclick=()=>issueSheet(j,false);$("#issueBtnW").onclick=()=>issueSheet(j,true);$("#issueTopW").onclick=()=>issueSheet(j,true);$("#waTop").onclick=()=>waFilesMenu(j);
   const jl=$("#jLater");if(jl)jl.onchange=()=>{save({bill_later:jl.checked});toast(jl.checked?"העבודה ממתינה לחשבונית מרוכזת":"בוטל")};
   document.querySelectorAll("[data-jfile]").forEach(b=>b.onclick=()=>openJobFile(b.dataset.jfile));
   $("#jPhotos").onchange=e=>addPhotos(j,[...e.target.files]);
@@ -2957,6 +2957,54 @@ function projDocs(p){
    <div class="note" style="margin-top:8px">🧾 חשבונית מס יוצאת דרך Morning (מייל מאהרן מערכות). 🛡️ תעודת אחריות נוצרת מהפרטים. 📋 אישור תקינות: ✏️ ממלאים בדיקה. 📤 בחירת מסמכים מאפשרת לשלוח כמה מסמכים ביחד (למשל אישור תקינות + אחריות לביטוח) — נפתח תפריט השיתוף ואתה בוחר לאן.</div>
   </section>`;
 }
+/* ---------- send the invoice and/or the warranty as files over WhatsApp. Never issues anything: only what already exists ---------- */
+function waFilesMenu(j){
+  const clean=n=>String(n).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim();
+  const doc=data.morning_docs.find(d=>d.id===j.morning_doc_id),url=doc&&doc.url||"";
+  const hasInv=!!(j.invoice_path||url),invName=doc?`${doc.type_name||"חשבונית"} ${doc.number||""}`.trim():(j.receipt||"חשבונית");
+  const wNo=(warrantyData(j.id)||{}).no||j.warranty_no||"";
+  const stored=async path=>{const {data:u}=await sb.storage.from("jobfiles").createSignedUrl(path,600);if(!u)throw new Error("no file");const r=await fetch(u.signedUrl);if(!r.ok)throw new Error("no file");return r.blob()};
+  const items=[
+    {k:"inv",icon:"🧾",label:invName,on:hasInv&&!(doc&&doc.type===10),ok:hasInv,off:"עוד לא הופקה חשבונית לעבודה הזו",name:clean(`${invName} - אהרן מערכות`)+".pdf",
+      make:async()=>{if(j.invoice_path){try{return await stored(j.invoice_path)}catch(e){if(!url)throw e}}const r=await fetch(url);const b=await r.blob();if(!r.ok||!/pdf/.test(b.type))throw new Error("no pdf");return b}},
+    {k:"warr",icon:"🛡️",label:`תעודת אחריות${wNo?" "+wNo:""}`,on:true,ok:true,edit:!j.warranty_path,name:clean(`תעודת אחריות ${wNo} - אהרן מערכות`)+".pdf",
+      make:async()=>{if(j.warranty_path)return stored(j.warranty_path);if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}return canvasToPdfBlob(await warrantyCanvas(j))}}];
+  const ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;background:rgba(10,20,45,.5);display:flex;align-items:flex-end;justify-content:center;z-index:99999";
+  ov.innerHTML=`<div role="dialog" aria-label="שליחה בוואטסאפ" style="background:var(--card,#fff);color:var(--text,#0c1d47);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px">
+    <div style="font-weight:800;text-align:center;font-size:17px">📲 שליחה בוואטסאפ</div>
+    <div style="text-align:center;font-size:14px;opacity:.75">מה לשלוח${j.client?` ל${esc(j.client)}`:""}?</div>
+    ${items.map(x=>`<div style="display:flex;align-items:center;gap:8px;min-height:52px;border:1px solid var(--line,#d7dbe6);border-radius:12px;padding:6px 12px">
+      <label class="vchk" style="margin:0;flex:1;min-width:0;font-size:16px"><input type="checkbox" data-wf="${x.k}" ${x.on?"checked":""} ${x.ok?"":"disabled"}> <span>${x.icon} ${esc(x.label)}<br><small data-wfs="${x.k}" style="opacity:.7">${x.ok?"":esc(x.off)}</small></span></label>
+      ${x.edit?`<button class="btn ghost" type="button" data-wact="edit" aria-label="עריכת התעודה">✏️</button>`:""}
+      ${x.ok?`<button class="btn ghost" type="button" data-wact="view" data-k="${x.k}" aria-label="תצוגה של ${esc(x.label)}">👁️</button>`:""}</div>`).join("")}
+    <button class="btn wa" type="button" data-wact="send" style="width:100%;padding:14px" disabled>מכין קבצים…</button>
+    <div style="text-align:center;font-size:13px;opacity:.75">בתפריט שייפתח בוחרים WhatsApp ואז את איש הקשר${j.phone?` (${esc(j.phone)})`:""}.</div>
+    <button class="btn ghost" type="button" data-wact="cancel" style="width:100%">ביטול</button></div>`;
+  document.body.appendChild(ov);
+  const go=ov.querySelector('[data-wact="send"]'),picked=()=>items.filter(x=>ov.querySelector(`[data-wf="${x.k}"]`).checked);
+  const paint=()=>{
+    items.forEach(x=>{if(x.ok)ov.querySelector(`[data-wfs="${x.k}"]`).textContent=x.file?"מוכן":x.err?"הקובץ לא נטען – לחץ 👁️ לנסות שוב":x.busy?"מכין…":""});
+    const p=picked(),ready=p.length&&p.every(x=>x.file);
+    go.disabled=!ready;go.textContent=!p.length?"סמן מה לשלוח":ready?(p.length>1?"📲 שליחת שני הקבצים":"📲 שליחת הקובץ"):p.some(x=>x.err)?"יש קובץ שלא נטען":"מכין קבצים…"};
+  // files are made ahead: iPhone opens the share menu only straight from a tap, not after waiting for a download
+  const prep=async x=>{if(!x.ok||x.file||x.busy)return;x.busy=true;x.err=false;paint();
+    try{x.file=new File([await x.make()],x.name,{type:"application/pdf"})}catch(e){x.err=true}x.busy=false;paint()};
+  paint();items.forEach(prep);
+  ov.addEventListener("change",paint);
+  ov.addEventListener("click",async e=>{
+    if(e.target===ov){ov.remove();return}
+    const b=e.target.closest("[data-wact]");if(!b)return;const act=b.dataset.wact;
+    if(act==="cancel"){ov.remove();return}
+    if(act==="edit"){ov.remove();warrantySheet(j);return}
+    if(act==="view"){const x=items.find(i=>i.k===b.dataset.k);if(!x.file){prep(x);return}
+      const u=URL.createObjectURL(x.file);if(!window.open(u,"_blank")){const a=document.createElement("a");a.href=u;a.download=x.name;a.click()}return}
+    if(act==="send"){const files=picked().map(x=>x.file).filter(Boolean);if(!files.length)return;
+      if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});ov.remove()}catch(err){if(err&&err.name!=="AbortError")toast("השיתוף לא נפתח, נסה שוב")}return}
+      for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+      toast("הקבצים ירדו – צרף אותם בוואטסאפ");ov.remove()}
+  });
+}
 // collect selected project documents and share them together
 async function shareSelectedDocs(j,types){
   toast("מכין מסמכים…");
@@ -3507,7 +3555,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v118";
+const APP_VER="aharon-app-v119";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
