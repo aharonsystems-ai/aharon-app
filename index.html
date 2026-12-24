@@ -94,6 +94,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .row:first-child{border-top:0}
 .row .t{font-weight:700;min-width:0;overflow-wrap:anywhere}
 .row .s{color:var(--muted);font-size:13px;min-width:0;overflow-wrap:anywhere;grid-column:1}
+.row .s.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* jobs list: one line per job, the details are inside */
 .row .n{font:700 16px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;align-self:start}
 .row .p{grid-column:2;justify-self:end;align-self:end}
 .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;background:var(--chip);color:var(--fg)}
@@ -1252,7 +1253,7 @@ const heMonth=ym=>{const [y,m]=String(ym).split("-");return HE_M[Number(m)-1]?HE
 const syncNote=()=>`<div class="note" style="margin-top:8px">"חייבים לי", הוצאות קבועות ועלויות פרויקטים מתעדכנים לבד מהגיליונות פעם בשעה, ושינוי סכום שלהם עושים בגיליון. חובות ("אני חייב") מנהלים כאן באפליקציה.</div>`;
 function row(k,x){
   let t="",s="",n="",p="";
-  if(k==="jobs"){const o=owedOf(x);t=x.client||"ללא שם";s=[x.kind,x.place,x.work,x.date?heDate(x.date):""].filter(Boolean).join(" · ");
+  if(k==="jobs"){const o=owedOf(x);t=x.client||"ללא שם";s=[x.date?heDate(x.date):"",x.kind,x.place,String(x.work||"").trim().split("\n")[0]].filter(Boolean).join(" · ");
     {const d=x.morning_doc_id&&data.morning_docs.find(m=>m.id===x.morning_doc_id);n=d&&num(d.amount)?ils(d.amount):x.price?ils(x.price)+" +מע״מ":"";}
     p=o>0?(invMatches().has(x.id)?`<span class="pill warn">חשבונית פתוחה ${esc(invMatches().get(x.id).number||"")}</span>`:`<span class="pill bad">חייב ${ils(o)}</span>`):jobDone(x)?`<span class="pill good">בוצע</span>`:x.paid==="כן"?`<span class="pill good">שולם</span>`:`<span class="pill warn">תשלום לא ידוע</span>`;
     const w=warrantyOf(x);if(w)s=(s?s+" · ":"")+(w==="on"?`באחריות עד ${heDate(warrantyEnd(x))}`:"אחריות הסתיימה")}
@@ -1266,7 +1267,7 @@ function row(k,x){
     s=x.kind==="פרויקט"?[x.for_job,x.qty&&x.unit_price?`${x.qty} × ${ils(x.unit_price)}`:""].filter(Boolean).join(" · "):x.kind==="קבועה"?[x.cat!=="קבועה"?x.cat:"",x.date?heMonth(x.date.slice(0,7)):""].filter(Boolean).join(" · "):[x.cat,x.for_job,x.date?heDate(x.date):""].filter(Boolean).join(" · ");
     n=x.amount?ils(x.amount):"";p=[x.kind?`<span class="pill">${esc(x.kind==="פרויקט"?"פרויקט":"קבועה")}</span>`:"",x.vat?`<span class="pill">מע״מ ${ils(x.vat)}</span>`:"",/⚠/.test(x.notes||"")?`<span class="pill warn">לבדוק</span>`:""].filter(Boolean).join(" ")}
   if(k==="jobs"){const ic=[(x.photos||[]).length?`📷${(x.photos||[]).length}`:"",x.signature_path?"✍️":"",x.warranty_no?`🛡️${x.warranty_no}`:"",x.bill_later&&!x.morning_doc_id?"🧾ממתין":""].filter(Boolean).join(" ");
-    return `<div class="swipe">${swActions("jobs",x.id,arcGet("jobs",x.id))}<button type="button" class="row sw-face" data-open-job="${esc(x.id)}"><span class="t">${esc(t)}</span><span class="n">${n}</span><span class="s">${esc(s)}${ic?" · "+ic:""}</span><span class="p">${p}</span></button></div>`}
+    return `<div class="swipe">${swActions("jobs",x.id,arcGet("jobs",x.id))}<button type="button" class="row sw-face" data-open-job="${esc(x.id)}"><span class="t">${esc(t)}</span><span class="n">${n}</span><span class="s one">${ic?ic+" · ":""}${esc(s)}</span><span class="p">${p}</span></button></div>`}
   if(k==="projects")return `<div class="swipe">${swActions("projects",x.id,arcGet("projects",x.id))}<button type="button" class="row sw-face" data-open-project="${esc(x.id)}"><span class="t">${esc(t)}</span><span class="n"></span><span class="s">${esc(s)}</span><span class="p">${p}</span></button></div>`;
   const main=`<button type="button" class="row" data-edit="${k}" data-id="${esc(x.id)}"><span class="t">${esc(t)}</span><span class="n">${n}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button>`;
   if(!["tasks","debts","expenses"].includes(k))return main;
@@ -3555,7 +3556,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v119";
+const APP_VER="aharon-app-v120";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
