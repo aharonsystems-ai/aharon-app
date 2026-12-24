@@ -1339,6 +1339,9 @@ function clientsAll(){
   data.debts.filter(d=>isOwed(d)).forEach(d=>{const c=get(d.name);if(c)c.sheet.push(d)});
   const list=[...m.values()];_ca={key,list};return list;
 }
+// an issued invoice for the job: a stored file or the Morning document (a price quote does not count)
+function invDoc(j){const d=j&&j.morning_doc_id&&data.morning_docs.find(x=>x.id===j.morning_doc_id);return d&&d.type!==10?d:null}
+function invIssued(j){if(!j)return false;if(j.invoice_path)return true;if(!j.morning_doc_id)return false;const d=data.morning_docs.find(x=>x.id===j.morning_doc_id);return !d||d.type!==10}
 function docUrl(id){const d=data.morning_docs.find(x=>x.id===id);return d&&d.url||""}
 function clientMoney(c){
   const P=owedParts(),mine=n=>canon(n)===c.name;
@@ -2548,11 +2551,11 @@ document.addEventListener("click",e=>{const r=e.target.closest("[data-report]");
   const ws=e.target.closest("[data-wshare]");if(ws){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ws.dataset.wshare);if(j&&j.warranty_path)shareStoredPdf(j.warranty_path,`תעודת אחריות ${j.warranty_no||""} - ${j.client||""} - אהרן מערכות.pdf`);return}
   const dpv=e.target.closest("[data-docprev]");if(dpv){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dpv.dataset.docprev);if(!j)return;const t=dpv.dataset.doctype;
     if(t==="warr")previewWarranty(j);
-    else if(t==="inv"){j.invoice_path?openJobFile(j.invoice_path):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
+    else if(t==="inv"){j.invoice_path?openJobFile(j.invoice_path):(invDoc(j)||{}).url?window.open(invDoc(j).url,"_blank"):invIssued(j)?toast("החשבונית כבר הופקה. הקובץ יופיע אחרי סנכרון Morning"):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
     else{previewReport(j)}return}
   const dsh=e.target.closest("[data-docshare]");if(dsh){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===dsh.dataset.docshare);if(!j)return;const t=dsh.dataset.doctype;
     if(t==="warr")docSendMenu("warr",j);
-    else if(t==="inv"){j.invoice_path?shareStoredPdf(j.invoice_path,`חשבונית - ${j.client||""} - אהרן מערכות.pdf`):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
+    else if(t==="inv"){j.invoice_path?shareStoredPdf(j.invoice_path,`חשבונית - ${j.client||""} - אהרן מערכות.pdf`):(invDoc(j)||{}).url?waFilesMenu(j):invIssued(j)?toast("החשבונית כבר הופקה. הקובץ יופיע אחרי סנכרון Morning"):(toast("קודם מפיקים חשבונית (✏️)"),issueSheet(j,false))}
     else{docSendMenu("rep",j)}return}
   const ded=e.target.closest("[data-docedit]");if(ded){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ded.dataset.docedit);if(!j)return;const t=ded.dataset.doctype;t==="inv"?issueSheet(j,false):t==="warr"?warrantySheet(j):reportSheet(j);return}
   const ss=e.target.closest("[data-sendsel]");if(ss){e.preventDefault();const j=(data.jobs||[]).find(x=>x.id===ss.dataset.sendsel);if(!j)return;
@@ -2932,7 +2935,7 @@ function projDocs(p){
   const j=projJobOf(p);
   if(!j)return `<section class="jcard" style="margin-top:10px"><h3>📄 מסמכי הפרויקט</h3>
     <div class="note" style="margin:0">המסמכים מופקים מהעבודה של הפרויקט. פתח קודם עבודה מהפרויקט (הכפתור למעלה).</div></section>`;
-  const invStat=j.morning_doc_id?` <span class="pill good">הופקה</span>`:(j.invoice_path?` <span class="pill good">מוכנה</span>`:` <span class="pill">להפקה</span>`);
+  const invStat=j.morning_doc_id&&invIssued(j)?` <span class="pill good">הופקה</span>`:(j.invoice_path?` <span class="pill good">מוכנה</span>`:` <span class="pill">להפקה</span>`);
   const rReady=!!(j.report_data||j.report_path);
   const rStat=rReady?` <span class="pill good">דוח ${esc((j.report_data&&j.report_data.no)||j.report_no||"")}</span>`:` <span class="pill">למילוי</span>`;
   return `<section class="jcard" style="margin-top:10px"><h3>📄 מסמכי הפרויקט</h3>
@@ -2950,7 +2953,7 @@ function projDocs(p){
     <div style="display:grid;gap:7px">
      <label class="vchk" style="margin:0"><input type="checkbox" data-selsend="rep" ${rReady?"":"disabled"}> 📋 אישור תקינות${rReady?"":" (יש להפיק קודם)"}</label>
      <label class="vchk" style="margin:0"><input type="checkbox" data-selsend="warr"> 🛡️ תעודת אחריות</label>
-     <label class="vchk" style="margin:0"><input type="checkbox" data-selsend="inv" ${j.invoice_path?"":"disabled"}> 🧾 חשבונית מס${j.invoice_path?"":" (יש להפיק קודם)"}</label>
+     <label class="vchk" style="margin:0"><input type="checkbox" data-selsend="inv" ${j.invoice_path||(invDoc(j)||{}).url?"":"disabled"}> 🧾 חשבונית מס${invIssued(j)?"":" (יש להפיק קודם)"}</label>
      <label class="vchk" style="margin:0"><input type="checkbox" data-selsend="profit"> 💰 עלות ורווח (פנימי)</label>
     </div>
     <button class="btn" type="button" data-sendsel="${esc(j.id)}" style="width:100%;margin-top:8px">📤 שלח את הנבחרים</button>
@@ -3016,7 +3019,7 @@ async function shareSelectedDocs(j,types){
     if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}
     if(types.includes("rep")){if(j.report_data){files.push(await pdfFile(await reportCanvas(j),`אישור תקינות - ${projNameOf(j)} - אהרן מערכות.pdf`))}else if(j.report_path){const b=await storedBlob(j.report_path);if(b)files.push(new File([b],`אישור תקינות - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}}
     if(types.includes("warr")){files.push(await pdfFile(await warrantyCanvas(j),`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.pdf`))}
-    if(types.includes("inv")&&j.invoice_path){const b=await storedBlob(j.invoice_path);if(b)files.push(new File([b],`חשבונית - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}
+    if(types.includes("inv")&&(j.invoice_path||(invDoc(j)||{}).url)){const b=j.invoice_path?await storedBlob(j.invoice_path):await fetch(invDoc(j).url).then(r=>{if(!r.ok)throw new Error("no pdf");return r.blob()});if(b)files.push(new File([b],`חשבונית - ${projNameOf(j)} - אהרן מערכות.pdf`.replace(/[\\/:*?"<>|]+/g," "),{type:"application/pdf"}))}
     if(types.includes("profit")){files.push(await pdfFile(profitCanvas(j),`עלות ורווח - ${projNameOf(j)} - אהרן מערכות.pdf`))}
     if(!files.length){toast("לא נבחרו מסמכים (או שעוד לא הופקו)");return}
     if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files})}
@@ -3067,7 +3070,7 @@ function projClientJobs(p){
 // link a project to a job that already exists, so no empty duplicate job is opened
 function pickJob(p){
   const jobs=projClientJobs(p), el=$("#sheet");
-  const li=j=>`<button type="button" class="row" data-pickjob="${esc(j.id)}"><span class="t">${esc(j.client||"")}</span><span class="n">${j.price!=null?ils(j.price):""}</span><span class="s one">${esc([j.date?heDate(j.date):"",j.kind,j.place,String(j.work||"").trim().split("\n")[0]].filter(Boolean).join(" · "))}</span><span class="p">${j.id===p.job_id?`<span class="pill">מקושרת עכשיו</span> `:""}<span class="pill ${j.morning_doc_id||j.invoice_path?"good":""}">${j.morning_doc_id||j.invoice_path?"יש חשבונית":"בלי חשבונית"}</span></span></button>`;
+  const li=j=>`<button type="button" class="row" data-pickjob="${esc(j.id)}"><span class="t">${esc(j.client||"")}</span><span class="n">${j.price!=null?ils(j.price):""}</span><span class="s one">${esc([j.date?heDate(j.date):"",j.kind,j.place,String(j.work||"").trim().split("\n")[0]].filter(Boolean).join(" · "))}</span><span class="p">${j.id===p.job_id?`<span class="pill">מקושרת עכשיו</span> `:""}<span class="pill ${invIssued(j)?"good":""}">${invIssued(j)?"יש חשבונית":"בלי חשבונית"}</span></span></button>`;
   el.innerHTML=`<form novalidate><h3>איזו עבודה שייכת לפרויקט?</h3>
    <div class="list">${jobs.length?jobs.map(li).join(""):`<div class="empty">אין עבודות ללקוח הזה.</div>`}</div>
    <div class="actions">${p.job_id&&projJobOf(p)?"":`<button class="btn" type="button" data-newjob>🛠️ עבודה חדשה</button>`}<button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
@@ -3582,7 +3585,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v121";
+const APP_VER="aharon-app-v122";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
