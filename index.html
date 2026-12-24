@@ -1730,6 +1730,7 @@ async function jobView(m){
    <section class="jcard"><h3>📷 תמונות <small>${photos.length||""}</small></h3>
     <div class="thumbs strip" id="thumbs"><label class="add"><span>＋<br>הוספה</span><input type="file" accept="image/*" multiple id="jPhotos" hidden></label>${photos.map((p,i)=>`<button type="button" data-photo="${i}" aria-label="תמונה ${i+1}"><img alt="" data-path="${esc(p.path)}"></button>`).join("")}</div>
    </section>
+   ${dupJobs(j).length?`<button class="btn ghost" type="button" id="mergeJob" style="margin-top:10px;width:100%">🔀 איחוד עם עבודה כפולה</button>`:""}
    ${j.project_id&&data.projects.find(x=>x.id===j.project_id)?`<button class="btn ghost" type="button" data-open-project="${esc(j.project_id)}" style="margin-top:10px;width:100%">📐 פרויקט: ${esc(data.projects.find(x=>x.id===j.project_id).name)}</button>`:""}
 
    ${(()=>{const costs=jobCosts(j),ct=jobCostTotal(j),pr=num(j.price),prof=pr-ct,mg=pr?Math.round(prof/pr*100):0,by={};costs.forEach(x=>{const k=x.cat||"אחר";by[k]=(by[k]||0)+(num(x.amount)-num(x.vat))});
@@ -3111,6 +3112,34 @@ function pickJob(p){
     el.hidden=true;toast(r.error?"הפרויקט קושר, אבל הקישור מהעבודה לא נשמר":"העבודה קושרה לפרויקט ✅");await loadAll();render();
   };
 }
+// merge a duplicate job into this one: fills only what is missing here, moves photos and signature, archives the duplicate (nothing is deleted)
+const MERGE_F=["phone","address","client_email","kind","time","price","nvr_model","nvr_serial","nvr_user","nvr_ip","nvr_pass","nvr_qr"];
+function dupJobs(j){const k=canon(j.client||"");return !k?[]:data.jobs.filter(x=>x.id!==j.id&&canon(x.client||"")===k&&!x.morning_doc_id&&!x.invoice_path&&!arcGet("jobs",x.id)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")))}
+function mergePatch(j,d){
+  const p={},empty=v=>v===null||v===undefined||v==="";
+  MERGE_F.forEach(f=>{if(f in d&&!empty(d[f])&&empty(j[f]))p[f]=d[f]});
+  if(d.signature_path&&!j.signature_path){p.signature_path=d.signature_path;p.signed_name=d.signed_name||null;p.signed_at=d.signed_at||null}
+  const have=new Set((j.photos||[]).map(x=>x.path)),add=(d.photos||[]).filter(x=>!have.has(x.path));if(add.length)p.photos=[...(j.photos||[]),...add];
+  return p}
+function mergeJobSheet(j){
+  const el=$("#sheet"),L={phone:"טלפון",address:"כתובת",client_email:"מייל",kind:"סוג",time:"שעה",price:"מחיר"};
+  const what=p=>[p.signature_path?"✍️ חתימה":"",p.photos?`📷 ${p.photos.length-(j.photos||[]).length} תמונות`:"",...Object.keys(L).filter(k=>k in p).map(k=>L[k]),Object.keys(p).some(k=>k.startsWith("nvr_"))?"פרטי מקליט":""].filter(Boolean).join(", ")||"אין מה להעביר";
+  el.innerHTML=`<form novalidate><h3>🔀 איזו עבודה כפולה לאחד לכאן?</h3>
+   <div class="note">העבודה הזו נשארת. מהכפולה עובר רק מה שחסר כאן, והיא עוברת לארכיון. שום דבר לא נמחק.</div>
+   <div class="list">${dupJobs(j).map(d=>`<button type="button" class="row" data-mergejob="${esc(d.id)}"><span class="t">${esc(d.client||"")} · ${heDate(d.date)}</span><span class="n">${d.price?ils(d.price):""}</span><span class="s">יעבור: ${esc(what(mergePatch(j,d)))}</span><span class="p"></span></button>`).join("")}</div>
+   <div class="actions"><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
+  el.hidden=false;
+  el.onclick=async e=>{
+    if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
+    const b=e.target.closest("[data-mergejob]");if(!b||b.disabled)return;
+    const d=data.jobs.find(x=>x.id===b.dataset.mergejob);if(!d)return;b.disabled=true;
+    const now=new Date().toISOString(),p=mergePatch(j,d);
+    if(Object.keys(p).length){const r=await sb.from("jobs").update({...p,updated_at:now}).eq("id",j.id);if(r.error){b.disabled=false;toast("האיחוד נכשל. שום דבר לא השתנה");return}Object.assign(j,p)}
+    for(const pr of data.projects.filter(x=>x.job_id===d.id)){const r=await sb.from("projects").update({job_id:j.id,updated_at:now}).eq("id",pr.id);if(r.error){b.disabled=false;toast("הפרטים עברו, אבל הפרויקט לא קושר. נסה שוב");return}}
+    await arcSet("jobs",d.id,"archive");
+    el.hidden=true;toast("העבודות אוחדו ✅");await loadAll();render();
+  };
+}
 async function jobFromProject(p,btn){
   if(btn){btn.disabled=true;btn.textContent="פותח עבודה…"}
   const qd=projQuote(p), f=qd?fu(qd):null;
@@ -3556,6 +3585,7 @@ document.addEventListener("click",async e=>{
     const {error}=await sb.from("tasks").update({done:"בוצע",updated_at:new Date().toISOString()}).eq("id",td.dataset.taskdone);
     toast(error?"לא נשמר. נסה שוב.":"✔ המשימה בוצעה");await loadAll();return}
   if(e.target.closest("#pickQuote")){e.preventDefault();pickQuote(curP());return}
+  if(e.target.closest("#mergeJob")){const j=data.jobs.find(x=>x.id===curJob);if(j)mergeJobSheet(j);return}
   if(e.target.closest("#pickJob")){pickJob(curP());return}
   if(e.target.closest("#projJob")){const p=curP();if(projClientJobs(p).length)pickJob(p);else jobFromProject(p,e.target.closest("#projJob"));return}
   const cl=e.target.closest("[data-client]");if(cl){e.preventDefault();deeper();curClient=cl.dataset.client;curJob=null;curProject=null;backTo=null;tab="clients";q="";render();window.scrollTo(0,0);return}
@@ -3608,7 +3638,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v123";
+const APP_VER="aharon-app-v124";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
