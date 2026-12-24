@@ -159,6 +159,8 @@ nav button[aria-current=page]{color:var(--accent)}
 .pair .f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* bills */
 .f{min-width:0}
+.pair .f input[type=date],.pair .f input[type=time]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:46px;text-align:right}
+.pair .f input::-webkit-date-and-time-value{text-align:right}
 .bform .f input,.bform .f select{min-width:0;max-width:100%;min-height:46px}
 .bform input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:right}
 .bform input[type=date]::-webkit-date-and-time-value{text-align:right}
@@ -616,6 +618,23 @@ $("#resetBtn").addEventListener("click",async()=>{
 });
 
 /* ---------- data ---------- */
+// a receipt in Morning (issued here or directly there) means the linked job is paid.
+// counts only: a linked receipt / invoice-receipt, or a linked invoice that Morning closed and the client's receipts cover it.
+function receiptPays(j){
+  const d=j.morning_doc_id&&j.paid!=="כן"&&data.morning_docs.find(x=>x.id===j.morning_doc_id);
+  if(!d||d.status===3||d.status===4)return false;
+  if(d.type===320||d.type===400)return true;
+  if((d.type!==305&&d.type!==300)||d.status!==1)return false;
+  const day=x=>String(x.doc_date||"").slice(0,10),mine=data.morning_docs.filter(x=>x.client&&canon(x.client)===canon(d.client)&&day(x)>=day(d)&&x.status!==3&&x.status!==4);
+  if(mine.some(x=>x.type===330))return false;
+  return mine.filter(x=>x.type===400||(d.type===300&&x.type===320)).reduce((a,x)=>a+num(x.amount),0)>=num(d.amount)-1;
+}
+async function markPaidByReceipts(){
+  const hit=data.jobs.filter(receiptPays);if(!hit.length)return;
+  let ok=0;
+  for(const j of hit){const patch={paid:"כן",paid_amount:null};const {error}=await sb.from("jobs").update({...patch,updated_at:new Date().toISOString()}).eq("id",j.id);if(!error){Object.assign(j,patch);ok++}}
+  if(ok)toast(ok===1?`✔ ${hit[0].client||"עבודה"} – סומן כשולם לפי הקבלה`:`✔ ${ok} עבודות סומנו כשולמו לפי הקבלות`);
+}
 async function loadAll(){
   $("#status").textContent="טוען…";
   try{
@@ -623,6 +642,7 @@ async function loadAll(){
     const all=async t=>{let out=[];for(let from=0;;from+=1000){const r=await sb.from(t).select("*").order(t==="quote_followups"?"doc_id":t==="app_settings"?"key":"id").range(from,from+999);if(r.error)throw r.error;out=out.concat(r.data||[]);if(!r.data||r.data.length<1000)break}return out};
     const res=await Promise.all(tables.map(t=>["invoices","invoice_sends","app_settings"].includes(t)?all(t).catch(()=>[]):all(t)));
     res.forEach((rows,i)=>{data[tables[i]]=rows});
+    try{await markPaidByReceipts()}catch(e){}
     try{localStorage.setItem("aharon-app-data",JSON.stringify({at:Date.now(),data,lastSync}))}catch(e){}
     const lg=await sb.from("sync_log").select("at,ok,message").order("at",{ascending:false}).limit(1);
     lastSync=lg.data&&lg.data[0]||null;
@@ -1700,6 +1720,7 @@ async function jobView(m){
    <div class="jquick">${j.morning_doc_id&&(j.invoice_path||docUrl(j.morning_doc_id))?`<button class="btn" type="button" id="viewInv">📄 ${esc(j.receipt||"החשבונית")}</button>`:""}<button class="btn${j.morning_doc_id?" ghost":""}" type="button" id="issueTop">${j.morning_doc_id?"✉️ שליחה שוב":"🧾 חשבונית"}</button><button class="btn wa" type="button" id="waTop">📲 שליחה בוואטסאפ</button><button class="btn ghost" type="button" id="issueTopW">🧾+🛡️ עם אחריות</button><label class="btn ghost" for="jPhotos">📷 תמונות</label></div>
 
    <details class="jcard" ${j.client&&j.date&&j.price?"":"open"}><summary><h3>📋 פרטי העבודה</h3></summary>
+   <div class="note" style="font-size:12.5px;margin:0 0 8px">נשמר אוטומטית תוך כדי הקלדה.</div>
     <div class="pair">${JF.map(([k,l,t,opts])=>`<div class="f"${t==="textarea"||k==="client"||k==="address"?' style="grid-column:1/-1"':""}><label for="jf_${k}">${l}</label>${
       t==="select"?`<select id="jf_${k}" data-jf="${k}">${opts.map(o=>`<option ${String(j[k]??"")===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`
       :t==="textarea"?`<textarea id="jf_${k}" data-jf="${k}" style="min-height:70px">${esc(j[k]??"")}</textarea>`
@@ -1761,7 +1782,7 @@ async function jobView(m){
   document.querySelectorAll("#thumbs img[data-path]").forEach(im=>{im.src=fileUrl[im.dataset.path]||""});
   if(j.signature_path&&$("#sigImg"))$("#sigImg").src=fileUrl[j.signature_path]||"";
   // autosave fields
-  const save=async(patch)=>{Object.assign(j,patch);const {error}=await sb.from("jobs").update({...patch,updated_at:new Date().toISOString()}).eq("id",j.id);if(error)toast("השמירה נכשלה");updWa()};
+  const save=async(patch)=>{Object.assign(j,patch);const {error}=await sb.from("jobs").update({...patch,updated_at:new Date().toISOString()}).eq("id",j.id);if(error)toast("השמירה נכשלה");updWa();return !error};
   $("#jSum").onchange=()=>save({summary:$("#jSum").value.trim()});
   $("#jSum").oninput=()=>{j.summary=$("#jSum").value;updWa()};
   $("#jDoc").onchange=()=>save({morning_doc_id:$("#jDoc").value||null});
@@ -1778,7 +1799,9 @@ async function jobView(m){
   const mark=t=>{if(sb_)sb_.textContent=t};
   const val=(k,v)=>{v=String(v??"").trim();if(JF_NUM.includes(k))return v===""?null:num(v.replace(/[^\d.\-]/g,""));return v||null};
   const flush=async()=>{clearTimeout(tmr);tmr=null;const keys=Object.keys(pend);if(!keys.length){mark("✓ נשמר");return}
-    const patch={};keys.forEach(k=>{patch[k]=pend[k];delete pend[k]});mark("שומר…");await save(patch);mark("✓ נשמר");setTimeout(()=>mark("💾 שמירה"),2500)};
+    const patch={};keys.forEach(k=>{patch[k]=pend[k];delete pend[k]});mark("שומר…");let ok=false;try{ok=await save(patch)}catch(e){}
+    if(!ok){keys.forEach(k=>{if(!(k in pend))pend[k]=patch[k]});mark("⚠️ לא נשמר – לחץ שוב");return}
+    mark("✓ נשמר");setTimeout(()=>mark("💾 שמירה"),2500)};
   const queue=(k,v)=>{pend[k]=v;mark("שומר…");clearTimeout(tmr);tmr=setTimeout(flush,900)};
   jobFlush=flush;
   document.querySelectorAll("[data-jf]").forEach(i=>{const k=i.dataset.jf;i.oninput=i.onchange=()=>queue(k,val(k,i.value))});
@@ -3585,7 +3608,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v122";
+const APP_VER="aharon-app-v123";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
