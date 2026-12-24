@@ -3030,7 +3030,7 @@ function projLinks(p){
      <div class="bar">${qd.url?`<a class="btn ghost" href="${esc(qd.url)}" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">פתיחת ההצעה</a>`:""}<button class="btn ghost" type="button" id="pickQuote">החלפת הצעה</button></div>`
     :p.quote_doc_id?`<div class="note">ההצעה המקושרת לא נמצאה. אולי עוד לא סונכרנה – לחץ "סנכרון Morning". <a href="#" id="pickQuote">לבחור אחרת</a></div>`
     :`<button class="btn ghost" type="button" id="pickQuote">🔗 קישור הצעת מחיר מ־Morning</button>`;
-  const jPart=job?`<button class="btn ghost" type="button" data-open-job="${esc(job.id)}">🛠️ פתיחת העבודה של הפרויקט</button>`
+  const jPart=job?`<button class="btn ghost" type="button" data-open-job="${esc(job.id)}">🛠️ פתיחת העבודה של הפרויקט</button><button class="btn ghost" type="button" id="pickJob">🔗 החלפת העבודה המקושרת</button>`
     :`<button class="btn" type="button" id="projJob">🛠️ פתח עבודה מהפרויקט</button>`;
   return qPart+jPart;
 }
@@ -3058,6 +3058,31 @@ function pickQuote(p){
     const {error}=await sb.from("projects").update(patch).eq("id",p.id);
     if(error){toast("השמירה נכשלה");return}
     el.hidden=true;toast(d?"ההצעה קושרה לפרויקט":"הקישור בוטל");await loadAll();
+  };
+}
+function projClientJobs(p){
+  const key=canon(p.client||p.name||"");
+  return key?data.jobs.filter(j=>canon(j.client||"")===key&&!arcGet("jobs",j.id)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))):[];
+}
+// link a project to a job that already exists, so no empty duplicate job is opened
+function pickJob(p){
+  const jobs=projClientJobs(p), el=$("#sheet");
+  const li=j=>`<button type="button" class="row" data-pickjob="${esc(j.id)}"><span class="t">${esc(j.client||"")}</span><span class="n">${j.price!=null?ils(j.price):""}</span><span class="s one">${esc([j.date?heDate(j.date):"",j.kind,j.place,String(j.work||"").trim().split("\n")[0]].filter(Boolean).join(" · "))}</span><span class="p">${j.id===p.job_id?`<span class="pill">מקושרת עכשיו</span> `:""}<span class="pill ${j.morning_doc_id||j.invoice_path?"good":""}">${j.morning_doc_id||j.invoice_path?"יש חשבונית":"בלי חשבונית"}</span></span></button>`;
+  el.innerHTML=`<form novalidate><h3>איזו עבודה שייכת לפרויקט?</h3>
+   <div class="list">${jobs.length?jobs.map(li).join(""):`<div class="empty">אין עבודות ללקוח הזה.</div>`}</div>
+   <div class="actions">${p.job_id&&projJobOf(p)?"":`<button class="btn" type="button" data-newjob>🛠️ עבודה חדשה</button>`}<button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
+  el.hidden=false;
+  el.onclick=async e=>{
+    if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
+    const nw=e.target.closest("[data-newjob]");
+    if(nw){el.hidden=true;jobFromProject(p,null);return}
+    const b=e.target.closest("[data-pickjob]");if(!b||b.disabled)return;
+    const id=b.dataset.pickjob;if(id===p.job_id){el.hidden=true;return}
+    b.disabled=true;const now=new Date().toISOString();
+    const {error}=await sb.from("projects").update({job_id:id,updated_at:now}).eq("id",p.id);
+    if(error){b.disabled=false;toast("השמירה נכשלה");return}
+    const r=await sb.from("jobs").update({project_id:p.id,updated_at:now}).eq("id",id);
+    el.hidden=true;toast(r.error?"הפרויקט קושר, אבל הקישור מהעבודה לא נשמר":"העבודה קושרה לפרויקט ✅");await loadAll();render();
   };
 }
 async function jobFromProject(p,btn){
@@ -3505,7 +3530,8 @@ document.addEventListener("click",async e=>{
     const {error}=await sb.from("tasks").update({done:"בוצע",updated_at:new Date().toISOString()}).eq("id",td.dataset.taskdone);
     toast(error?"לא נשמר. נסה שוב.":"✔ המשימה בוצעה");await loadAll();return}
   if(e.target.closest("#pickQuote")){e.preventDefault();pickQuote(curP());return}
-  if(e.target.closest("#projJob")){jobFromProject(curP(),e.target.closest("#projJob"));return}
+  if(e.target.closest("#pickJob")){pickJob(curP());return}
+  if(e.target.closest("#projJob")){const p=curP();if(projClientJobs(p).length)pickJob(p);else jobFromProject(p,e.target.closest("#projJob"));return}
   const cl=e.target.closest("[data-client]");if(cl){e.preventDefault();deeper();curClient=cl.dataset.client;curJob=null;curProject=null;backTo=null;tab="clients";q="";render();window.scrollTo(0,0);return}
   const nj=e.target.closest("[data-cnew]");if(nj){const c=clientsAll().find(x=>x.name===curClient)||{name:curClient};openSheet(nj.dataset.cnew,null,nj.dataset.cnew==="jobs"?{client:c.name,phone:c.phone||"",place:c.place||"",address:c.address||""}:{client:c.name});return}
   if(e.target.closest("[data-editclient]")){editClientSheet(curClient);return}
@@ -3556,7 +3582,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheet").hidden
 
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v120";
+const APP_VER="aharon-app-v121";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
