@@ -362,7 +362,9 @@ const KINDS=["","התקנה","תיקון","קריאת שירות","תחזוקה"
 const JF=[["client","שם לקוח","text"],["phone","טלפון","tel"],["place","עסק / מיקום","text"],["address","כתובת","text"],["kind","סוג","select",KINDS],["date","תאריך","date"],["time","שעה","time"],
   ["price","מחיר גבייה ₪ (לפני מע״מ)","num"],["cost","עלויות ₪","num"],["paid","שולם?","select",["לא ידוע","כן","לא","חלקי"]],["paid_amount","כמה שולם ₪","num"],["notes","הערות","textarea"]];
 const JF_NUM=["price","cost","paid_amount"];
-let jobFlush=null;const pends={},flushers={}; // edits not saved yet, per job – kept after leaving the job
+let jobFlush=null;const pends={},flushers={},bases={},failed=new Set(); // edits not saved yet, per job – kept after leaving the job
+// a newer save of the same fields from another screen wins over an older unsaved edit
+const settled=(ids,patch)=>ids.forEach(id=>{const p=pends[id];if(p)Object.keys(patch).forEach(k=>delete p[k])});
 addEventListener("online",()=>{if(!$("#app").hidden)loadAll(true)});
 addEventListener("pagehide",()=>{if(jobFlush)jobFlush()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&jobFlush)jobFlush()});
@@ -656,7 +658,7 @@ function receiptPays(j){
 async function markPaidByReceipts(){
   const hit=data.jobs.filter(receiptPays);if(!hit.length)return;
   let ok=0;
-  for(const j of hit){const patch={paid:"כן",paid_amount:null};const {error}=await sb.from("jobs").update({...patch,updated_at:new Date().toISOString()}).eq("id",j.id);if(!error){Object.assign(j,patch);ok++}}
+  for(const j of hit){const patch={paid:"כן",paid_amount:null};const {error}=await sb.from("jobs").update({...patch,updated_at:new Date().toISOString()}).eq("id",j.id);if(!error){settled([j.id],patch);Object.assign(j,patch);ok++}}
   if(ok)toast(ok===1?`✔ ${hit[0].client||"עבודה"} – סומן כשולם לפי הקבלה`:`✔ ${ok} עבודות סומנו כשולמו לפי הקבלות`);
 }
 let setOk=false,wr=0,lastWrite=0,lastEdit=0,loadSeq=0,loadP=null,dataSig="",stale=false,bgWant=false,arcQ=Promise.resolve();
@@ -718,7 +720,7 @@ function go(t){if(t!==tab||curJob||curProject||curClient)deeper();backTo=null;if
 /* ---------- back: swipe like any app (and the phone's back button) ---------- */
 let navDepth=0;
 function deeper(){navDepth++;try{history.pushState({d:navDepth},"")}catch(e){}}
-function sheetDirty(){const f=$("#sheet").hidden?null:$("#sheet").querySelector("form");return !!(f&&(f.dataset.dirty==="1"||(voiceItems.length&&$("#vSave"))))}
+function sheetDirty(){const f=$("#sheet").hidden?null:$("#sheet").querySelector("form");return !!(f&&(f.dataset.dirty==="1"||(voiceItems.length&&$("#vSave"))||(($("#vText")||{}).value||"").trim()))}
 function sheetMayClose(){return !sheetDirty()||confirm("יש שינויים שלא נשמרו. לסגור בלי לשמור?")}
 function closePad(){const p=document.querySelector(".sigpad");if(!p)return false;if(p.dataset.drawn!=="1"||confirm("לסגור בלי לשמור את החתימה?"))p.remove();return true}
 function doBack(){
@@ -1390,7 +1392,7 @@ async function syncClient(saved,before,isNew){
   const changed=fields.filter(f=>saved[f]&&saved[f]!==(before[f]||""));if(!changed.length)return 0;
   const others=data.jobs.filter(j=>j.id!==saved.id&&normName(j.client)===n&&changed.some(f=>(j[f]||"")!==saved[f]));if(!others.length)return 0;
   const patch={updated_at:new Date().toISOString()};changed.forEach(f=>patch[f]=saved[f]);
-  const {error}=await sb.from("jobs").update(patch).in("id",others.map(j=>j.id));
+  const {error}=await sb.from("jobs").update(patch).in("id",others.map(j=>j.id));if(!error)settled(others.map(j=>j.id),patch);
   return error?0:others.length;
 }
 
@@ -1539,7 +1541,7 @@ function editClientSheet(name){
     try{
       const ids=data.jobs.filter(j=>canon(j.client)===oldKey).map(j=>j.id);
       const patch={};["phone","place","address","client_email"].forEach(f=>{if(nv[f]!==(c[f]||""))patch[f]=nv[f]||null});
-      if(ids.length&&Object.keys(patch).length){patch.updated_at=new Date().toISOString();const r=await sb.from("jobs").update(patch).in("id",ids);if(r.error)throw r.error}
+      if(ids.length&&Object.keys(patch).length){patch.updated_at=new Date().toISOString();const r=await sb.from("jobs").update(patch).in("id",ids);if(r.error)throw r.error;settled(ids,patch)}
       if(newName!==name){
         const moved=(data.client_aliases||[]).filter(a=>normName(a.name)===oldKey).map(a=>a.id);
         if(moved.length){const r=await sb.from("client_aliases").update({name:newName}).in("id",moved);if(r.error)throw r.error}
@@ -1730,7 +1732,9 @@ function openSheet(k,id,prefill,note){
     btn.disabled=false;
     if(res.error){toast("השמירה נכשלה. נסה שוב.");return}
     let extra="";
+    if(k==="jobs"&&id)settled([id],body);
     if(k==="jobs"&&!link&&res.data){if(taxVal!==undefined)await setClientTax(res.data.client,taxVal);const nUp=await syncClient(res.data,id?x:{},!id);if(nUp)extra=` · עודכן גם ב־${nUp} עבודות של ${normName(res.data.client)}`}
+    if(k==="jobs"&&id&&pends[id])Object.keys(body).forEach(f=>delete pends[id][f]);
     toast("נשמר"+extra);el.hidden=true;await loadAll();
     if(k==="projects"&&!id&&res.data){curProject=res.data.id;render()}
     if(k==="jobs"&&!id&&res.data){if(tab==="clients"&&curClient){backTo=curClient;tab="jobs"}curJob=res.data.id;render()}
@@ -1856,13 +1860,19 @@ async function jobView(m){
   document.querySelectorAll("[data-jfile]").forEach(b=>b.onclick=()=>openJobFile(b.dataset.jfile));
   $("#jPhotos").onchange=e=>addPhotos(j,[...e.target.files]);
   // every field on the page saves while typing (short delay), on leaving the field, with 💾, and when leaving the page
-  const pend=pends[j.id]||(pends[j.id]={});let tmr=null;const sb_=$("#jSave");
+  const pend=pends[j.id]||(pends[j.id]={}),base=Object.keys(pend).length&&bases[j.id]||(bases[j.id]={...j});let tmr=null;const sb_=$("#jSave");
   const mark=t=>{if(sb_)sb_.textContent=t};
   const val=(k,v)=>{v=String(v??"").trim();if(JF_NUM.includes(k))return v===""?null:num(v.replace(/[^\d.\-]/g,""));return v||null};
-  const flush=async()=>{clearTimeout(tmr);tmr=null;const keys=Object.keys(pend);if(!keys.length){mark("✓ נשמר");return}
+  const flush=async()=>{clearTimeout(tmr);tmr=null;
+    // a retry after a failed save: a field that changed on the server meanwhile is newer – keep it, don't write over it
+    if(failed.has(j.id)&&Object.keys(pend).length){const {data:f,error}=await sb.from("jobs").select("*").eq("id",j.id).maybeSingle();
+      if(error||!f){mark("⚠️ לא נשמר – לחץ שוב");return}
+      const s=v=>String(v??""),old=Object.keys(pend).filter(k=>s(f[k])!==s(base[k])&&s(f[k])!==s(pend[k]));
+      old.forEach(k=>{delete pend[k];j[k]=f[k]});if(old.length)toast("פרט שלא נשמר כבר עודכן במקום אחר. נשאר הערך החדש.")}
+    const keys=Object.keys(pend);if(!keys.length){failed.delete(j.id);delete flushers[j.id];mark("✓ נשמר");return}
     const patch={};keys.forEach(k=>{patch[k]=pend[k];delete pend[k]});mark("שומר…");let ok=false;try{ok=await save(patch)}catch(e){}
-    if(!ok){keys.forEach(k=>{if(!(k in pend))pend[k]=patch[k]});mark("⚠️ לא נשמר – לחץ שוב");return}
-    if(!Object.keys(pend).length)delete flushers[j.id];
+    if(!ok){keys.forEach(k=>{if(!(k in pend))pend[k]=patch[k]});failed.add(j.id);mark("⚠️ לא נשמר – לחץ שוב");return}
+    failed.delete(j.id);Object.assign(base,patch);if(!Object.keys(pend).length)delete flushers[j.id];
     mark("✓ נשמר");setTimeout(()=>mark("💾 שמירה"),2500)};
   const queue=(k,v)=>{pend[k]=v;flushers[j.id]=flush;mark("שומר…");clearTimeout(tmr);tmr=setTimeout(flush,900)};
   jobFlush=flush;
@@ -1945,6 +1955,7 @@ function receiptSheet(d){const rec0=data.morning_docs.filter(x=>x.type===400).ma
     const r=await call(b);go.disabled=false;
     if(r.noreply)noReply[d.id]=Date.now();
     if(!r.ok){go.dataset.sure="";go.textContent="🧾 הפקת קבלה";msg(r.message||"נכשל");return}
+    settled(data.jobs.filter(x=>x.morning_doc_id===d.id).map(x=>x.id),{paid:1,paid_amount:1});
     // proof of payment (transfer screenshot) is kept with the job of this invoice, or under payments/
     const shot=$("#rShot").files[0];
     if(shot){try{const j=data.jobs.find(x=>x.morning_doc_id===d.id);const img=/^image\//.test(shot.type);const blob=img?await compress(shot):shot;
@@ -2032,7 +2043,7 @@ async function issueSheet(j,withW){
     if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true;return}
     if(e.target.closest("#iSave")){const up={};const em=$("#iMail").value.trim(),ph=$("#iPhone").value.trim(),ad=$("#iAddr").value.trim();
       if(em&&em!==(j.client_email||""))up.client_email=em;if(ph&&ph!==(j.phone||""))up.phone=ph;if(ad&&ad!==j.address&&ad!==j.place)up.address=ad;
-      if(Object.keys(up).length){up.updated_at=new Date().toISOString();const {error}=await sb.from("jobs").update(up).eq("id",j.id);if(error){msg("השמירה נכשלה");return}}
+      if(Object.keys(up).length){up.updated_at=new Date().toISOString();const {error}=await sb.from("jobs").update(up).eq("id",j.id);if(error){msg("השמירה נכשלה");return}settled([j.id],up)}
       await setClientTax($("#iClient").value.trim()||j.client,$("#iTax").value.trim());
       form.dataset.dirty="";toast("נשמר ✓");el.hidden=true;await loadAll();return}
     if(e.target.closest("#iPrev")){const b=e.target.closest("#iPrev");const b0=body("preview");if(mode()==="linked")b0.with_invoice=false;
@@ -2060,7 +2071,7 @@ async function issueSheet(j,withW){
     if(!r.ok){msg(r.message||"נכשל");go.dataset.sure="";sync();await loadAll();return}
     {const up={};if(b.phone&&b.phone!==j.phone)up.phone=b.phone;if(b.address&&b.address!==j.address&&b.address!==j.place)up.address=b.address;
      if(b.email&&b.email!==(j.client_email||""))up.client_email=b.email;
-     if(Object.keys(up).length)await sb.from("jobs").update(up).eq("id",j.id);}
+     if(Object.keys(up).length){const {error}=await sb.from("jobs").update(up).eq("id",j.id);if(!error)settled([j.id],up)}}
     await setClientTax(b.client||j.client,b.tax_id||"");
     form.dataset.dirty="";toast(r.message||"נשלח");el.hidden=true;await loadAll();
   };
@@ -3652,7 +3663,7 @@ document.addEventListener("click",async e=>{
   const jp=e.target.closest("[data-jpaid]");if(jp){const j=data.jobs.find(x=>x.id===jp.dataset.jpaid);if(!j)return;
     if(!jp.dataset.sure){jp.dataset.sure="1";jp.textContent=`ללחוץ שוב: ${ils(owedOf(j))} התקבלו`;return}
     jp.disabled=true;const {error}=await sb.from("jobs").update({paid:"כן",paid_amount:null,updated_at:new Date().toISOString()}).eq("id",j.id);
-    toast(error?"לא נשמר":"✔ סומן כשולם");await loadAll();return}
+    if(!error)settled([j.id],{paid:1,paid_amount:1});toast(error?"לא נשמר":"✔ סומן כשולם");await loadAll();return}
   const ji=e.target.closest("[data-jinv]");if(ji){const j=data.jobs.find(x=>x.id===ji.dataset.jinv);if(j)issueSheet(j,false);return}
   const oj=e.target.closest("[data-open-job]");if(oj){deeper();backTo=(tab==="clients"&&curClient)?curClient:null;curJob=oj.dataset.openJob;tab="jobs";render();window.scrollTo(0,0);return}
   if(e.target.closest("#signBtn")){signaturePad(curJ());return}
@@ -3729,7 +3740,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v126";
+const APP_VER="aharon-app-v127";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
