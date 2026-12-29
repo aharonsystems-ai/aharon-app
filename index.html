@@ -392,7 +392,7 @@ main{padding-bottom:calc(142px + env(safe-area-inset-bottom,0px))}
 <div id="app" hidden>
 <header class="top">
   <div class="brand"><img src="icon-192.png" alt=""><div><h1>אהרן מערכות</h1><small id="status">טוען…</small></div></div><div id="hh"></div>
-  <div style="display:flex;gap:6px"><button class="iconbtn hq" type="button" data-voice aria-label="לדבר – להוסיף משימות, עבודות ופרויקטים"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button class="iconbtn hq" type="button" data-new="tasks" aria-label="משימה חדשה"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="iconbtn" type="button" id="themeBtn" aria-label="מצב תצוגה">🌓</button><button class="iconbtn" type="button" id="syncBtn" aria-label="סנכרון Morning" title="סנכרון Morning"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.2L4 8.5M4 4.5v4h4M4 13a8 8 0 0 0 14.3 4.2l1.7-1.7M20 19.5v-4h-4"/></svg></button></div>
+  <div style="display:flex;gap:6px"><button class="iconbtn hq" type="button" data-voice aria-label="לדבר – להוסיף משימות, עבודות ופרויקטים"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button class="iconbtn hq" type="button" data-new="tasks" aria-label="משימה חדשה"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="iconbtn" type="button" id="themeBtn" aria-label="מצב תצוגה">🌓</button></div>
 </header>
 <main id="main"></main>
 <nav id="nav" aria-label="אזורים"></nav>
@@ -868,12 +868,20 @@ async function loadRun(bg,my){
   }catch(err){if(my===loadSeq){$("#status").textContent="אין חיבור לנתונים";toast("הנתונים לא נטענו. בדוק אינטרנט ונסה שוב.")}}
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("#app").hidden)loadAll(true)});
-$("#syncBtn").addEventListener("click",async()=>{
-  const b=$("#syncBtn");const b0=b.innerHTML;b.disabled=true;b.textContent="⏳";
-  try{const {data:r,error}=await sb.functions.invoke("morning-sync",{body:{}});if(error)throw error;toast(r&&r.message?r.message:"סונכרן");await loadAll()}
-  catch(e){toast("הסנכרון נכשל")}
-  b.disabled=false;b.innerHTML=b0;
-});
+/* Morning calls the server on every new document, client or payment. While the app is open it asks every few seconds
+   (one tiny query) whether something new came in, and refreshes quietly. After a long quiet time it also asks Morning itself. */
+let mBusy=false,mAsked=0;
+async function morningPull(say){
+  if(mBusy)return;mBusy=true;mAsked=Date.now();
+  try{const {data:r,error}=await sb.functions.invoke("morning-sync",{body:{}});if(error||!r||r.ok===false)throw new Error();if(say)toast("מעודכן ✓");await loadAll(!say)}
+  catch(e){if(say)toast("Morning לא ענתה. לנסות שוב בעוד רגע.")}
+  mBusy=false}
+async function morningPulse(){
+  if(document.hidden||!navigator.onLine||!loaded||$("#app").hidden||mBusy)return;
+  const was=lastSync&&new Date(lastSync.at).getTime()||0;
+  if(Date.now()-was>9e5&&Date.now()-mAsked>3e5){morningPull(false);return}
+  try{const r=await sb.from("sync_log").select("at,ok,message").order("at",{ascending:false}).limit(1),n=r.data&&r.data[0];if(n&&new Date(n.at).getTime()>was)await loadAll(true)}catch(e){}}
+setInterval(morningPulse,12000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(morningPulse,2500)});
 
 /* ---------- nav ---------- */
 $("#nav").innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
@@ -1051,7 +1059,7 @@ function home(){
    ${sq('data-go="jobs" data-f="expiring"',"🛡️ אחריות",we.length,"נגמרת בקרוב",we.length?"warn":"")}
    ${sq('data-go="marketing"',"📣 פרסום",`${mk}/${M.channels.length}`,"השבוע",mk>=M.channels.length?"good":"warn")}
 </div>`;
-  if(homeOpen==="more")return `<div style="display:grid;gap:12px"><div class="bar"><button class="btn ghost" type="button" data-home="">→ בית</button><h2 style="flex:1">כל הנתונים</h2></div>${more}<div class="bar" style="justify-content:space-between;margin:0"><span class="note" style="margin:0;background:none;padding:0">${esc($("#status").textContent)}</span><button class="btn ghost" type="button" onclick="document.getElementById('themeBtn').click()">🌓 תצוגה</button></div></div>`;
+  if(homeOpen==="more")return `<div style="display:grid;gap:12px"><div class="bar"><button class="btn ghost" type="button" data-home="">→ בית</button><h2 style="flex:1">כל הנתונים</h2></div>${more}<div class="bar" style="justify-content:space-between;margin:0"><button class="btn ghost" type="button" id="mPull" style="font-weight:400;font-size:13px">${esc($("#status").textContent)} · לבדוק עכשיו</button><button class="btn ghost" type="button" onclick="document.getElementById('themeBtn').click()">🌓 תצוגה</button></div></div>`;
   const act=(attr,i,t,v,c="")=>`<button type="button" class="hrow" ${attr}><span>${i} ${t}</span><b${c?` style="color:var(--${c})"`:""}>${v} ›</b></button>`;
   const todo=[due&&act(`data-accdue="${due.p}"`,"📦","מסמכים לרואת החשבון",due.n),chk&&act('data-go="invoices" data-f="check"',"📎","חשבוניות ספקים לאישור",chk),
     late&&act('data-go="bills" data-f="open"',"🧾","תשלומים באיחור",late,"bad"),tax.length&&act('data-go="debts" data-f="tax"',"🏛️","מיסים לתשלום",ils(tax.reduce((a,d)=>a+num(d.amount),0)),"warn"),
@@ -4422,6 +4430,7 @@ document.addEventListener("click",async e=>{
   const iv=e.target.closest("[data-inv]");if(iv){invSheet(iv.dataset.inv);return}
   const im=e.target.closest("[data-invm]");if(im){invMonth=ymAdd(pStart(invMonth||ymNow()),Number(im.dataset.invm));if(filt.invoices==="check")filt.invoices="all";render();return}
   if(e.target.closest("#invAcc")){e.preventDefault();if(await invSetAccountant())render();return}
+  if(e.target.closest("#mPull")){const b=e.target.closest("#mPull");b.disabled=true;b.textContent="בודק…";await morningPull(true);render();return}
   if(await accClick(e))return;
   const ad=e.target.closest("[data-accdue]");if(ad){invMonth=ad.dataset.accdue;filt.invoices="all";go("invoices");return}
   if(e.target.closest("#invWa")){invShareWA(e.target.closest("#invWa"));return}
@@ -4470,7 +4479,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v148";
+const APP_VER="aharon-app-v149";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
