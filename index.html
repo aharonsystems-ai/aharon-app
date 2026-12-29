@@ -396,7 +396,7 @@ const SCHEMA={
 };
 const data={jobs:[],stock:[],tasks:[],debts:[],expenses:[],morning_docs:[],projects:[],quote_followups:[],client_aliases:[],invoices:[],invoice_sends:[],app_settings:[]};
 
-let curProject=null,curJob=null,curClient=null,backTo=null,curHub=null,backP=null,projBack=null;
+let curProject=null,curJob=null,curClient=null,backTo=null,curSub="",backP=null,projBack=null;
 let tab="home",q="",gq="",filt={},loaded=false,lastSync=null;
 let finScope="year",finY=new Date().getFullYear(),finM=new Date().getMonth()+1,finWk=0;
 let balEdit=false;
@@ -715,7 +715,7 @@ $("#syncBtn").addEventListener("click",async()=>{
 /* ---------- nav ---------- */
 $("#nav").innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.tab)});
-function go(t){if(t==="projects"){t="jobs";filt.jobs="proj"}if(t!==tab||curJob||curProject||curClient||curHub)deeper();backTo=null;backP=null;projBack=null;curHub=null;curProject=null;if(t!=="jobs"||tab==="jobs")curJob=null;if(t!=="clients"||tab==="clients")curClient=null;tab=t;q="";render();window.scrollTo(0,0)}
+function go(t){if(t==="projects"){t="jobs";filt.jobs="proj"}if(t!==tab||curJob||curProject||curClient)deeper();backTo=null;backP=null;projBack=null;curSub="";curProject=null;if(t!=="jobs"||tab==="jobs")curJob=null;if(t!=="clients"||tab==="clients")curClient=null;tab=t;q="";render();window.scrollTo(0,0)}
 
 /* ---------- back: swipe like any app (and the phone's back button) ---------- */
 let navDepth=0;
@@ -729,9 +729,8 @@ function doBack(){
   const sc=document.querySelector(".scan #closeScan");if(sc){sc.click();return true}
   const sh=$("#sheet");if(sh&&!sh.hidden){if(!sheetMayClose())return true;sh.hidden=true;render();return true}
   if(curJob){curJob=null;if(backP){curProject=backP;backP=null;tab="projects"}else if(backTo){tab="clients";curClient=backTo;backTo=null}render();window.scrollTo(0,0);return true}
-  if(curClient){curClient=null;render();window.scrollTo(0,0);return true}
+  if(curClient){if(curSub)curSub="";else curClient=null;render();window.scrollTo(0,0);return true}
   if(curProject){leaveProj();render();window.scrollTo(0,0);return true}
-  if(curHub){curHub=null;render();window.scrollTo(0,0);return true}
   if(tab!=="home"){tab="home";q="";render();window.scrollTo(0,0);return true}
   return false;
 }
@@ -776,11 +775,10 @@ function render(){
   if(tab==="quotes"){m.innerHTML=quotesView();swHintOnce();return}
   if(tab==="bills"){m.innerHTML=billsView();loadThumbs(m);return}
   if(tab==="invoices"){m.innerHTML=invView();const f=$("#invFile");if(f)f.onchange=()=>invUpload(f.files[0]);return}
-  if(tab==="clients"){if(curClient){m.innerHTML=clientView();return}m.innerHTML=clientsView();const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();$("#clist").innerHTML=clientRows()}}return}
+  if(tab==="clients"){if(curClient){opened(curClient);m.innerHTML=curSub==="card"?clientView():curSub==="docs"?clientDocs():clientPage();pullDrafts();return}m.innerHTML=clientsView();const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();$("#clist").innerHTML=clientTiles()}}return}
   if(tab==="projects"&&curProject){projectView(m);return}
   if(tab==="jobs"&&curJob){jobView(m);return}
   if(tab==="projects"){tab="jobs";filt.jobs="proj"}
-  if(tab==="jobs"&&curHub){m.innerHTML=hubClient();pullDrafts();return}
   m.innerHTML=listView(tab);
   if(tab==="jobs"&&!hubMode())swHintOnce();
   const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();if(tab==="jobs"&&hubMode())$("#hubB").innerHTML=hubBody();else m.querySelector(".list").outerHTML=listBody(tab)}}
@@ -1289,64 +1287,185 @@ function listView(k){
   const cur=filt[k]||FILTERS[k][0][0];
   if(k==="jobs"&&(cur==="archive"||cur==="trash"))filt.projects=cur;
   const extra=k==="stock"?`<div class="bar"><label class="btn" style="flex:1;text-align:center;cursor:pointer">🤖 צילום מדבקה (AI)<input type="file" accept="image/*" id="aiFile" hidden></label><button class="btn ghost" type="button" id="scanBtn">📷 ברקוד</button></div><div class="bar"><button class="btn ghost" type="button" id="pullItems" style="flex:1">משיכת פריטים מ-Morning</button></div>`:"";
-  return `<div class="bar"><h2 style="flex:1">${VIEW_LABELS[k]||k}</h2>${k==="expenses"?`<button class="btn ghost" type="button" data-go="invoices">חשבוניות${invToCheck().length?" ("+invToCheck().length+")":""}</button>`:""}<button class="btn${k==="stock"?" ghost":""}" type="button" data-new="${k}">+ ${k==="jobs"?"הוספה":SCHEMA[k].title}</button></div>
+  return `<div class="bar"><h2 style="flex:1">${VIEW_LABELS[k]||k}</h2>${k==="expenses"?`<button class="btn ghost" type="button" data-go="invoices">חשבוניות${invToCheck().length?" ("+invToCheck().length+")":""}</button>`:""}${k==="jobs"?"":`<button class="btn${k==="stock"?" ghost":""}" type="button" data-new="${k}">+ ${SCHEMA[k].title}</button>`}</div>${k==="jobs"?`<div class="bar"><button class="btn" type="button" data-new="jobs" style="flex:1">+ הוספת עבודה</button><button class="btn ghost" type="button" data-new="projects" style="flex:1">+ הוספת פרויקט</button></div>`:""}
   ${extra}
   <div class="bar"><input id="q" type="search" placeholder="חיפוש" aria-label="חיפוש"></div>
   ${CF[k]&&!(k==="jobs"&&hubMode())?cfiltHtml(k):""}
-  <div class="filters" role="group" aria-label="סינון">${FILTERS[k].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}</div>
+  ${(()=>{const b=a=>`<div class="filters" role="group" aria-label="סינון">${a.map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}</div>`;if(k!=="jobs")return b(FILTERS[k]);
+    const top=["all","proj","work","owed"],m=FILTERS.jobs.filter(x=>top.includes(x[0])),r=FILTERS.jobs.filter(x=>!top.includes(x[0]));return b(m)+`<details ${top.includes(cur)?"":"open"}><summary class="note" style="cursor:pointer;margin:6px 0">סינון נוסף ▾</summary>${b(r)}</details>`})()}
   ${(k==="jobs"||k==="projects")&&cur==="trash"?`<div class="note">פריטים שמחקת. החלק ימינה לשחזור. ״רוקן את הפח״ ימחק לצמיתות.</div>${data[k].filter(x=>arcGet(k,x.id)==="trash").length?`<div class="bar"><button class="btn" type="button" id="emptyTrashK" data-k="${k}" style="flex:1;background:#d23f49;color:#fff;border:0">🗑 רוקן את הפח (${data[k].filter(x=>arcGet(k,x.id)==="trash").length})</button></div>`:""}`:(k==="jobs"||k==="projects")&&cur==="archive"?`<div class="note">פריטים בארכיון. החלק ימינה לשחזור, שמאלה למחיקה.</div>`:""}
   ${k==="jobs"&&hubMode()?`<div id="hubB">${hubBody()}</div>`:listBody(k)}
   ${k==="jobs"&&(cur==="archive"||cur==="trash")?`<h2>פרויקטים</h2>${cur==="trash"&&data.projects.some(x=>arcGet("projects",x.id)==="trash")?`<div class="bar"><button class="btn" type="button" id="emptyTrashK" data-k="projects" style="flex:1;background:#d23f49;color:#fff;border:0">🗑 רוקן את פח הפרויקטים (${data.projects.filter(x=>arcGet("projects",x.id)==="trash").length})</button></div>`:""}${listBody("projects")}`:""}`;
 }
-/* ---------- one screen for jobs and projects: a square per client. A client with one item opens it directly; more than one opens the client's folder ---------- */
+/* ---------- one screen for jobs and projects: a row per project and per job, the latest first ---------- */
 const hubMode=()=>["all","proj","work"].includes(filt.jobs||"all");
 const projOfJob=j=>data.projects.find(p=>(p.id===j.project_id||p.job_id===j.id)&&!arcGet("projects",p.id));
 const projJobs=p=>data.jobs.filter(j=>(j.project_id===p.id||p.job_id===j.id)&&!arcGet("jobs",j.id)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
 const projClient=p=>canon(p.client||(projJobs(p)[0]||{}).client||"")||normName(p.name);
 function leaveProj(){curProject=null;selPt=null;if(projBack){tab="clients";curClient=projBack;projBack=null}else tab="jobs"}
-function hubGroups(f,noQ){
-  const m=new Map(),get=n=>{n=n||"בלי שם";if(!m.has(n))m.set(n,{name:n,projects:[],jobs:[],last:""});return m.get(n)},seen=(g,d)=>{d=String(d||"").slice(0,10);if(d>g.last)g.last=d};
-  data.projects.filter(p=>!arcGet("projects",p.id)).forEach(p=>{const g=get(projClient(p));g.projects.push(p);seen(g,p.date||p.created_at);projJobs(p).forEach(j=>seen(g,j.date))});
-  data.jobs.filter(j=>!arcGet("jobs",j.id)&&!projOfJob(j)).forEach(j=>{const g=get(canon(j.client));g.jobs.push(j);seen(g,j.date||j.created_at)});
-  let a=[...m.values()];
-  if(f==="proj")a=a.map(g=>({...g,jobs:[]}));if(f==="work")a=a.map(g=>({...g,projects:[]}));
-  a=a.filter(g=>g.projects.length+g.jobs.length);
-  if(q&&!noQ){const t=normName(q);const hit=(g)=>[g.name,...((clientsAll().find(c=>c.name===g.name)||{names:[]}).names),...g.projects.flatMap(p=>[p.name,p.address,p.notes,...projJobs(p).flatMap(j=>[j.place,j.address,j.phone,j.work,j.summary])]),...g.jobs.flatMap(j=>[j.place,j.address,j.phone,j.work,j.summary])].join(" ").includes(t);a=a.filter(hit)}
-  return a.sort((x,y)=>y.last.localeCompare(x.last))}
-function hubTile(g,P){
-  const np=g.projects.length,nj=g.jobs.length,one=np+nj===1,p=one&&g.projects[0],c=clientsAll().find(x=>x.name===g.name),ow=c?clientMoney(c,P).owed:0;
-  const nm=t=>`<b style="font-size:16px;line-height:1.25;overflow-wrap:anywhere">${esc(t)}</b>`;
-  const attr=one?(p?`data-open-project="${esc(p.id)}"`:`data-open-job="${esc(g.jobs[0].id)}"`):`data-hub="${esc(g.name)}"`;
-  const sub=one?(p?(normName(p.name)===g.name?"📐 פרויקט":"📐 "+p.name):"🔧 "+([g.jobs[0].kind,g.jobs[0].place].filter(Boolean).join(" · ")||"עבודה")):[np?`📐 ${np===1?"פרויקט אחד":np+" פרויקטים"}`:"",nj?`🔧 ${nj===1?"עבודה אחת":nj+" עבודות"}`:""].filter(Boolean).join(" · ");
-  return `<button type="button" class="tile" ${attr} style="align-content:start;min-height:104px">${nm(g.name)}<span style="overflow-wrap:anywhere">${esc(sub)}</span><span>${g.last?heDate(g.last):""}</span>${ow>0?`<span style="color:var(--bad);font-weight:700">חייב ${ils(ow)}</span>`:""}</button>`}
+const lastOf=x=>String(x.date||x.created_at||"").slice(0,10);
+const projLast=p=>[lastOf(p),...projJobs(p).map(lastOf)].sort().pop()||"";
+function workItems(f,cn){
+  let a=[...(f==="work"?[]:data.projects.filter(p=>!arcGet("projects",p.id)).map(p=>({p,at:projLast(p)}))),
+    ...(f==="proj"?[]:data.jobs.filter(j=>!arcGet("jobs",j.id)&&(cn||!projOfJob(j))).map(j=>({j,at:lastOf(j)})))];
+  if(cn)a=a.filter(x=>x.p?projClient(x.p)===cn:canon(x.j.client)===cn);
+  else if(q){const t=normName(q),jt=j=>[j.client,canon(j.client),j.place,j.address,j.phone,j.work,j.summary];
+    a=a.filter(x=>(x.p?[x.p.name,x.p.client,projClient(x.p),x.p.address,x.p.notes,...projJobs(x.p).flatMap(jt)]:jt(x.j)).join(" ").includes(t))}
+  return a.sort((x,y)=>y.at.localeCompare(x.at))}
+function projRow(p,at,noC){const js=projJobs(p),sum=js.reduce((t,j)=>t+num(j.price),0),c=projClient(p);
+  return `<div class="swipe">${swActions("projects",p.id,arcGet("projects",p.id))}<button type="button" class="row sw-face" data-open-project="${esc(p.id)}"><span class="t">${esc(noC?p.name:c||p.name)}</span><span class="n">${sum?ils(sum)+" +מע״מ":""}</span><span class="s one">${esc([at?heDate(at):"",noC||c===normName(p.name)?p.address:p.name,js.length?(js.length===1?"עבודה אחת":js.length+" עבודות"):""].filter(Boolean).join(" · "))}</span><span class="p"><span class="pill">📐 פרויקט</span></span></button></div>`}
+const workRow=(x,noC)=>x.p?projRow(x.p,x.at,noC):row("jobs",x.j);
 function hubBody(){
-  const f=filt.jobs||"all",a=hubGroups(f),P=owedParts();
-  if(!a.length)return `<div class="list"><div class="empty">${q?"אין תוצאות לחיפוש הזה.":f==="proj"?"עוד אין פרויקטים. לחץ \"+ הוספה\" או פתח עבודה ולחץ \"שיוך לפרויקט\".":EMPTY.jobs}</div></div>`;
-  const np=a.reduce((t,g)=>t+g.projects.length,0),nj=a.reduce((t,g)=>t+g.jobs.length,0);
-  return `<div class="note" style="margin:8px 0">${[a.length===1?"לקוח אחד":`${a.length} לקוחות`,f!=="work"?(np===1?"פרויקט אחד":`${np} פרויקטים`):"",f!=="proj"?(nj===1?"עבודה אחת":`${nj} עבודות`):""].filter(Boolean).join(" · ")}</div><div class="tiles">${a.map(g=>hubTile(g,P)).join("")}</div>`}
+  const f=filt.jobs||"all",a=workItems(f);
+  if(!a.length)return `<div class="list"><div class="empty">${q?"אין תוצאות לחיפוש הזה.":f==="proj"?"עוד אין פרויקטים. לחץ \"+ הוספת פרויקט\" או פתח עבודה ולחץ \"שיוך לפרויקט\".":EMPTY.jobs}</div></div>`;
+  return `<div class="list">${a.map(x=>workRow(x)).join("")}</div>`}
+/* ---------- clients: a square per client, the ones used lately first ---------- */
+let openedMap=null;
+const openedGet=()=>{if(!openedMap){try{openedMap=JSON.parse(localStorage.getItem("cl_open")||"{}")||{}}catch(e){openedMap={}}}return openedMap};
+function opened(n){const m=openedGet(),t=new Date().toISOString();if(m[n]&&t.slice(0,16)===m[n].slice(0,16))return;m[n]=t;try{localStorage.setItem("cl_open",JSON.stringify(m))}catch(e){}}
+const usedAt=c=>{const o=openedGet()[c.name]||"";return o>c.last?o:c.last};
+function clientTiles(){
+  const f=filt.clients||"recent",P=owedParts(),t=normName(q),dg=q.replace(/\D/g,"");
+  let a=clientsAll().filter(c=>!q||[...c.names,c.place,c.address].join(" ").includes(t)||(dg.length>=3&&String(c.phone).replace(/\D/g,"").includes(dg))).map(c=>({c,ow:clientMoney(c,P).owed}));
+  if(f==="owe")a=a.filter(x=>x.ow>0).sort((x,y)=>y.ow-x.ow);
+  else if(f==="az")a.sort((x,y)=>x.c.name.localeCompare(y.c.name,"he"));
+  else{if(f==="jobs")a=a.filter(x=>x.c.jobs.length);a.sort((x,y)=>usedAt(y.c).localeCompare(usedAt(x.c)))}
+  if(!a.length)return `<div class="list"><div class="empty">${q?"לא נמצא לקוח בשם הזה.":"אין לקוחות כאן."}</div></div>`;
+  const dn=new Map();allDrafts().forEach(d=>{const n=canon(d.client);dn.set(n,(dn.get(n)||0)+1)});
+  return `<div class="tiles">${a.map(({c,ow})=>{const nj=c.jobs.filter(j=>!arcGet("jobs",j.id)).length,np=c.projects.filter(p=>!arcGet("projects",p.id)).length,k=dn.get(c.name);
+    return `<button type="button" class="tile" data-client="${esc(c.name)}" style="align-content:start;min-height:104px"><b style="font-size:16px;line-height:1.25;overflow-wrap:anywhere">${esc(c.name)}</b><span>${[nj?(nj===1?"עבודה אחת":nj+" עבודות"):"",np?(np===1?"פרויקט אחד":np+" פרויקטים"):""].filter(Boolean).join(" · ")||"בלי עבודות"}</span><span>${c.last?heDate(c.last):""}</span>${k?`<span style="color:var(--warn);font-weight:700">📝 ${k===1?"טיוטה אחת":k+" טיוטות"}</span>`:""}${ow>0?`<span style="color:var(--bad);font-weight:700">חייב ${ils(ow)}</span>`:""}</button>`}).join("")}</div>`}
+const clDocs=n=>{const ids=new Set(data.jobs.filter(j=>canon(j.client)===n).map(j=>j.morning_doc_id).filter(Boolean));return data.morning_docs.filter(d=>CDOC.includes(d.type)&&(canon(d.client)===n||ids.has(d.id)))};
+function clientPage(){
+  const c=clientsAll().find(x=>x.name===curClient),ps=workItems("proj",curClient),js=workItems("work",curClient),nd=clDocs(curClient).length,M=c?clientMoney(c):{owed:0},dr=clientDrafts(curClient).filter(d=>!d.job);
+  const wa=c&&waPhone(c.phone),pend=js.filter(x=>x.j.bill_later&&!x.j.morning_doc_id);
+  return `<div class="bar"><button class="btn ghost" type="button" data-go="clients">→ לקוחות</button><h2 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(curClient)}</h2>${M.owed>0?`<span class="pill bad">חייב ${ils(M.owed)}</span>`:""}</div>
+  <div class="bar"><button class="btn ghost" type="button" data-sub="docs" style="flex:1">📄 כל המסמכים (${nd})</button><button class="btn ghost" type="button" data-sub="card" style="flex:1">👤 פרטי לקוח</button></div>
+  ${c&&c.phone?`<div class="bar"><a class="btn ghost" href="tel:${esc(String(c.phone).replace(/[^\d+]/g,""))}" style="flex:1;text-align:center">📞 חיוג</a>${wa?`<a class="btn wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">WhatsApp</a>`:""}</div>`:""}
+  <div class="bar"><button class="btn" type="button" data-addfor="jobs" style="flex:1">+ הוספת עבודה</button><button class="btn ghost" type="button" data-addfor="projects" style="flex:1">+ הוספת פרויקט</button></div>
+  ${pend.length?`<button class="btn ghost" type="button" data-multi="${esc(curClient)}" style="width:100%">🧾 חשבונית מרוכזת ל־${pend.length} עבודות</button>`:""}
+  ${dr.length?`<h2>📝 טיוטות מ-Morning (${dr.length})</h2><div class="list">${dr.map(d=>draftRow(d)).join("")}</div>`:""}
+  ${ps.length?`<h2>📐 פרויקטים (${ps.length})</h2><div class="list">${ps.map(x=>workRow(x,true)).join("")}</div>`:""}
+  <h2>🔧 עבודות (${js.length})</h2><div class="list">${js.length?js.map(x=>jobRowC(x.j)).join(""):`<div class="empty">אין עבודות ללקוח הזה.</div>`}</div>`}
+// inside a client the row is named by the place, not by the client's name again
+function jobRowC(j){const t=j.place||j.kind||"עבודה",h=row("jobs",{...j,place:j.place?"":j.place});return h.replace(/<span class="t">[^<]*<\/span>/,()=>`<span class="t">${esc(t)}</span>`)}
+function clientDocs(){
+  return `<div class="bar"><button class="btn ghost" type="button" id="backSub">→ חזרה</button><h2 style="flex:1;min-width:0;overflow-wrap:anywhere">המסמכים של ${esc(curClient)}</h2></div>
+  ${draftsHtml(curClient)}
+  ${docsHtml(clDocs(curClient),"חשבוניות",curClient)}`}
 const docRowC=d=>`<a class="row" href="${esc(d.url||"#")}" target="_blank" rel="noopener"><span class="t">${esc(d.type_name||"")} ${esc(d.number||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${heDate(d.doc_date)}${d.description?" · "+esc(d.description):""}</span><span class="p">${d.type===10?`<span class="pill">הצעה</span>`:d.type===320||d.type===400?`<span class="pill good">שולם</span>`:d.status===0?`<span class="pill bad">פתוחה</span>`:`<span class="pill good">סגורה · שולמה</span>`}</span></a>`;
 function docsHtml(docs,title,cn){
   const by=(a,b)=>String(b.doc_date).localeCompare(String(a.doc_date)),inv=docs.filter(d=>[300,305,320,330].includes(d.type)).sort(by),oth=docs.filter(d=>![300,305,320,330].includes(d.type)).sort(by);
   return `<div class="sechead"><h2>🧾 ${title} (${inv.length})</h2>${cn&&mReady()?`<button class="btn ghost" type="button" data-newdoc="${esc(cn)}">+ חשבונית</button>`:""}</div><div class="list">${inv.length?`${inv.map(d=>mReady()&&DTYPES[d.type]?`<div class="rw">${docRowC(d)}<div class="ra"><button type="button" data-copydoc="${esc(d.id)}" aria-label="חשבונית חדשה לפי זו">⧉</button></div></div>`:docRowC(d)).join("")}`:`<div class="empty">עוד אין חשבוניות.</div>`}</div>${oth.length?`<details class="ocl list" style="margin-top:12px"><summary><span class="ot">📄 הצעות וקבלות (${oth.length})</span><span class="os">לחץ לפתיחה ▾</span></summary>${oth.map(docRowC).join("")}</details>`:""}`}
-function hubClient(){
-  const g=hubGroups("all",true).find(x=>x.name===curHub)||{name:curHub,projects:[],jobs:[]},c=clientsAll().find(x=>x.name===curHub),M=c?clientMoney(c):{owed:0};
-  const jobs=g.jobs.slice().sort((a,b)=>String(b.date||b.created_at||"").localeCompare(String(a.date||a.created_at||"")));
-  const ids=new Set(data.jobs.filter(j=>canon(j.client)===curHub).map(j=>j.morning_doc_id).filter(Boolean)),docs=data.morning_docs.filter(d=>CDOC.includes(d.type)&&(canon(d.client)===curHub||ids.has(d.id)));
-  const pt=p=>{const js=projJobs(p),sum=js.reduce((t,j)=>t+num(j.price),0);return `<button type="button" class="tile" data-open-project="${esc(p.id)}" style="align-content:start;min-height:104px"><b style="font-size:16px;line-height:1.25;overflow-wrap:anywhere">${esc(p.name)}</b><span style="overflow-wrap:anywhere">${esc([p.address,p.status||"תכנון"].filter(Boolean).join(" · "))}</span><span>${js.length?`${js.length===1?"עבודה אחת":js.length+" עבודות"}${sum?" · "+ils(sum):""}`:"בלי עבודות"}</span></button>`};
-  return `<div class="bar"><button class="btn ghost" type="button" id="backHub">→ עבודות</button><h2 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(curHub)}</h2><button class="btn" type="button" data-hubadd>+ הוספה</button></div>
-  <div class="bar"><button class="btn ghost" type="button" data-client="${esc(curHub)}" style="flex:1">👤 כרטיס לקוח</button>${M.owed>0?`<span class="pill bad">חייב ${ils(M.owed)}</span>`:""}</div>
-  ${g.projects.length?`<h2>📐 פרויקטים (${g.projects.length})</h2><div class="tiles">${g.projects.map(pt).join("")}</div>`:""}
-  ${jobs.length?`<h2>🔧 עבודות (${jobs.length})</h2><div class="list">${jobs.map(j=>row("jobs",j)).join("")}</div>`:""}
-  ${draftsHtml(curHub)}
-  ${docsHtml(docs,"חשבוניות",curHub)}`}
-function addSheet(){
-  const el=$("#sheet"),c=curHub?(clientsAll().find(x=>x.name===curHub)||{name:curHub}):null;
-  const t=(k,i,n,s)=>`<button class="tile" type="button" data-add="${k}" style="text-align:center;padding:22px 10px;justify-items:center"><b style="font-size:30px">${i}</b><span style="font-size:15px;color:var(--fg);font-weight:700">${n}</span><span>${s}</span></button>`;
-  el.innerHTML=`<form novalidate><h3>מה להוסיף${c?` ל${esc(c.name)}`:""}?</h3><div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">${t("jobs","🔧","עבודה","תיקון, התקנה או ביקור")}${t("projects","📐","פרויקט","מקום שחוזרים אליו, עם תוכניות ומסמכים")}</div><div class="actions"><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
-  el.hidden=false;
-  el.onclick=e=>{if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
-    const b=e.target.closest("[data-add]");if(!b)return;const k=b.dataset.add;
-    openSheet(k,null,c?(k==="jobs"?{client:c.name,phone:c.phone||"",address:c.address||""}:{client:c.name}):{})}}
+/* ---------- new job: client (fills itself), lines with prices, and straight to an invoice or a draft ---------- */
+function newJobSheet(x={}){
+  const el=$("#sheet"),book=priceBook(),rec=x.client?[]:clientsAll().slice().sort((a,b)=>usedAt(b).localeCompare(usedAt(a))).slice(0,6),p=x.project_id&&data.projects.find(y=>y.id===x.project_id);
+  const f=(k,l,t,a="")=>`<div class="f"><label for="n_${k}">${l}</label><input id="n_${k}" name="${k}" type="${t}" ${a} autocomplete="off" value="${esc(x[k]||"")}"></div>`;
+  el.innerHTML=`<form id="edit" novalidate><h3>🔧 עבודה חדשה${p?` · ${esc(p.name)}`:""}</h3>
+   ${f("client","שם לקוח","text")}
+   ${rec.length?`<div class="filters" id="nRec" role="group" aria-label="לקוחות אחרונים">${rec.map(c=>`<button type="button" class="chipbtn" data-rec="${esc(c.name)}">${esc(c.name)}</button>`).join("")}</div>`:""}
+   <div class="pair">${f("place","מקום / על מה","text")}<div class="f"><label for="n_date">תאריך</label><input id="n_date" name="date" type="date" value="${esc(x.date||today())}"></div></div>
+   <div class="f"><label for="n_kind">סוג</label><select id="n_kind" name="kind">${KINDS.map(o=>`<option ${o===(x.kind||"")?"selected":""}>${esc(o)}</option>`).join("")}</select></div>
+   <h4 class="sec">פירוט העבודה</h4>
+   ${bookList("bookL",book)}<div id="iLines" style="display:grid;gap:6px">${lineHtml()}</div>
+   <button class="btn ghost" type="button" id="iAdd">+ שורה</button>
+   <div class="sum" id="iTot" style="padding:6px 2px"></div>
+   <details class="ocl"><summary><span class="ot" style="font-size:14px">טלפון, מייל, כתובת ועוסק</span><span class="os">מתמלא לבד ללקוח מוכר ▾</span></summary>
+    <div class="pair">${f("phone","טלפון","tel",'dir="ltr"')}${f("client_email","מייל","email",'dir="ltr" autocapitalize="off"')}</div>
+    <div class="pair">${f("address","כתובת","text")}${f("client_tax_id","עוסק / ח.פ","tel",'dir="ltr"')}</div></details>
+   <div class="acts2"><div class="note" id="iMsg" style="margin:6px 0 0" hidden></div>
+    <div class="actions"><button class="btn" type="button" data-nj="inv">🧾 חשבונית עכשיו</button><button class="btn ghost" type="button" data-nj="draft">📝 שמירה כטיוטה</button></div>
+    <div class="actions" style="margin-top:6px"><button class="btn ghost" type="button" data-nj="job" style="flex:1">💾 רק עבודה</button><button class="btn ghost" type="button" data-close>סגירה</button></div></div></form>`;
+  el.hidden=false;const form=$("#edit"),E=form.elements;clientAuto(E.client,form);bookFill(form,book);
+  if(x.client&&!E.client_tax_id.value)E.client_tax_id.value=clientTax(x.client);
+  const msg=t=>{const n=$("#iMsg");n.hidden=!t;n.textContent=t||""};
+  const tot=()=>{const n=draftNet(readLines(form));$("#iTot").innerHTML=`<span>${ils(n)} לפני מע״מ</span><span>${ils(Math.round(n*(1+VATR)))} כולל</span>`};tot();
+  form.addEventListener("input",()=>{form.dataset.dirty="1";tot()});form.onsubmit=e=>e.preventDefault();
+  let busy=false,saved=null;
+  el.onclick=async e=>{
+    if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true;return}
+    const rc=e.target.closest("[data-rec]");if(rc){E.client.value=rc.dataset.rec;E.client.dispatchEvent(new Event("change",{bubbles:true}));$("#nRec").hidden=true;form.dataset.dirty="1";return}
+    if(e.target.closest("#iAdd")){$("#iLines").insertAdjacentHTML("beforeend",lineHtml());return}
+    const rm=e.target.closest("[data-rmline]");if(rm){if(form.querySelectorAll(".iline").length>1){rm.closest(".iline").remove();tot()}return}
+    const b=e.target.closest("[data-nj]");if(!b||busy)return;const mode=b.dataset.nj,v=k=>E[k].value.trim(),ls=readLines(form).filter(l=>l.description||l.price);
+    if(!v("client")){E.client.focus();msg("צריך שם לקוח");return}
+    if(mode!=="job"&&!ls.length){msg("צריך שורה עם תיאור ומחיר");return}
+    if(ls.some(l=>!l.description||!l.price)){msg("יש שורה בלי תיאור או בלי מחיר");return}
+    busy=true;const t0=b.textContent;b.disabled=true;b.textContent="שומר…";msg("");
+    const fail=t=>{busy=false;b.disabled=false;b.textContent=t0;msg(t)};
+    try{
+      if(!saved){const body={client:v("client"),place:v("place")||null,date:v("date")||today(),kind:v("kind")||null,phone:v("phone")||null,client_email:v("client_email")||null,address:v("address")||null,price:ls.length?draftNet(ls):null,work:ls.map(l=>l.description).join("\n")||null,paid:"לא ידוע",updated_at:new Date().toISOString()};
+        if(x.project_id)body.project_id=x.project_id;
+        const r=await sb.from("jobs").insert(body).select().single();if(r.error||!r.data){fail("השמירה נכשלה. נסה שוב.");return}saved=r.data;
+        if(p&&!p.job_id)await sb.from("projects").update({job_id:saved.id,updated_at:body.updated_at}).eq("id",p.id);
+        await setClientTax(saved.client,v("client_tax_id"));await syncClient(saved,{},true)}
+      if(ls.length&&!(await kvSet("lines:"+saved.id,ls))){fail("העבודה נשמרה, אבל הפירוט לא. ללחוץ שוב.");return}
+    }catch(err){fail("אין חיבור. נסה שוב.");return}
+    form.dataset.dirty="";el.hidden=true;deeper();backTo=tab==="clients"?curClient:null;backP=tab==="projects"?curProject:null;curProject=null;tab="jobs";curJob=saved.id;await loadAll();render();window.scrollTo(0,0);
+    const j=curJ();if(!j)return;
+    if(mode==="draft"){await pushDraft(j,true);if(curJob===j.id&&!editing()&&$("#sheet").hidden)render()}else{toast("העבודה נשמרה ✓");if(mode==="inv")issueSheet(j,false)}}}
+/* ---------- a job's lines and its Morning draft are kept the same ---------- */
+const sigOf=ls=>JSON.stringify((ls||[]).map(l=>[String(l.description||"").trim(),num(l.quantity)||1,Math.round(num(l.price)*100)/100]));
+const netLines=d=>(d.lines||[]).map(l=>({description:l.description,quantity:num(l.quantity)||1,price:d.vat_included?Math.round(num(l.price)/(1+VATR)*100)/100:num(l.price)}));
+const mDraft=id=>((kvGet("morning_drafts")||{}).items||[]).find(d=>d.id===id);
+const jobTwin=j=>{const x=allDrafts().find(d=>d.job&&d.job.id===j.id);return x&&x.twin?mDraft(x.twin):null};
+// "" = the same, "app" = changed here, "morning" = changed there, "both"
+function draftState(j){const d=jobTwin(j),L=kvGet("jdraft:"+j.id);if(!d)return null;const a=sigOf(jobLines(j)),m=sigOf(netLines(d)),b=L&&L.id===d.id?L.sig:m;return a===m?"":a===b?"morning":m===b?"app":"both"}
+const pushing=new Set();
+async function pushDraft(j,say){
+  const ls=jobLines(j);if(!ls){if(say)toast("צריך שורה עם תיאור ומחיר");return false}
+  if(!mReady()){if(say)toast("נשמר כטיוטה באפליקציה ✓");return true}
+  if(pushing.has(j.id))return false;pushing.add(j.id);let ok=false;
+  try{const d=jobTwin(j);if(!d||draftState(j)||say){
+      const r=await issueCall({action:"draft_save",draft_id:d?d.id:undefined,type:d?d.type:305,date:d&&d.date||today(),client:d?d.client:officialName(j),email:d&&d.email||clientMail(j),phone:j.phone||"",address:j.address||"",tax_id:d&&d.tax_id||clientTax(j.client),description:d&&d.description||[j.kind,j.place].filter(Boolean).join(" – "),rounding:true,vat_included:false,lines:ls});
+      ok=!!(r&&r.ok);if(ok&&r.id)await kvSet("jdraft:"+j.id,{id:r.id,sig:sigOf(ls)});
+      if(ok)await loadAll(true);if(say||!ok)toast(ok?"נשמר כטיוטה, גם ב-Morning ✓":"נשמר באפליקציה. ב-Morning לא עודכן: "+((r&&r.message)||"אין חיבור"))}else ok=true
+  }catch(e){toast("נשמר באפליקציה. ב-Morning לא עודכן: אין חיבור")}finally{pushing.delete(j.id)}
+  return ok}
+async function takeDraft(j){const d=jobTwin(j);if(!d)return false;const ls=netLines(d),t=draftNet(ls);if(!ls.length)return false;
+  if(!(await kvSet("lines:"+j.id,ls)))return false;const r=await sb.from("jobs").update({price:t,updated_at:new Date().toISOString()}).eq("id",j.id);if(r.error)return false;
+  j.price=t;settled([j.id],{price:1});await kvSet("jdraft:"+j.id,{id:d.id,sig:sigOf(ls)});return true}
+// drafts changed on the Morning site come into the job by themselves, as long as the job was not changed here too
+async function pullIntoJobs(){let n=0;for(const j of data.jobs){if(!kvGet("jdraft:"+j.id)||invIssued(j))continue;if(draftState(j)==="morning"&&await takeDraft(j))n++}return n}
+const jobClosed=j=>invIssued(j)||j.paid==="כן";
+const unlocked=new Set();
+function linesCard(j){
+  const iss=invIssued(j),lock=jobClosed(j)&&(iss||!unlocked.has(j.id)),ls=jobLines(j),st=lock?null:draftState(j);
+  if(lock)return `<section class="jcard"><h3>📋 פירוט העבודה</h3><div class="list" style="margin:0">${ls?ls.map(l=>`<div class="sum plain"><span>${esc(l.description)}${num(l.quantity)!==1?` × ${esc(l.quantity)}`:""}</span><span>${ils(num(l.quantity)*num(l.price))}</span></div>`).join("")+`<div class="sum"><span>סה״כ לפני מע״מ</span><span>${ils(draftNet(ls))}</span></div>`:`<div class="empty">אין פירוט שורות לעבודה הזו.</div>`}</div>
+   <div class="note" style="margin:0">${iss?"🔒 יצאה חשבונית, ולכן הפירוט נעול.":"🔒 העבודה סומנה כשולמה."}</div>${iss?"":`<button class="btn ghost" type="button" id="lnOpen">✏️ פתיחה לעריכה</button>`}</section>`;
+  const book=priceBook(),d0=ls||[{description:String(j.work||j.summary||"").trim().split("\n")[0].slice(0,120)||[j.kind,j.place].filter(Boolean).join(" – "),quantity:1,price:j.price??""}];
+  return `<section class="jcard" id="lnCard"><h3>📋 פירוט העבודה <small id="lnSt">${jobTwin(j)?st===""?"✓ מסונכרן עם Morning":"":""}</small></h3>
+   ${bookList("bookL",book)}<div id="jLines" style="display:grid;gap:6px">${d0.map(lineHtml).join("")}</div>
+   <button class="btn ghost" type="button" id="lnAdd">+ שורה</button><div class="sum" id="lnTot" style="padding:6px 2px"></div>
+   ${st==="both"||st==="morning"?`<div class="note" style="margin:0">הטיוטה ב-Morning שונה מהפירוט כאן. איזו נכונה?</div><div class="bar" style="margin:0"><button class="btn ghost" type="button" id="lnTake" style="flex:1">לקחת מ-Morning</button><button class="btn ghost" type="button" id="lnPush" style="flex:1">להשאיר את שלי</button></div>`:""}
+   <div class="bar" style="margin:0"><button class="btn" type="button" id="issueTop" style="flex:1">🧾 הפקת חשבונית</button><button class="btn ghost" type="button" id="lnDraft" style="flex:1">📝 שמירה כטיוטה</button></div></section>`}
+function linesWire(j){
+  const op=$("#lnOpen");if(op)op.onclick=()=>{unlocked.add(j.id);render()};
+  const card=$("#lnCard");if(!card)return async()=>true;
+  const book=priceBook(),twin=jobTwin(j),st=$("#lnSt");let tm=null,want=null,chain=Promise.resolve(true);
+  const mark=t=>{if(st.isConnected)st.textContent=t},read=()=>readLines(card);
+  const tot=()=>{const n=draftNet(read());$("#lnTot").innerHTML=`<span>${ils(n)} לפני מע״מ</span><span>${ils(Math.round(n*(1+VATR)))} כולל</span>`};tot();
+  const save=ls=>chain=chain.then(async()=>{const t=draftNet(ls);
+    if(twin&&!kvGet("jdraft:"+j.id))await kvSet("jdraft:"+j.id,{id:twin.id,sig:sigOf(netLines(twin))});
+    if(!(await kvSet("lines:"+j.id,ls)))return false;
+    if(Math.abs(t-num(j.price))>=0.01){const r=await writing(sb.from("jobs").update({price:t,updated_at:new Date().toISOString()}).eq("id",j.id));if(r.error)return false;const c=data.jobs.find(x=>x.id===j.id);j.price=t;if(c)c.price=t;settled([j.id],{price:1});const pf=$("#jf_price");if(pf)pf.value=t}
+    return true}).catch(()=>false);
+  const flush=async()=>{clearTimeout(tm);tm=null;const ls=want;if(!ls)return chain;want=null;mark("שומר…");const ok=await save(ls);if(!ok){if(!want)want=ls;mark("⚠️ לא נשמר");return false}
+    mark("✓ נשמר");if(twin&&mReady()){clearTimeout(pushT[j.id]);pushT[j.id]=setTimeout(async()=>{const c=data.jobs.find(x=>x.id===j.id);if(c&&!invIssued(c)&&draftState(c)==="app"&&await pushDraft(c))mark("✓ מסונכרן עם Morning")},4000)}return true};
+  const changed=()=>{tot();const ls=read().filter(l=>l.description||l.price);if(!ls.length||ls.some(l=>!l.description||!l.price)){want=null;clearTimeout(tm);mark("להשלים תיאור ומחיר");return}want=ls;mark("שומר…");clearTimeout(tm);tm=setTimeout(flush,900)};
+  bookFill(card,book);card.addEventListener("input",e=>{if(e.target.closest(".iline"))changed()});
+  card.addEventListener("click",e=>{const rm=e.target.closest("[data-rmline]");if(rm&&card.querySelectorAll(".iline").length>1){rm.closest(".iline").remove();changed()}});
+  $("#lnAdd").onclick=()=>$("#jLines").insertAdjacentHTML("beforeend",lineHtml());
+  const ready=async()=>{const ls=read().filter(l=>l.description||l.price);if(!ls.length||ls.some(l=>!l.description||!l.price)){toast("יש שורה בלי תיאור או בלי מחיר");return false}
+    if(!jobLines(j)||sigOf(jobLines(j))!==sigOf(ls))want=ls;const ok=await flush();if(!ok)toast("השמירה נכשלה. נסה שוב.");return ok};
+  const tk=$("#lnTake");if(tk)tk.onclick=async()=>{tk.disabled=true;toast(await takeDraft(j)?"עודכן מ-Morning ✓":"לא נשמר");render()};
+  const ps=$("#lnPush");if(ps)ps.onclick=async()=>{ps.disabled=true;await pushDraft(j,true);render()};
+  $("#lnDraft").onclick=async e=>{const b=e.currentTarget;b.disabled=true;if(await ready()){clearTimeout(pushT[j.id]);await pushDraft(curJ()||j,true);render()}else b.disabled=false};
+  return Object.assign(flush,{ready})}
+const pushT={};
+function invCard(j){
+  const d=invDoc(j),qd=data.morning_docs.find(x=>x.id===j.morning_doc_id&&x.type===10),dr=!invIssued(j)&&jobLines(j)&&!jobClosed(j),rows=[d&&docRowC(d),!d&&j.invoice_path?`<button type="button" class="row" data-jfile="${esc(j.invoice_path)}"><span class="t">📄 ${esc(j.receipt||"החשבונית")}</span><span class="n"></span><span class="s">קובץ שמור</span><span class="p"></span></button>`:"",
+    dr?`<div class="row" style="cursor:default"><span class="t">טיוטת חשבונית</span><span class="n">${ils(j.price)} +מע״מ</span><span class="s">${jobTwin(j)?"קיימת גם ב-Morning":"שמורה באפליקציה"}</span><span class="p"><span class="pill warn">📝 עוד לא הופקה</span></span></div>`:"",qd&&docRowC(qd)].filter(Boolean);
+  return `<section class="jcard"><h3>🧾 חשבוניות</h3><div class="list" style="margin:0">${rows.join("")||`<div class="empty">עוד אין חשבונית לעבודה הזו.</div>`}</div></section>`}
 // put a job inside a project: an existing one of the same client, or a new one made from the job
 function toProject(j){
   const el=$("#sheet"),k=canon(j.client||""),ps=data.projects.filter(p=>!arcGet("projects",p.id)&&projClient(p)===k),cur=projOfJob(j);
@@ -1507,34 +1626,13 @@ function clientMoney(c,P=owedParts()){
   const paidJobs=c.jobs.filter(counts).reduce((a,j)=>a+(j.paid==="כן"?num(j.price):j.paid==="חלקי"?num(j.paid_amount):0),0);
   return {inv,jobs,sheet,owed,charged,paidDocs,paidJobs,receipts,invoiced};
 }
-function clientRows(){
-  const f=filt.clients||"recent";
-  let a=clientsAll().filter(c=>!q||[...c.names].join(" ").includes(q)||String(c.phone).includes(q)||String(c.place).includes(q));
-  const P=owedParts();if(f==="owe")a=a.filter(c=>clientMoney(c,P).owed>0);
-  if(f==="jobs")a=a.filter(c=>c.jobs.length);
-  if(f==="owe")a.sort((x,y)=>clientMoney(y,P).owed-clientMoney(x,P).owed);
-  else if(f==="az")a.sort((x,y)=>x.name.localeCompare(y.name,"he"));
-  else a.sort((x,y)=>String(y.last).localeCompare(String(x.last)));
-  if(!a.length)return `<div class="empty">${q?"לא נמצא לקוח בשם הזה.":"אין לקוחות כאן."}</div>`;
-  return a.map(c=>{const M=clientMoney(c,P),other=[...c.names].filter(n=>n!==c.name);
-    const s=[c.jobs.length?`${c.jobs.length} עבודות`:"",c.tasks.filter(t=>t.done!=="בוצע").length?`${c.tasks.filter(t=>t.done!=="בוצע").length} משימות`:"",c.last?heDate(c.last):"",c.phone,other.length?"גם: "+other.join(", "):""].filter(Boolean).join(" · ");
-    return `<button type="button" class="row" data-client="${esc(c.name)}"><span class="t">${esc(c.name)}</span><span class="n">${M.owed>0?ils(M.owed):""}</span><span class="s">${esc(s)}</span><span class="p">${clientPill(c,M)}</span></button>`}).join("");
-}
-function clientPill(c,M){
-  if(M.owed>0)return `<span class="pill bad">חייב</span>`;
-  if(M.inv.length)return `<span class="pill warn">חשבונית פתוחה</span>`;
-  if(c.jobs.some(j=>!j.paid||j.paid==="לא ידוע"))return `<span class="pill warn">תשלום לא ידוע</span>`;
-  if(M.charged||M.paidDocs||c.docs.some(d=>d.type!==10))return `<span class="pill good">מסודר</span>`;
-  if(c.docs.length)return `<span class="pill">הצעה בלבד</span>`;
-  return "";
-}
 function clientsView(){
   const cur=filt.clients||"recent";
   return `<div class="bar"><h2 style="flex:1">לקוחות</h2><button class="btn ghost" type="button" data-go="home">חזרה</button></div>
   <div class="bar"><input id="q" type="search" placeholder="חיפוש לפי שם, טלפון או מקום" aria-label="חיפוש"></div>
   <div class="filters" role="group" aria-label="סינון">${[["recent","אחרונים"],["owe","חייבים"],["jobs","עם עבודות"],["az","א–ת"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}</div>
-  <div class="list" id="clist">${clientRows()}</div>
-  <div class="note" style="margin-top:8px">אותו לקוח בכמה שמות (למשל שם אישי ושם המוסד)? נכנסים לכרטיס ולוחצים "איחוד".</div>`;
+  <div id="clist">${clientTiles()}</div>
+  <div class="note" style="margin-top:8px">אותו לקוח בכמה שמות (למשל שם אישי ושם המוסד)? נכנסים ללקוח, "פרטי לקוח", ולוחצים "איחוד".</div>`;
 }
 function likeName(a,b){a=normName(a);b=normName(b);if(!a||!b||a===b)return false;const [sh,lo]=a.length<b.length?[a,b]:[b,a];return sh.split(" ").length>=2&&lo.includes(sh)}
 function clientView(){
@@ -1551,7 +1649,7 @@ function clientView(){
   const wa=waPhone(c.phone),tax=clientTax(c.name);
   const paidLine=M.paidDocs?`<div class="sum plain"><span>שילם – לפי קבלות ב־Morning (${M.receipts.length})</span><span>${ils(M.paidDocs)}</span></div>`+(M.paidJobs&&Math.abs(M.paidJobs-M.paidDocs)>=1?`<div class="sum plain"><span>שילם – לפי מה שסימנת בעבודות</span><span>${ils(M.paidJobs)}</span></div>`:"")
     :`<div class="sum plain"><span>שילם (לפי העבודות)</span><span>${ils(M.paidJobs)}</span></div>`;
-  return `<div class="bar"><button class="btn ghost" type="button" data-go="clients">→ לקוחות</button><h2 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(c.name)}</h2><button class="btn ghost" type="button" data-editclient title="עריכת שם ומספר עוסק">✏️ עריכה</button></div>
+  return `<div class="bar"><button class="btn ghost" type="button" id="backSub">→ חזרה</button><h2 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(c.name)}</h2><button class="btn ghost" type="button" data-editclient title="עריכת שם ומספר עוסק">✏️ עריכה</button></div>
   <div class="note">${esc([c.place,c.address,c.phone].filter(Boolean).join(" · "))||"אין עדיין טלפון או כתובת – הם נלקחים מהעבודות."}${tax?`<br>עוסק מורשה / ח.פ: <b>${esc(tax)}</b>`:""}${other.length?`<br>שמות נוספים: ${other.map(n=>`${esc(n)} <a href="#" data-unmerge="${esc(n)}">(הפרדה)</a>`).join(" · ")}`:""}</div>
   <div class="bar">${c.phone?`<a class="btn ghost" href="tel:${esc(String(c.phone).replace(/[^\d+]/g,""))}" style="flex:1;text-align:center">📞 חיוג</a>`:""}${wa?`<a class="btn wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">WhatsApp</a>`:""}</div>
   ${wazeBtn(c.address)}
@@ -1859,8 +1957,9 @@ async function jobView(m){
     ${j.place||j.address?`<div class="jaddr">📍 ${esc([j.place,j.address].filter(Boolean).join(" · "))}</div>`:""}
     <div class="jacts">${ph?`<a class="btn ghost" href="tel:${esc(ph)}">📞 חיוג</a>`:""}${wph?`<a class="btn ghost" href="https://wa.me/${wph}" target="_blank" rel="noopener">💬 צ׳אט</a>`:""}${j.address?wazeBtn(j.address):""}</div>
    </div>
-   <div class="jquick">${invIssued(j)&&(j.invoice_path||docUrl(j.morning_doc_id))?`<button class="btn" type="button" id="viewInv">📄 ${esc(j.receipt||"החשבונית")}</button>`:""}<button class="btn${invIssued(j)?" ghost":""}" type="button" id="issueTop">${invIssued(j)?"✉️ שליחה שוב":"🧾 חשבונית"}</button><button class="btn wa" type="button" id="waTop">📲 שליחה בוואטסאפ</button><button class="btn ghost" type="button" id="issueTopW">🧾+🛡️ עם אחריות</button><label class="btn ghost" for="jPhotos">📷 תמונות</label></div>
-
+   <div class="jquick">${invIssued(j)&&(j.invoice_path||docUrl(j.morning_doc_id))?`<button class="btn" type="button" id="viewInv">📄 ${esc(j.receipt||"החשבונית")}</button>`:""}${jobClosed(j)&&(invIssued(j)||!unlocked.has(j.id))?`<button class="btn ghost" type="button" id="issueTop">${invIssued(j)?"✉️ שליחה שוב":"🧾 חשבונית"}</button>`:""}<button class="btn wa" type="button" id="waTop">📲 שליחה בוואטסאפ</button><button class="btn ghost" type="button" id="issueTopW">🧾+🛡️ עם אחריות</button><label class="btn ghost" for="jPhotos">📷 תמונות</label></div>
+   ${invCard(j)}
+   ${linesCard(j)}
    <details class="jcard" ${j.client&&j.date&&j.price?"":"open"}><summary><h3>📋 פרטי העבודה</h3></summary>
    <div class="note" style="font-size:12.5px;margin:0 0 8px">נשמר אוטומטית תוך כדי הקלדה.</div>
     <div class="pair">${JF.map(([k,l,t,opts])=>`<div class="f"${t==="textarea"||k==="client"||k==="address"?' style="grid-column:1/-1"':""}><label for="jf_${k}">${l}</label>${
@@ -1895,7 +1994,7 @@ async function jobView(m){
     <div class="bar" style="margin:0"><button class="btn" type="button" data-report="${esc(j.id)}" style="flex:1">${j.report_no?`✏️ דוח ${esc(j.report_no)}`:"📋 דוח חדש"}</button>${j.report_path?`<button class="btn ghost" type="button" data-jfile="${esc(j.report_path)}" style="flex:1">📄 הדוח</button><button class="btn ghost" type="button" data-repshare="${esc(j.id)}">📲</button>`:""}</div>
    </section>
    <section class="jcard"><h3>🧾 חשבונית ואחריות</h3>
-    ${doc?`<div class="drow jdoc"><div class="dm"><b>${esc(doc.type_name)} ${esc(doc.number)}</b><span>${heDate(doc.doc_date)}${doc.status===0&&doc.type!==400?' · <span style="color:var(--bad)">פתוחה</span>':' · <span style="color:var(--good)">סגורה</span>'}</span></div><div class="dr"><b>${ils(doc.amount)}</b>${doc.url?`<a class="btn ghost" href="${esc(doc.url)}" target="_blank" rel="noopener">📄 צפייה</a>`:""}</div></div>`:""}
+    ${doc&&!invDoc(j)&&doc.type!==10?`<div class="drow jdoc"><div class="dm"><b>${esc(doc.type_name)} ${esc(doc.number)}</b><span>${heDate(doc.doc_date)}${doc.status===0&&doc.type!==400?' · <span style="color:var(--bad)">פתוחה</span>':' · <span style="color:var(--good)">סגורה</span>'}</span></div><div class="dr"><b>${ils(doc.amount)}</b>${doc.url?`<a class="btn ghost" href="${esc(doc.url)}" target="_blank" rel="noopener">📄 צפייה</a>`:""}</div></div>`:""}
     <div class="pair"><div class="f"><label for="jWno">מס׳ תעודת אחריות</label><input id="jWno" type="text" inputmode="numeric" dir="ltr" placeholder="מהתעודה המודפסת" value="${esc(j.warranty_no||"")}"></div>
      <div class="f"><label for="jMail">מייל הלקוח</label><input id="jMail" type="email" dir="ltr" autocapitalize="off" autocomplete="off" name="x-jmail" value="${esc(j.client_email||clientMail(j)||"")}"></div></div>
     ${j.mail_sent_at?`<div class="note" style="margin:0">✉️ נשלח ל-${esc(j.mail_to||"")} · ${new Date(j.mail_sent_at).toLocaleString("he-IL",{day:"numeric",month:"numeric",year:"2-digit",hour:"2-digit",minute:"2-digit"})}</div>`:""}
@@ -1933,7 +2032,8 @@ async function jobView(m){
   $("#jWno").onchange=async()=>{const v=$("#jWno").value.replace(/\D/g,"");const d=v&&data.jobs.find(x=>x.id!==j.id&&String(x.warranty_no||"")===v);if(d){toast(`תעודה ${v} כבר רשומה על ${d.client}`);$("#jWno").value=j.warranty_no||"";return}$("#jWno").value=v;await save({warranty_no:v||null})};
   $("#jMail").onchange=()=>save({client_email:$("#jMail").value.trim()||null});
   if($("#viewInv"))$("#viewInv").onclick=()=>{if(j.invoice_path)openJobFile(j.invoice_path);else window.open(docUrl(j.morning_doc_id),"_blank")};
-  $("#issueBtn").onclick=()=>issueSheet(j,false);$("#issueTop").onclick=()=>issueSheet(j,false);$("#issueBtnW").onclick=()=>issueSheet(j,true);$("#issueTopW").onclick=()=>issueSheet(j,true);$("#waTop").onclick=()=>waFilesMenu(j);
+  const lnF=linesWire(j),iss=w=>async()=>{if(!(await lnF())){toast("השמירה נכשלה. נסה שוב.");return}issueSheet(curJ()||j,w)};
+  $("#issueBtn").onclick=iss(false);$("#issueTop").onclick=iss(false);$("#issueBtnW").onclick=iss(true);$("#issueTopW").onclick=iss(true);$("#waTop").onclick=()=>waFilesMenu(j);
   const jl=$("#jLater");if(jl)jl.onchange=()=>{save({bill_later:jl.checked});toast(jl.checked?"העבודה ממתינה לחשבונית מרוכזת":"בוטל")};
   document.querySelectorAll("[data-jfile]").forEach(b=>b.onclick=()=>openJobFile(b.dataset.jfile));
   $("#jPhotos").onchange=e=>addPhotos(j,[...e.target.files]);
@@ -1953,7 +2053,8 @@ async function jobView(m){
     failed.delete(j.id);Object.assign(base,patch);if(!Object.keys(pend).length)delete flushers[j.id];
     mark("✓ נשמר");setTimeout(()=>mark("💾 שמירה"),2500)};
   const queue=(k,v)=>{pend[k]=v;flushers[j.id]=flush;mark("שומר…");clearTimeout(tmr);tmr=setTimeout(flush,900)};
-  jobFlush=flush;
+  jobFlush=async()=>{await lnF();await flush()};
+  if(lnF.ready&&jobLines(j)&&$("#jf_price")){$("#jf_price").readOnly=true;$("#jf_price").title="המחיר נקבע לפי פירוט העבודה"}
   document.querySelectorAll("[data-jf]").forEach(i=>{const k=i.dataset.jf;i.oninput=i.onchange=()=>queue(k,val(k,i.value))});
   document.querySelectorAll("[data-nvr]").forEach(i=>{const k=i.dataset.nvr;i.oninput=i.onchange=()=>{queue(k,i.value.trim()||null);
     if(k==="nvr_serial"){const q=$("#j_nvr_qr");if(q&&(!q.value.trim()||q.dataset.auto)){q.value=i.value.trim();q.dataset.auto="1";queue("nvr_qr",q.value||null)}}
@@ -2128,7 +2229,7 @@ async function issueSheet(j,withW){
       if(mode()==="new"||mode()==="invoice"){const ls=body("save").lines.filter(l=>l.description||l.price);if(ls.length&&!(await kvSet("lines:"+j.id,ls))){msg("השורות לא נשמרו. נסה שוב.");return}
         const inc=$("#iIncl").checked,t=Math.round(ls.reduce((a,l)=>a+l.quantity*l.price,0)/(inc?1+VATR:1)*100)/100;if(inc&&ls.length)await kvSet("lines:"+j.id,ls.map(l=>({...l,price:Math.round(l.price/(1+VATR)*100)/100})));
         if(t>0&&!invIssued(j)&&Math.abs(t-num(j.price))>=0.01){const r=await sb.from("jobs").update({price:t,updated_at:new Date().toISOString()}).eq("id",j.id);if(!r.error)settled([j.id],{price:1})}}
-      form.dataset.dirty="";toast("נשמר ✓");el.hidden=true;await loadAll();return}
+      form.dataset.dirty="";toast("נשמר ✓");el.hidden=true;await loadAll();{const c=data.jobs.find(x=>x.id===j.id);if(c&&jobTwin(c)&&draftState(c)==="app")await pushDraft(c)}return}
     if(e.target.closest("#iPrev")){const b=e.target.closest("#iPrev");const b0=body("preview");if(mode()==="linked")b0.with_invoice=false;
       const w1=b0.with_invoice?window.open("","_blank"):null,w2=b0.warranty.no?window.open("","_blank"):null;
       b.disabled=true;b.textContent="מכין…";msg("");const r=await call(b0);b.disabled=false;b.textContent="👁️ תצוגה מקדימה";
@@ -2166,9 +2267,9 @@ const DTYPES={305:"חשבונית מס",320:"חשבונית מס קבלה",300:"
 const draftNet=ls=>Math.round((ls||[]).reduce((a,l)=>a+num(l.quantity)*num(l.price),0)*100)/100;
 const mReady=()=>!!kvGet("morning_drafts"); // set by the server once the drafts connection is on
 function allDrafts(){
-  const m=((kvGet("morning_drafts")||{}).items||[]).map(d=>({...d,net:d.vat_included?draftNet(d.lines)/(1+VATR):draftNet(d.lines)})),used=new Set();
-  const js=data.jobs.filter(j=>!invIssued(j)&&!arcGet("jobs",j.id)).map(j=>({j,lines:jobLines(j)})).filter(x=>x.lines).map(({j,lines})=>{const net=draftNet(lines),n=canon(j.client||"");
-    const t=m.find(d=>!used.has(d.id)&&canon(d.client)===n&&Math.abs(d.net-net)<1);if(t)used.add(t.id);
+  const m=((kvGet("morning_drafts")||{}).items||[]).map(d=>({...d,net:d.vat_included?draftNet(d.lines)/(1+VATR):draftNet(d.lines)})),used=new Set(),linked=new Set((data.app_settings||[]).filter(x=>x.key.startsWith("jdraft:")).map(x=>(kvGet(x.key)||{}).id));
+  const js=data.jobs.filter(j=>!invIssued(j)&&!arcGet("jobs",j.id)).map(j=>({j,lines:jobLines(j)})).filter(x=>x.lines).map(({j,lines})=>{const net=draftNet(lines),n=canon(j.client||""),L=kvGet("jdraft:"+j.id);
+    const t=(L&&m.find(d=>d.id===L.id&&!used.has(d.id)))||m.find(d=>!linked.has(d.id)&&!used.has(d.id)&&canon(d.client)===n&&Math.abs(d.net-net)<1);if(t)used.add(t.id);
     return {job:j,twin:t?t.id:"",client:j.client,type:305,date:j.date,description:[j.place,j.kind].filter(Boolean).join(" · "),lines,net}});
   return [...js,...m.filter(d=>!used.has(d.id))].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")))}
 const clientDrafts=n=>allDrafts().filter(d=>canon(d.client)===canon(n));
@@ -2184,8 +2285,8 @@ function draftsView(){
   ${mReady()?`<button class="btn ghost" type="button" id="drRefresh" style="width:100%;margin-top:10px">🔄 רענון מ-Morning</button>`:""}`}
 const issueCall=async b=>{const res=await sb.functions.invoke("issue",{body:b});let r=res.data;if(res.error&&res.error.context&&res.error.context.json){try{r=await res.error.context.json()}catch(x){}}return r};
 let drAt=0,drBusy=false;
-async function pullDrafts(force){if(drBusy||(!force&&(!mReady()||Date.now()-drAt<10*60e3)))return;drBusy=true;drAt=Date.now();
-  try{const r=await issueCall({action:"drafts"});if(r&&r.ok)await loadAll(true);if(force)toast(r&&r.ok?"הטיוטות עודכנו":"לא הצלחתי לעדכן את הטיוטות")}catch(e){if(force)toast("אין חיבור")}finally{drBusy=false}}
+async function pullDrafts(force){if(drBusy||(!force&&Date.now()-drAt<10*60e3))return;drBusy=true;drAt=Date.now();
+  try{const r=await issueCall({action:"drafts"});if(r&&r.ok){await loadAll(true);if(!editing()&&await pullIntoJobs())await loadAll(true)}if(force)toast(r&&r.ok?"הטיוטות עודכנו":"לא הצלחתי לעדכן את הטיוטות")}catch(e){if(force)toast("אין חיבור")}finally{drBusy=false}}
 // prices already used: stock, invoices prepared before, drafts
 function priceBook(){const m=new Map(),add=(d,p)=>{d=String(d||"").trim();if(d&&num(p)>0)m.set(d,num(p))};
   data.stock.forEach(x=>add(x.name,x.sell_price));
@@ -3835,15 +3936,15 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#logout")){try{localStorage.removeItem(FID);localStorage.removeItem("aharon-app-data")}catch(x){}await sb.auth.signOut();return}
   if(e.target.closest("#faceToggle")){if(getFid()){try{localStorage.removeItem(FID)}catch(x){}toast("Face ID כובה")}else if(await canFaceId()){await enableFaceId()}else toast("המכשיר הזה לא תומך ב-Face ID");render();return}
   if(e.target.closest("#backProj")){leaveProj();render();return}
-  if(e.target.closest("#backHub")){curHub=null;render();return}
-  const hb=e.target.closest("[data-hub]");if(hb){deeper();curHub=hb.dataset.hub;render();window.scrollTo(0,0);return}
-  if(e.target.closest("[data-hubadd]")){addSheet();return}
+  if(e.target.closest("#backSub")){curSub="";render();window.scrollTo(0,0);return}
+  const sb1=e.target.closest("[data-sub]");if(sb1){deeper();curSub=sb1.dataset.sub;render();window.scrollTo(0,0);return}
+  const af=e.target.closest("[data-addfor]");if(af){const c=clientsAll().find(x=>x.name===curClient)||{name:curClient};if(af.dataset.addfor==="jobs")newJobSheet({client:c.name,phone:c.phone||"",client_email:c.client_email||""});else openSheet("projects",null,{client:c.name});return}
   const dr=e.target.closest("[data-draft]");if(dr){const d=allDrafts().find(x=>x.id===dr.dataset.draft);if(d)docSheet(d);return}
   const nd=e.target.closest("[data-newdoc]");if(nd){const n=nd.dataset.newdoc;docSheet(n?{client:officialName({client:n})}:{});return}
   const cd=e.target.closest("[data-copydoc]");if(cd){copyDoc(cd.dataset.copydoc,cd);return}
   if(e.target.closest("#drRefresh")){pullDrafts(true);return}
   if(e.target.closest("#toProj")){const j=curJ();if(j)toProject(j);return}
-  if(e.target.closest("#addToProj")){const p=curP();if(p){const c=clientsAll().find(x=>x.name===projClient(p));openSheet("jobs",null,{client:p.client||(c&&c.name)||"",phone:(c&&c.phone)||"",place:p.name,address:p.address||"",project_id:p.id})}return}
+  if(e.target.closest("#addToProj")){const p=curP();if(p){const c=clientsAll().find(x=>x.name===projClient(p));newJobSheet({client:p.client||(c&&c.name)||"",phone:(c&&c.phone)||"",client_email:(c&&c.client_email)||"",place:p.name,address:p.address||"",project_id:p.id})}return}
   if(e.target.closest("#backJob")){if(jobFlush){const f=jobFlush;jobFlush=null;f()}curJob=null;if(backP){curProject=backP;backP=null;tab="projects"}else if(backTo){tab="clients";curClient=backTo;backTo=null}render();return}
   const rc=e.target.closest("[data-rcpt]");if(rc){const d=openInvoices().find(x=>x.id===rc.dataset.rcpt);if(d)receiptSheet(d);return}
   const jp=e.target.closest("[data-jpaid]");if(jp){const j=data.jobs.find(x=>x.id===jp.dataset.jpaid);if(!j)return;
@@ -3871,8 +3972,8 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#mergeJob")){const j=data.jobs.find(x=>x.id===curJob);if(j)mergeJobSheet(j);return}
   if(e.target.closest("#pickJob")){pickJob(curP());return}
   if(e.target.closest("#projJob")){const p=curP();if(projClientJobs(p).length)pickJob(p);else jobFromProject(p,e.target.closest("#projJob"));return}
-  const cl=e.target.closest("[data-client]");if(cl){e.preventDefault();deeper();curClient=cl.dataset.client;curJob=null;curProject=null;backTo=null;backP=null;projBack=null;curHub=null;tab="clients";q="";render();window.scrollTo(0,0);return}
-  const nj=e.target.closest("[data-cnew]");if(nj){const c=clientsAll().find(x=>x.name===curClient)||{name:curClient};openSheet(nj.dataset.cnew,null,nj.dataset.cnew==="jobs"?{client:c.name,phone:c.phone||"",place:c.place||"",address:c.address||""}:{client:c.name});return}
+  const cl=e.target.closest("[data-client]");if(cl){e.preventDefault();deeper();curClient=cl.dataset.client;curJob=null;curProject=null;backTo=null;backP=null;projBack=null;curSub="";tab="clients";q="";render();window.scrollTo(0,0);return}
+  const nj=e.target.closest("[data-cnew]");if(nj){const c=clientsAll().find(x=>x.name===curClient)||{name:curClient};if(nj.dataset.cnew==="jobs")newJobSheet({client:c.name,phone:c.phone||"",client_email:c.client_email||""});else openSheet(nj.dataset.cnew,null,{client:c.name});return}
   if(e.target.closest("[data-editclient]")){editClientSheet(curClient);return}
   const mg=e.target.closest("[data-merge]");if(mg){mergeClient(mg.dataset.merge,curClient,mg);return}
   if(e.target.closest("#mergeBtn")){const v=$("#mergeSel").value;if(!v){toast("בחר לקוח לאיחוד");return}mergeClient(v,curClient,e.target.closest("#mergeBtn"));return}
@@ -3909,7 +4010,7 @@ document.addEventListener("click",async e=>{
     render();return}
   const bil=e.target.closest("[data-bill]");if(bil){billSheet(bil.dataset.bill||null,bil.dataset.kind);return}
   const g=e.target.closest("[data-go]");if(g){e.preventDefault();if(g.dataset.f)filt[g.dataset.go]=g.dataset.f;go(g.dataset.go);return}
-  const n=e.target.closest("[data-new]");if(n&&n.dataset.new==="jobs"){addSheet();return}if(n){openSheet(n.dataset.new);return}
+  const n=e.target.closest("[data-new]");if(n&&n.dataset.new==="jobs"){newJobSheet();return}if(n){openSheet(n.dataset.new);return}
   const op=e.target.closest("[data-open-project]");if(op){deeper();projBack=(tab==="clients"&&curClient&&!curJob)?curClient:null;backP=null;backTo=null;curProject=op.dataset.openProject;curJob=null;tab="projects";render();window.scrollTo(0,0);return}
   if(e.target.closest("#scanBtn")){startScan();return}
   if(e.target.closest("#pullItems")){const b=e.target.closest("#pullItems");b.disabled=true;b.textContent="מושך…";
@@ -3926,7 +4027,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v129";
+const APP_VER="aharon-app-v130";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
