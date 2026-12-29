@@ -286,6 +286,11 @@ body:has(.hone) .fab{display:none}
 .hqw{grid-column:span 2;position:relative;min-width:0}.hqw .hb{width:100%}.hqw .plus{position:absolute;left:7px;top:7px;border:0;border-radius:9px;background:#fff;color:#1747b8;font:700 12.5px var(--body);padding:6px 10px;cursor:pointer}
 @media(min-width:640px){.h4{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .calm{gap:12px}.calm .htop .g b{font-size:22px}.calm .htop .g span{font-size:13px}.calm .htop button{width:44px;height:42px}
+.calm .htop{padding-bottom:2px}
+.hday{background:linear-gradient(135deg,#1747b8,#0c1d47);color:#fff;border:0;border-radius:22px;padding:14px 18px;display:grid;gap:2px;text-align:right;font:inherit;cursor:pointer;width:100%;min-width:0}.hday span{font-size:14px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hday b{font:800 23px/1.3 var(--display)}.hday .ln{font-size:16px;opacity:1}.hday .tm{font-size:15px;opacity:1;border-top:1px solid #ffffff33;margin-top:7px;padding-top:8px}
+.hnet{background:var(--card);border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:4px 16px;display:grid;grid-template-columns:1fr 1fr}.hnet button{background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:10px 0;display:grid;gap:1px;min-width:0}.hnet button:first-child{grid-column:1/-1;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.hnet span{font-size:14px;color:var(--muted)}.hnet b{font:700 18px/1.3 var(--display);white-space:nowrap}.hnet button:first-child b{font:800 23px/1.2 var(--display)}
+.hx{background:var(--card);border:0;border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:12px 14px;display:grid;gap:3px;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0;align-content:start}.hx .hl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);white-space:nowrap}.hx i{font-style:normal;font-size:15px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none}.hx i.g{background:#1f9d5522}.hx i.b{background:#1747b81f}.hx i.o{background:#e08a0022}.hx i.r{background:#d23f491f}.hx b{font:800 20px/1.3 var(--display);white-space:nowrap}.hx small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hmore{background:none;border:0;color:var(--muted);font:600 14.5px var(--body);padding:10px;cursor:pointer}
 .h2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .hm{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:3px;align-content:start;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0}.hm.wide{grid-column:1/-1}
 .hm span{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm b{font:800 22px/1.3 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm .ln{font-size:15px;color:var(--fg);padding-top:4px}
@@ -925,7 +930,7 @@ function gResults(query){
   const out=sec("לקוחות",cls)+sec("עבודות",jbs)+sec("הצעות מחיר",qzs)+sec("פרויקטים",pjs)+sec("משימות",tks);
   return out||`<div class="list"><div class="empty">לא נמצאו תוצאות ל"${esc(query)}"</div></div>`;
 }
-const HOME_V="A";let homeOpen="";
+let homeOpen="";
 function greeting(d=new Date()){const h=d.getHours(),w=d.getDay();
   if((w===5&&h>=13)||(w===6&&h<18))return "שבת שלום";if(w===6&&h>=18)return "שבוע טוב";
   if(h>=5&&h<12)return "בוקר טוב";if(h>=12&&h<17)return "צהריים טובים";if(h>=17&&h<21)return "ערב טוב";return "לילה טוב"}
@@ -990,10 +995,13 @@ function home(){
   const big=(attr,l,b,sub,c="")=>`<button type="button" class="hm ${c}" ${attr}><span>${l}</span><b>${b}</b><span>${sub}</span></button>`;
   const cards=big('data-go="debts" data-f="owed"',"חייבים לי",ils(owedSum),P.clients.length+" לקוחות","good")+big(`data-go="quotes" data-f="${dueQ.length?"due":"active"}"`,"הצעות מחיר",ils(quotes.reduce((a,d)=>a+num(d.amount),0)),dueQ.length?`☀️ ${dueQ.length} לחזור היום`:quotes.length+" פתוחות");
   const day=`<button type="button" class="hm wide" data-home="today"><span>📅 היום</span><b>${sumT}</b>${names.slice(0,2).map(n=>`<span class="ln">${esc(n)}</span>`).join("")}<span class="ln tm">📆 <strong>מחר:</strong> ${tmrN?esc(tmrTx[0])+(tmrN>1?" ועוד "+(tmrN-1):""):"פנוי"}</span></button>`;
-  if(HOME_V==="B")return `<div class="hone calm">${top}<div class="h2">${day}${cards}${big('data-home="bal"',"מצב נטו",ilsSigned(net),"בחשבונות "+ilsSigned(bank),net<0?"bad":"good")}${big('data-go="finance"',"הכנסות "+y4,ils(income),"לפי חשבוניות")}${big(due?`data-accdue="${due.p}"`:'data-go="invoices" data-f="all"',"לרואת החשבון",due?due.n:"✓",due?"מסמכים לשליחה":"הכל נשלח",due?"warn":"good")}${big('data-home="more"',"כל השאר","⋯","מלאי, מיסים, אחריות…")}</div></div>`;
-  return `<div class="hone calm">${top}<div class="h2">${day}${cards}</div>
-   ${todo.length?`<div class="hcard"><b>לטיפול</b><div>${todo.slice(0,4).join("")}</div></div>`:""}
-   <button type="button" class="btn ghost" data-home="more">כל הנתונים ›</button></div>`;
+  const box=(attr,i,c,l,b,sub="",k="")=>`<button type="button" class="hx" ${attr}><span class="hl"><i class="${c}">${i}</i>${l}</span><b${k?` style="color:var(--${k})"`:""}>${b}</b><small>${sub}</small></button>`,first=todayJobs.length||todayProj.length||calT.length?names[0]:"";
+  const vp=pStart(ymNow()),vIn=d=>{const m=String(d||"").slice(0,7);return m===vp||m===ymAdd(vp,1)},vat=billed(vIn)*VATR-taxSum(expCounted().filter(x=>vIn(x.date))).vat,taxS=tax.reduce((a,d)=>a+num(d.amount),0);
+  return `<div class="hone calm">${top}
+   <button type="button" class="hday" data-home="today"><span>היום</span><b>${sumT}</b>${first?`<span class="ln">${esc(first)}</span>`:""}<span class="tm">מחר · ${tmrN?esc(tmrTx[0])+(tmrN>1?" ועוד "+(tmrN-1):""):"פנוי"}</span></button>
+   <div class="hnet"><button type="button" data-home="bal"><span>מצב נטו</span><b style="color:var(--${net<0?"bad":"good"})">${ilsSigned(net)}</b></button><button type="button" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b></button><button type="button" data-go="debts" data-f="open"><span>אני חייב</span><b>${ils(debtSum)}</b></button></div>
+   <div class="h2">${box('data-go="tasks"',"✅","g","משימות",tasks.length,nowT.length?nowT.length+" להיום":"פתוחות")}${box(`data-go="quotes" data-f="${dueQ.length?"due":"active"}"`,"📄","b","הצעות מחיר",ils(quotes.reduce((a,d)=>a+num(d.amount),0)),quotes.length+" פתוחות")}${box('data-go="debts" data-f="tax"',"🏛️","r","מיסים לתשלום",ils(taxS),(vat<0?"מע״מ להחזר":"מע״מ בדרך")+" כ-"+ils(Math.abs(vat)),taxS?"warn":"")}${box('data-go="finance"',"📈","o","הכנסות "+y4,ils(income),"רווח מעבודות "+ils(profit))}</div>
+   <button type="button" class="hmore" data-home="more">כל הנתונים ›</button></div>`;
 }
 /* ---------- finance dashboard ---------- */
 const pad2=n=>String(n).padStart(2,"0");
@@ -4317,7 +4325,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v136";
+const APP_VER="aharon-app-v137";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
