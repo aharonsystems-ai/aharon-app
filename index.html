@@ -1639,7 +1639,7 @@ function listBody(k){
 const HE_M=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const heMonth=ym=>{const [y,m]=String(ym).split("-");return HE_M[Number(m)-1]?HE_M[Number(m)-1]+" "+y:ym};
 const syncNote=()=>`<div class="note" style="margin-top:8px">"חייבים לי", הוצאות קבועות ועלויות פרויקטים מתעדכנים לבד מהגיליונות פעם בשעה, ושינוי סכום שלהם עושים בגיליון. חובות ("אני חייב") מנהלים כאן באפליקציה.</div>`;
-const ECAT=[["ציוד","📷","ציוד וחומרים"],["רכב","🚗","רכב ודלק"],["עובדים","👷","עובדים וקבלנים"],["מיסים","🏛️","מיסים וביטוח לאומי"],["פנסיה","🛡️","פנסיה, חיסכון וביטוחים"],["כלים","🧰","כלי עבודה"],["תוכנה","💻","תוכנה ומנויים"],["תקשורת","📞","טלפון ותקשורת"],["משרד","📑","רו״ח, בנק ועמלות"],["לימודים","🎓","קורסים והכשרות"],["אוכל","🍫","אוכל ופרטי"],["אחר","❔","לא מסווג"]];
+const ECAT=[["ציוד","📷","ציוד וחומרים"],["רכב","🚗","רכב ודלק"],["עובדים","👷","עובדים וקבלנים"],["מיסים","🏛️","מיסים וביטוח לאומי"],["פנסיה","🛡️","פנסיה, חיסכון וביטוחים"],["כלים","🧰","כלי עבודה"],["תוכנה","💻","תוכנה ומנויים"],["תקשורת","📞","טלפון ותקשורת"],["משרד","📑","רו״ח, בנק ועמלות"],["לימודים","🎓","קורסים והכשרות"],["אוכל","🍫","אוכל ופרטי"],["אחר","🗂️","שונות"]];
 const ECAT_RE=[["מיסים",/^מעמ$|מע.?מ|מס הכנסה|ביטוח לאומי|ביטוח לואמי|מקדמות/],["לימודים",/קורס|בטיחות ונהיגה|הכשרה/],["פנסיה",/פנסיה|מיטב|גמל|השתלמות|ביטוח חיים|ביטוח בריאות/],["תוכנה",/anthropic|claude|netflix|openai|google|apple|microsoft|canva|global service and software|morning|חשבונית ירוקה|מנוי/i],["תקשורת",/we.?co.?m|סלקום|פרטנר|פלאפון|בזק|גולן טלקום|יוסי תקשורת/i],["משרד",/רואת? חשבון|דמי כרטיס|ריבית|עמלה|משרד רו|הנהלת חשבונות/],["כלים",/כלי עבודה|מקדחה|נוח ברלין/],["עובדים",/^עובד|קבלנות|יום עבודה|^(אלי|ארול|משה רפאל|יעקב בינג)$|מגן רפאל/],["אוכל",/אוכל|שוקולד|מסעדה|פיצה/],["ציוד",/יאיר|אנטנות רצון|מצלמ|כבל|nvr|מקליט|סוויץ|שוויצ|ארון|תעל|רמקול|מגבר|זרוע|זווית|אלקטרו|aliexpress|זינגר|טמבור|ילו ניהול|tera|dahua|hikvision/i]];
 const eVen=x=>"v:"+normName(x.vendor).toLowerCase();
 function expCat(x){const m=kvGet("ecats")||{};if(m[x.id])return m[x.id];if(m[eVen(x)])return m[eVen(x)];const tk=taxKind(x);
@@ -4317,7 +4317,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v135";
+const APP_VER="aharon-app-v136";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
