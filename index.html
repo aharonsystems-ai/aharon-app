@@ -288,7 +288,7 @@ body:has(.hone) .fab{display:none}
 @media(min-width:640px){.h4{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .calm{gap:12px}.calm .htop .g b{font-size:22px}.calm .htop .g span{font-size:13px}.calm .htop button{width:44px;height:42px}
 /* home is one fixed screen: nothing scrolls or bounces */
-#hh,.hq{display:none}#hh{flex:1;min-width:0;line-height:1.2}#hh{align-self:end;grid-auto-flow:row}#hh b{font:700 16px/1.25 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hh span{font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hh,.hq{display:none}#hh{flex:1;min-width:0;line-height:1.2}#hh{align-self:end;padding-bottom:3px}#hh b{font:700 18px/1.25 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hh span{font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html:has(.hday),body:has(.hday){overflow:hidden;overscroll-behavior:none;height:var(--ah,100dvh);min-height:var(--ah,100dvh)}
 #app:has(.hday) #nav{position:absolute}
 #app:not([hidden]):has(.hday){position:fixed;top:0;left:0;right:0;height:var(--ah,100dvh);display:flex;flex-direction:column;overflow:hidden}
@@ -299,8 +299,8 @@ html:has(.hday),body:has(.hday){overflow:hidden;overscroll-behavior:none;height:
 @media(max-height:739px){#main>.hone:has(.hday){touch-action:pan-y}}
 .hsr input{height:44px;min-height:0;padding-top:8px;padding-bottom:8px;border-radius:16px}.hone>.h2{flex:1;max-height:330px}.hone>.h2 .hx{align-content:center}
 .hday{background:linear-gradient(180deg,var(--navy),#1747b8);color:#fff;border:0;border-radius:0 0 26px 26px;padding:10px 20px 16px;margin:0 -16px;display:grid;gap:2px;text-align:right;font:inherit;cursor:pointer;min-width:0;flex:none}.hday span{font-size:14px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hday b{font:800 23px/1.3 var(--display)}.hday .ln{font-size:16px;opacity:1}.hday .tm{font-size:15px;opacity:1;border-top:1px solid #ffffff33;margin-top:7px;padding-top:8px}
-.hnet{background:var(--card);border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:4px 16px;display:grid;grid-template-columns:1fr 1fr}.hnet button{background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:10px 0;display:grid;gap:1px;min-width:0}.hnet button:first-child{grid-column:1/-1;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.hnet span{font-size:14px;color:var(--muted)}.hnet b{font:700 18px/1.3 var(--display);white-space:nowrap}.hnet button:first-child b{font:800 23px/1.2 var(--display)}
-.hx{background:var(--card);border:0;border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:12px 14px;display:grid;gap:3px;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0;align-content:start}.hx .hl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);white-space:nowrap}.hx i{font-style:normal;font-size:15px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none}.hx i.g{background:#1f9d5522}.hx i.b{background:#1747b81f}.hx i.o{background:#e08a0022}.hx i.r{background:#d23f491f}.hx b{font:800 20px/1.3 var(--display);white-space:nowrap}.hx small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hnet{background:var(--card);border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:4px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px}.hnet button{background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:10px 0;display:grid;gap:1px;min-width:0}.hnet button:first-child{grid-column:1/-1;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:44px;align-items:center}.hnet span{font-size:14px;color:var(--muted)}.hnet b,.hx b{font:700 21px/1.3 var(--display)!important;font-variant-numeric:tabular-nums!important;white-space:nowrap;text-align:right}.hnet button:first-child b{font-size:23px!important}
+.hx{background:var(--card);border:0;border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:30px 28px 18px;gap:5px;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0;align-content:start}.hx .hl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);white-space:nowrap}.hx i{font-style:normal;font-size:15px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none}.hx i.g{background:#1f9d5522}.hx i.b{background:#1747b81f}.hx i.o{background:#e08a0022}.hx i.r{background:#d23f491f}.hx b{font:800 20px/1.3 var(--display);white-space:nowrap}.hx small{line-height:18px;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .balb{width:100%;border:0;border-top:1px solid var(--line);background:none;font:inherit;font-weight:700;color:inherit;text-align:right;cursor:pointer}
 .hmore{background:none;border:0;color:var(--muted);font:600 13.5px/20px var(--body);padding:5px 10px;margin:-5px auto 0;cursor:pointer;position:relative}.hmore::after{content:"";position:absolute;inset:-8px -40px}
 .h2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -620,7 +620,7 @@ function balances(){const g=k=>{const r=(data.app_settings||[]).find(s=>s.key===
   const sh=g("balances");return sh?{...sh,manual:false}:null}
 // account rows only (drop any old auto/manual "total" rows – the total is computed now)
 function balAccRows(B){return (B&&B.rows?B.rows:[]).filter(r=>r&&r.name&&!/^\s*(סה|ס"ה|ס״ה|סך|תזרים|יתרה כולל)/.test(r.name))}
-const ilsSigned=n=>(num(n)<0?"−₪"+Math.abs(Math.round(num(n))).toLocaleString("he-IL"):"₪"+Math.round(num(n)).toLocaleString("he-IL"));
+const ilsSigned=n=>(num(n)<0?"\u2066−₪"+Math.abs(Math.round(num(n))).toLocaleString("he-IL")+"\u2069":"₪"+Math.round(num(n)).toLocaleString("he-IL"));
 function balRow(r){r=r||{};const neg=num(r.amount)<0,mag=(r.amount!=null&&r.amount!=="")?Math.abs(num(r.amount)):"";
   return `<div class="balrow" data-neg="${neg?1:0}" style="display:flex;gap:6px;margin:6px 0;align-items:center">
    <input class="bn" aria-label="שם חשבון" value="${esc(r.name||"")}" placeholder="שם חשבון" style="flex:1;min-width:0">
@@ -925,7 +925,7 @@ function render(){
   const m=$("#main");
   if(!loaded){m.innerHTML=`<div class="list"><div class="empty">טוען נתונים…</div></div>`;return}
   if(tab==="home"){
-    m.innerHTML=home();{const [a,b]=heLongDate().split(" · ");$("#hh").innerHTML=`<b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:""}`}
+    m.innerHTML=home();$("#hh").innerHTML=`<b>${esc(heLongDate().split(" · ")[0])}</b>`;
     const g=$("#gq");if(g){const apply=()=>{gq=g.value.trim();$("#gresults").innerHTML=gResults(gq);$(".hone").classList.toggle("srch",!!gq)};g.value=gq;g.oninput=apply;if(gq)apply()}
     setTimeout(accAuto,4000);setTimeout(phHealAll,6000);return;
   }
@@ -983,7 +983,7 @@ function home(){
   const income=billed(d=>d.startsWith(y)), profit=yearJobs.reduce((a,j)=>a+profitOf(j),0);
   const expY=expCounted().filter(x=>(x.date||"").startsWith(y)).reduce((a,x)=>a+num(x.amount),0);
   const quotes=openQuotes(), dueQ=dueQuotes();
-  const nowT=tasks.filter(t=>t.date&&t.date<=today()), nextT=tasks.filter(t=>!nowT.includes(t)).slice(0,4);
+  const lateT=tasks.filter(t=>t.date&&t.date<today()),dayT=tasks.filter(t=>t.date===today()),nowT=tasks.filter(t=>t.date&&t.date<=today()), nextT=tasks.filter(t=>!nowT.includes(t)).slice(0,4);
   const live=(k,x)=>!arcGet(k,x.id);
   const todayJobs=data.jobs.filter(j=>j.date===today()&&live("jobs",j)), todayProj=data.projects.filter(p=>p.date===today()&&live("projects",p));
   const tmr=(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('sv-SE')})(), tmrJobs=data.jobs.filter(j=>j.date===tmr&&live("jobs",j));
@@ -1023,14 +1023,14 @@ function home(){
   const todo=[due&&act(`data-accdue="${due.p}"`,"📦","מסמכים לרואת החשבון",due.n),chk&&act('data-go="invoices" data-f="check"',"📎","חשבוניות ספקים לאישור",chk),
     late&&act('data-go="bills" data-f="open"',"🧾","תשלומים באיחור",late,"bad"),tax.length&&act('data-go="debts" data-f="tax"',"🏛️","מיסים לתשלום",ils(tax.reduce((a,d)=>a+num(d.amount),0)),"warn"),
     unknown.length&&act('data-go="jobs" data-f="unknown"',"❓","עבודות לסמן אם שולמו",unknown.length),dr.length&&act('data-go="drafts"',"📝","טיוטות חשבונית",dr.length)].filter(Boolean);
-  const sumT=[calT.length+todayJobs.length+todayProj.length?one(calT.length+todayJobs.length+todayProj.length,"עבודה אחת","עבודות"):"",nowT.length?one(nowT.length,"משימה אחת","משימות"):""].filter(Boolean).join(" · ")||"יום נקי 👌";
+  const sumT=[calT.length+todayJobs.length+todayProj.length?one(calT.length+todayJobs.length+todayProj.length,"עבודה אחת","עבודות"):"",dayT.length?one(dayT.length,"משימה אחת","משימות"):"",lateT.length?one(lateT.length,"משימה באיחור","משימות באיחור"):""].filter(Boolean).join(" · ")||"יום נקי 👌";
   const box=(attr,i,c,l,b,sub="",k="")=>`<button type="button" class="hx" ${attr}><span class="hl"><i class="${c}">${i}</i>${l}</span><b${k?` style="color:var(--${k})"`:""}>${b}</b><small>${sub}</small></button>`,first=todayJobs.length||todayProj.length||calT.length?names[0]:"";
   const vp=pStart(ymNow()),vat=vatOf(vp).pay,taxS=tax.reduce((a,d)=>a+num(d.amount),0),hm=m=>HE_M[+m.slice(5)-1].slice(0,3)+"׳";
   return `<div class="hone calm">
-   <button type="button" class="hday" data-home="today"><span>היום</span><b>${sumT}</b>${first?`<span class="ln">${esc(first)}</span>`:""}<span class="tm">מחר · ${tmrN?esc(tmrTx[0])+(tmrN>1?" ועוד "+(tmrN-1):""):"פנוי"}</span></button>
+   <button type="button" class="hday" data-home="today"><span>היום${heLongDate().split(" · ")[1]?" · "+esc(heLongDate().split(" · ")[1]):""}</span><b>${sumT}</b>${first?`<span class="ln">${esc(first)}</span>`:""}<span class="tm">מחר · ${tmrN?esc(tmrTx[0])+(tmrN>1?" ועוד "+(tmrN-1):""):"פנוי"}</span></button>
    <div class="bar hsr"><input id="gq" type="search" placeholder="🔍 חיפוש: לקוח, עבודה, הצעה, טלפון" aria-label="חיפוש כללי"></div><div id="gresults"></div>
    <div class="hnet"><button type="button" data-home="bal"><span>מצב נטו</span><b style="color:var(--${net<0?"bad":"good"})">${ilsSigned(net)}</b></button><button type="button" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b></button><button type="button" data-go="debts" data-f="open"><span>אני חייב</span><b>${ils(debtSum)}</b></button></div>
-   <div class="h2">${box('data-go="tasks"',"✅","g","משימות",tasks.length,nowT.length?nowT.length+" להיום":"פתוחות")}${box(`data-go="quotes" data-f="${dueQ.length?"due":"active"}"`,"📄","b","הצעות מחיר",ils(quotes.reduce((a,d)=>a+num(d.amount),0)),quotes.length+" פתוחות")}${box(`data-vat="${vp}"`,"🏛️","r","מע״מ "+hm(vp)+"–"+hm(ymAdd(vp,1)),ils(Math.abs(vat))+(vat<0?" להחזר":""),taxS?"ועוד חוב מיסים "+ils(taxS):"עד עכשיו","warn")}${box('data-go="finance"',"📈","o","הכנסות "+y4,ils(income),"רווח מעבודות "+ils(profit))}</div>
+   <div class="h2">${box('data-go="tasks"',"✅","g","משימות",tasks.length,lateT.length?lateT.length+" באיחור":dayT.length?dayT.length+" להיום":"פתוחות")}${box(`data-go="quotes" data-f="${dueQ.length?"due":"active"}"`,"📄","b","הצעות מחיר",ils(quotes.reduce((a,d)=>a+num(d.amount),0)),quotes.length+" פתוחות")}${box(`data-vat="${vp}"`,"🏛️","r","מע״מ "+hm(vp)+"–"+hm(ymAdd(vp,1)),ils(Math.abs(vat))+(vat<0?" להחזר":""),taxS?"ועוד חוב מיסים "+ils(taxS):"עד עכשיו","warn")}${box('data-go="finance"',"📈","o","הכנסות "+y4,ils(income),"רווח מעבודות "+ils(profit))}</div>
    <button type="button" class="hmore" data-home="more">כל הנתונים ›</button></div>`;
 }
 /* ---------- finance dashboard ---------- */
@@ -4387,7 +4387,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v142";
+const APP_VER="aharon-app-v143";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
