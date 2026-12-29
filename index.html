@@ -286,8 +286,17 @@ body:has(.hone) .fab{display:none}
 .hqw{grid-column:span 2;position:relative;min-width:0}.hqw .hb{width:100%}.hqw .plus{position:absolute;left:7px;top:7px;border:0;border-radius:9px;background:#fff;color:#1747b8;font:700 12.5px var(--body);padding:6px 10px;cursor:pointer}
 @media(min-width:640px){.h4{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .calm{gap:12px}.calm .htop .g b{font-size:22px}.calm .htop .g span{font-size:13px}.calm .htop button{width:44px;height:42px}
-.calm .htop{padding-bottom:2px}
-.hday{background:linear-gradient(135deg,#1747b8,#0c1d47);color:#fff;border:0;border-radius:22px;padding:14px 18px;display:grid;gap:2px;text-align:right;font:inherit;cursor:pointer;width:100%;min-width:0}.hday span{font-size:14px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hday b{font:800 23px/1.3 var(--display)}.hday .ln{font-size:16px;opacity:1}.hday .tm{font-size:15px;opacity:1;border-top:1px solid #ffffff33;margin-top:7px;padding-top:8px}
+/* home is one fixed screen: nothing scrolls or bounces */
+#hh,.hq{display:none}#hh{flex:1;min-width:0;line-height:1.2}#hh b{font:800 20px/1.2 var(--display)}#hh span{font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:has(.hday),body:has(.hday){overflow:hidden;overscroll-behavior:none;height:100%;min-height:0}
+#app:not([hidden]):has(.hday){position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
+#app:has(.hday) .top{position:relative;flex:none;touch-action:none;padding-top:calc(2px + env(safe-area-inset-top,0px));padding-bottom:4px;padding-left:18px;padding-right:18px}
+#app:has(.hday) .top .brand,#app:has(.hday) #themeBtn{display:none}#app:has(.hday) #hh{display:grid}#app:has(.hday) .hq{display:block;min-width:44px;min-height:44px;font-size:17px}
+#app:has(.hday) #main{flex:1;min-height:0;width:100%;box-sizing:border-box;padding-top:0;padding-bottom:calc(70px + max(0px,env(safe-area-inset-bottom,0px) - 16px));display:block;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
+#main>.hone:has(.hday){display:flex;flex-direction:column;gap:11px;min-height:100%;touch-action:none}#main>.hone.srch{touch-action:pan-y;padding-top:12px}.srch>:not(.hsr):not(#gresults){display:none!important}#gresults:empty{display:none}
+@media(max-height:739px){#main>.hone:has(.hday){touch-action:pan-y}}
+.hsr input{height:44px;min-height:0;padding-top:8px;padding-bottom:8px;border-radius:16px}.hone>.h2{flex:1;max-height:270px}.hone>.h2 .hx{align-content:center}
+.hday{background:linear-gradient(180deg,var(--navy),#1747b8);color:#fff;border:0;border-radius:0 0 26px 26px;padding:10px 20px 16px;margin:0 -16px;display:grid;gap:2px;text-align:right;font:inherit;cursor:pointer;min-width:0;flex:none}.hday span{font-size:14px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hday b{font:800 23px/1.3 var(--display)}.hday .ln{font-size:16px;opacity:1}.hday .tm{font-size:15px;opacity:1;border-top:1px solid #ffffff33;margin-top:7px;padding-top:8px}
 .hnet{background:var(--card);border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:4px 16px;display:grid;grid-template-columns:1fr 1fr}.hnet button{background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:10px 0;display:grid;gap:1px;min-width:0}.hnet button:first-child{grid-column:1/-1;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.hnet span{font-size:14px;color:var(--muted)}.hnet b{font:700 18px/1.3 var(--display);white-space:nowrap}.hnet button:first-child b{font:800 23px/1.2 var(--display)}
 .hx{background:var(--card);border:0;border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:12px 14px;display:grid;gap:3px;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0;align-content:start}.hx .hl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);white-space:nowrap}.hx i{font-style:normal;font-size:15px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none}.hx i.g{background:#1f9d5522}.hx i.b{background:#1747b81f}.hx i.o{background:#e08a0022}.hx i.r{background:#d23f491f}.hx b{font:800 20px/1.3 var(--display);white-space:nowrap}.hx small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hmore{background:none;border:0;color:var(--muted);font:600 14.5px var(--body);padding:10px;cursor:pointer}
@@ -370,8 +379,8 @@ main{padding-bottom:calc(142px + env(safe-area-inset-bottom,0px))}
 
 <div id="app" hidden>
 <header class="top">
-  <div class="brand"><img src="icon-192.png" alt=""><div><h1>אהרן מערכות</h1><small id="status">טוען…</small></div></div>
-  <div style="display:flex;gap:6px"><button class="iconbtn" type="button" id="themeBtn" aria-label="מצב תצוגה">🌓</button><button class="iconbtn" type="button" id="syncBtn" aria-label="סנכרון Morning" title="סנכרון Morning">🔄</button></div>
+  <div class="brand"><img src="icon-192.png" alt=""><div><h1>אהרן מערכות</h1><small id="status">טוען…</small></div></div><div id="hh"></div>
+  <div style="display:flex;gap:6px"><button class="iconbtn hq" type="button" data-voice aria-label="לדבר – להוסיף משימות, עבודות ופרויקטים">🎤</button><button class="iconbtn hq" type="button" data-new="tasks" aria-label="משימה חדשה">＋</button><button class="iconbtn" type="button" id="themeBtn" aria-label="מצב תצוגה">🌓</button><button class="iconbtn" type="button" id="syncBtn" aria-label="סנכרון Morning" title="סנכרון Morning">🔄</button></div>
 </header>
 <main id="main"></main>
 <nav id="nav" aria-label="אזורים"></nav>
@@ -866,7 +875,7 @@ function swipeBack(){const sh=$("#sheet");if((!sh||sh.hidden)&&!document.querySe
   const target=()=>{const sh=$("#sheet");if(sh&&!sh.hidden)return sh.querySelector("form");return $("#main")};
   const reset=anim=>{if(!el)return;el.style.transition=anim?"transform .18s ease-out, opacity .18s":"";el.style.transform="";el.style.opacity="";const e=el;setTimeout(()=>{e.style.transition=""},200);el=null};
   document.addEventListener("touchstart",e=>{
-    if(e.touches.length!==1||$("#app").hidden){on=false;return}
+    if(e.touches.length!==1||$("#app").hidden||($("#sheet").hidden&&document.querySelector(".hday"))){on=false;return}
     const t=e.touches[0];if(e.target.closest&&e.target.closest(NO)){on=false;return}
     sx=t.clientX;sy=t.clientY;dx=0;on=true;decided=false;dir=0;el=null;
   },{passive:true});
@@ -893,8 +902,8 @@ function render(){
   const m=$("#main");
   if(!loaded){m.innerHTML=`<div class="list"><div class="empty">טוען נתונים…</div></div>`;return}
   if(tab==="home"){
-    m.innerHTML=`<div class="bar"><input id="gq" type="search" placeholder="🔍 חיפוש: לקוח, עבודה, הצעה, טלפון" aria-label="חיפוש כללי"></div><div id="gresults"></div><div id="homeWrap">${home()}</div>`;
-    const g=$("#gq");if(g){const apply=()=>{gq=g.value.trim();$("#gresults").innerHTML=gResults(gq);$("#homeWrap").style.display=gq?"none":""};g.value=gq;g.oninput=apply;if(gq)apply()}
+    m.innerHTML=home();$("#hh").innerHTML=`<b>${greeting()}</b><span>${esc(heLongDate())}</span>`;
+    const g=$("#gq");if(g){const apply=()=>{gq=g.value.trim();$("#gresults").innerHTML=gResults(gq);$(".hone").classList.toggle("srch",!!gq)};g.value=gq;g.oninput=apply;if(gq)apply()}
     setTimeout(accAuto,4000);return;
   }
   if(tab==="drafts"){m.innerHTML=draftsView();pullDrafts();return}
@@ -964,6 +973,7 @@ function home(){
    <div class="list">${calT.map(calRow).join("")}${todayJobs.map(j=>row("jobs",j)).join("")}${todayProj.map(p=>row("projects",p)).join("")}${nowT.map(taskRow).join("")}${!calT.length&&!todayJobs.length&&!todayProj.length&&!nowT.length?`<div class="empty">אין עבודות או משימות להיום 👌</div>`:""}</div>
    ${tmrN?`<h2>📆 מחר</h2><div class="list">${calM.map(calRow).join("")}${tmrProj.map(p=>row("projects",p)).join("")}${tmrJobs.map(j=>row("jobs",j)).join("")}</div>`:""}
    ${nextT.length?`<h2>🔜 בקרוב</h2><div class="list">${tasks.filter(t=>!nowT.includes(t)).map(taskRow).join("")}</div>`:""}</div>`;
+  if(homeOpen==="vat")return vatView();
   if(homeOpen==="bal"||balEdit)return `<div style="display:grid;gap:12px"><div class="bar"><button class="btn ghost" type="button" data-home="">→ בית</button><h2 style="flex:1">יתרות</h2></div>${balancesSection()}<div class="bar"><button class="btn ghost" type="button" id="logout">יציאה מהחשבון</button></div></div>`;
   const sq=(attr,l,b,sub,c="")=>`<button type="button" class="hs ${c}" ${attr}><span>${l}</span><b>${b}</b><span>${sub}</span></button>`,ln=(a,b)=>`<span class="l"><span>${esc(a)}</span>${b!=null?`<span>${b}</span>`:""}</span>`;
   const acc=balAccRows(balances()),bank=acc.reduce((a,r)=>a+num(r.amount),0),net=bank+owedSum-debtSum,due=accDue(),dr=allDrafts(),we=warrExpiring(),chk=invToCheck().length,bo=billsOpen(),late=bo.filter(billLate).length,M=marketing(),wlog=M.log[weekSat(0)]||{},mk=M.channels.filter(c=>wlog[c]).length;
@@ -976,7 +986,7 @@ function home(){
    ${sq('data-go="debts" data-f="tax"',"🏛️ מיסים",ils(tax.reduce((a,d)=>a+num(d.amount),0)),tax.length?one(tax.length,"חוב אחד","חובות"):"אין חובות",tax.length?"warn":"")}
    ${sq('data-go="bills" data-f="open"',"🧾 לתשלום",ils(bo.reduce((a,b)=>a+num(b.amount),0)),late?late+" באיחור":"דוחות: "+bo.length,late?"bad":bo.length?"warn":"")}
    ${sq('data-go="drafts"',"📝 טיוטות",dr.length||"אין",dr.length?ils(dr.reduce((t,d)=>t+d.net,0)):"חשבוניות",dr.length?"warn":"")}
-   ${sq(due?`data-accdue="${due.p}"`:'data-go="invoices" data-f="all"',"📦 לרו״ח",due?due.n:"✓",chk?chk+" לבדיקה":due?"לשליחה":"הכל נשלח",due||chk?"warn":"good")}
+   ${sq(due?`data-accdue="${due.p}"`:'data-go="invoices" data-f="all"',"📦 לרו״ח",due?due.n:"✓",chk?chk+" לא נקראו":due?"לשליחה":"הכל נשלח",due||chk?"warn":"good")}
    ${sq('data-go="finance"',"📈 הכנסות",ils(income),"חשבוניות "+y4,"good")}
    ${sq('data-go="expenses"',"📉 הוצאות",ils(expY),"שנת "+y4)}
    ${sq('data-go="finance"',"💰 רווח",ils(profit),"כספים "+y4)}
@@ -990,17 +1000,14 @@ function home(){
   const todo=[due&&act(`data-accdue="${due.p}"`,"📦","מסמכים לרואת החשבון",due.n),chk&&act('data-go="invoices" data-f="check"',"📎","חשבוניות ספקים לאישור",chk),
     late&&act('data-go="bills" data-f="open"',"🧾","תשלומים באיחור",late,"bad"),tax.length&&act('data-go="debts" data-f="tax"',"🏛️","מיסים לתשלום",ils(tax.reduce((a,d)=>a+num(d.amount),0)),"warn"),
     unknown.length&&act('data-go="jobs" data-f="unknown"',"❓","עבודות לסמן אם שולמו",unknown.length),dr.length&&act('data-go="drafts"',"📝","טיוטות חשבונית",dr.length)].filter(Boolean);
-  const top=`<div class="htop"><div class="g"><b>${greeting()}</b><span>${esc(heLongDate())}</span></div><button type="button" data-voice aria-label="לדבר – להוסיף משימות, עבודות ופרויקטים">🎤</button><button type="button" data-new="tasks" aria-label="משימה חדשה">＋</button></div>`;
   const sumT=[calT.length+todayJobs.length+todayProj.length?one(calT.length+todayJobs.length+todayProj.length,"עבודה אחת","עבודות"):"",nowT.length?one(nowT.length,"משימה אחת","משימות"):""].filter(Boolean).join(" · ")||"יום נקי 👌";
-  const big=(attr,l,b,sub,c="")=>`<button type="button" class="hm ${c}" ${attr}><span>${l}</span><b>${b}</b><span>${sub}</span></button>`;
-  const cards=big('data-go="debts" data-f="owed"',"חייבים לי",ils(owedSum),P.clients.length+" לקוחות","good")+big(`data-go="quotes" data-f="${dueQ.length?"due":"active"}"`,"הצעות מחיר",ils(quotes.reduce((a,d)=>a+num(d.amount),0)),dueQ.length?`☀️ ${dueQ.length} לחזור היום`:quotes.length+" פתוחות");
-  const day=`<button type="button" class="hm wide" data-home="today"><span>📅 היום</span><b>${sumT}</b>${names.slice(0,2).map(n=>`<span class="ln">${esc(n)}</span>`).join("")}<span class="ln tm">📆 <strong>מחר:</strong> ${tmrN?esc(tmrTx[0])+(tmrN>1?" ועוד "+(tmrN-1):""):"פנוי"}</span></button>`;
   const box=(attr,i,c,l,b,sub="",k="")=>`<button type="button" class="hx" ${attr}><span class="hl"><i class="${c}">${i}</i>${l}</span><b${k?` style="color:var(--${k})"`:""}>${b}</b><small>${sub}</small></button>`,first=todayJobs.length||todayProj.length||calT.length?names[0]:"";
-  const vp=pStart(ymNow()),vIn=d=>{const m=String(d||"").slice(0,7);return m===vp||m===ymAdd(vp,1)},vat=billed(vIn)*VATR-taxSum(expCounted().filter(x=>vIn(x.date))).vat,taxS=tax.reduce((a,d)=>a+num(d.amount),0);
-  return `<div class="hone calm">${top}
+  const vp=pStart(ymNow()),vat=vatOf(vp).pay,taxS=tax.reduce((a,d)=>a+num(d.amount),0),hm=m=>HE_M[+m.slice(5)-1].slice(0,3)+"׳";
+  return `<div class="hone calm">
    <button type="button" class="hday" data-home="today"><span>היום</span><b>${sumT}</b>${first?`<span class="ln">${esc(first)}</span>`:""}<span class="tm">מחר · ${tmrN?esc(tmrTx[0])+(tmrN>1?" ועוד "+(tmrN-1):""):"פנוי"}</span></button>
+   <div class="bar hsr"><input id="gq" type="search" placeholder="🔍 חיפוש: לקוח, עבודה, הצעה, טלפון" aria-label="חיפוש כללי"></div><div id="gresults"></div>
    <div class="hnet"><button type="button" data-home="bal"><span>מצב נטו</span><b style="color:var(--${net<0?"bad":"good"})">${ilsSigned(net)}</b></button><button type="button" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b></button><button type="button" data-go="debts" data-f="open"><span>אני חייב</span><b>${ils(debtSum)}</b></button></div>
-   <div class="h2">${box('data-go="tasks"',"✅","g","משימות",tasks.length,nowT.length?nowT.length+" להיום":"פתוחות")}${box(`data-go="quotes" data-f="${dueQ.length?"due":"active"}"`,"📄","b","הצעות מחיר",ils(quotes.reduce((a,d)=>a+num(d.amount),0)),quotes.length+" פתוחות")}${box('data-go="debts" data-f="tax"',"🏛️","r","מיסים לתשלום",ils(taxS),(vat<0?"מע״מ להחזר":"מע״מ בדרך")+" כ-"+ils(Math.abs(vat)),taxS?"warn":"")}${box('data-go="finance"',"📈","o","הכנסות "+y4,ils(income),"רווח מעבודות "+ils(profit))}</div>
+   <div class="h2">${box('data-go="tasks"',"✅","g","משימות",tasks.length,nowT.length?nowT.length+" להיום":"פתוחות")}${box(`data-go="quotes" data-f="${dueQ.length?"due":"active"}"`,"📄","b","הצעות מחיר",ils(quotes.reduce((a,d)=>a+num(d.amount),0)),quotes.length+" פתוחות")}${box(`data-vat="${vp}"`,"🏛️","r","מע״מ "+hm(vp)+"–"+hm(ymAdd(vp,1)),ils(Math.abs(vat))+(vat<0?" להחזר":""),taxS?"ועוד חוב מיסים "+ils(taxS):"עד עכשיו","warn")}${box('data-go="finance"',"📈","o","הכנסות "+y4,ils(income),"רווח מעבודות "+ils(profit))}</div>
    <button type="button" class="hmore" data-home="more">כל הנתונים ›</button></div>`;
 }
 /* ---------- finance dashboard ---------- */
@@ -1021,7 +1028,7 @@ function financeView(){
   const bill=billed(finInPeriod),outVat=bill*VATR;
   const expP=expCounted().filter(x=>finInPeriod(x.date));
   const expTotal=expP.reduce((a,x)=>a+num(x.amount),0);
-  const zT=taxSum(expP),inVat=zT.vat,docVat=expP.reduce((a,x)=>a+num(x.vat),0);
+  const zT=taxSum(expP),inVat=taxSum(expP.filter(x=>x._inv)).vat,docVat=expP.reduce((a,x)=>a+num(x.vat),0);
   const expNet=expTotal-inVat;
   const vatPay=outVat-inVat;
   const profit=jobsP.reduce((a,j)=>a+profitOf(j),0);
@@ -1410,7 +1417,7 @@ function listView(k){
   const extra=k==="stock"?`<div class="bar"><label class="btn" style="flex:1;text-align:center;cursor:pointer">🤖 צילום מדבקה (AI)<input type="file" accept="image/*" id="aiFile" hidden></label><button class="btn ghost" type="button" id="scanBtn">📷 ברקוד</button></div><div class="bar"><button class="btn ghost" type="button" id="pullItems" style="flex:1">משיכת פריטים מ-Morning</button></div>`:"";
   return `<div class="bar"><h2 style="flex:1">${VIEW_LABELS[k]||k}</h2>${k==="expenses"?`<label class="btn ghost" style="cursor:pointer">📎 חשבונית<input type="file" accept="application/pdf,image/*" id="invFile" hidden></label>`:""}${k==="jobs"?"":`<button class="btn${k==="stock"?" ghost":""}" type="button" data-new="${k}">+ ${SCHEMA[k].title}</button>`}</div>${k==="jobs"?`<div class="bar"><button class="btn" type="button" data-new="jobs" style="flex:1">+ הוספת עבודה</button><button class="btn ghost" type="button" data-new="projects" style="flex:1">+ הוספת פרויקט</button></div>`:""}
   ${extra}
-  ${k==="expenses"?`<button class="btn" type="button" data-go="invoices" style="width:100%">📦 מסמכים לרואת החשבון${invToCheck().length?` · ${invToCheck().length} לבדיקה`:""}</button>`:""}
+  ${k==="expenses"?`<button class="btn" type="button" data-go="invoices" style="width:100%">📦 מסמכים לרואת החשבון${invToCheck().length?` · ${invToCheck().length} לא נקראו טוב`:""}</button>`:""}
   <div class="bar"><input id="q" type="search" placeholder="חיפוש" aria-label="חיפוש"></div>
   ${CF[k]&&!(k==="jobs"&&hubMode())?cfiltHtml(k):""}
   ${(()=>{const b=a=>`<div class="filters" role="group" aria-label="סינון">${a.map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}</div>`;if(k!=="jobs")return b(FILTERS[k]);
@@ -1665,7 +1672,7 @@ function expCatView(){
   <div class="hcard ec"><div class="seg" role="group" aria-label="תקופה">${P.map(([v,l])=>`<button type="button" data-ecper="${v}" aria-pressed="${v===ecPer}">${l}</button>`).join("")}</div><span class="ect">סה״כ הוצאתי</span><b class="ecs">${ils(tot)}</b>
    ${g.map(({c,l,s})=>`<button type="button" class="ecr" data-ecopen="${c[0]}" aria-expanded="${ecOpen===c[0]}"><span>${c[1]} ${c[2]}</span><b>${ils(s)}</b><i><u style="width:${Math.max(2,Math.round(Math.max(0,s)/mx*100))}%"></u></i><small>${tot>0?Math.round(s/tot*100)+"% · ":""}${l.length===1?"הוצאה אחת":l.length+" הוצאות"}</small></button>${ecOpen===c[0]?`<div class="ecl">${l.slice().sort((p,r)=>(r.date||"").localeCompare(p.date||"")).map(x=>`<div class="eci"><button type="button" ${x._inv?`data-inv="${esc(x._inv.id)}"`:`data-edit="expenses" data-id="${esc(x.id)}"`}><span>${esc(x.vendor||x.cat||"הוצאה")}</span><small>${esc([x.date?heDate(x.date):"",x.for_job].filter(Boolean).join(" · "))}</small></button><b>${ils(x.amount)}</b><button type="button" data-eccat="${esc(x.id)}" aria-label="שינוי קטגוריה">🏷️</button></div>`).join("")}</div>`:""}`).join("")||`<div class="empty">אין הוצאות בתקופה הזאת.</div>`}</div>
   ${ecPer!=="all"&&und.length?`<div class="note" style="margin:0">הוצאות בלי תאריך (${und.length}, ${ils(sum(und))}) נספרות רק תחת ״הכל״.</div>`:""}
-  <button class="btn ghost" type="button" data-go="invoices">📦 מסמכים לרואת החשבון${nc?` · ${nc} לבדיקה`:""}</button>`}
+  <button class="btn ghost" type="button" data-go="invoices">📦 מסמכים לרואת החשבון${nc?` · ${nc} לא נקראו טוב`:""}</button>`}
 function ecatSheet(id){
   const x=expAll().list.find(e=>e.id===id);if(!x)return;const el=$("#sheet"),cur=expCat(x),same=expAll().list.filter(e=>eVen(e)===eVen(x)).length;
   el.innerHTML=`<form id="edit" novalidate><h3>🏷️ ${esc(x.vendor||"הוצאה")}</h3><div class="note">${ils(x.amount)}${x.date?" · "+heDate(x.date):""}</div>${same>1?`<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" id="ecAll" style="width:22px;height:22px"> לכל ${same} ההוצאות של הספק הזה</label>`:""}
@@ -1675,7 +1682,7 @@ function ecatSheet(id){
     const c=e.target.closest("[data-ec]");if(!c||busy)return;busy=true;const m={...(kvGet("ecats")||{})},every=$("#ecAll")&&$("#ecAll").checked;
     if(every){expAll().list.forEach(o=>{if(eVen(o)===eVen(x))delete m[o.id]});m[eVen(x)]=c.dataset.ec}else m[x.id]=c.dataset.ec;
     if(await kvSet("ecats",m)){el.hidden=true;toast("עודכן ✓");render()}else{busy=false;toast("לא נשמר. נסה שוב.")}}}
-function expInvRow(x){const v=x._inv,p=[x._pay?`<span class="pill">קבלה · לא נספרת</span>`:`<span class="pill">${catIcon(x)}</span>`,needChk(v)?`<span class="pill warn">לבדיקה</span>`:"",v.sent_at?`<span class="pill good">לרו״ח ✓</span>`:""].filter(Boolean).join(" ");
+function expInvRow(x){const v=x._inv,p=[x._pay?`<span class="pill">קבלה · לא נספרת</span>`:`<span class="pill">${catIcon(x)}</span>`,needChk(v)?`<span class="pill warn">לא נקרא טוב</span>`:"",v.sent_at?`<span class="pill good">לרו״ח ✓</span>`:""].filter(Boolean).join(" ");
   return `<button type="button" class="row lb" data-inv="${esc(v.id)}"><span class="t">${esc(x.vendor)}</span><span class="n"${x._pay?' style="opacity:.5"':""}>${x.amount!=null?ils(x.amount):"—"}</span><span class="s">${esc([x.for_job,x.date?heDate(x.date):"",v.doc_number&&x.notes?String(x.notes).split(" · ").filter(t=>t.trim()!==String(v.doc_number).trim()).join(" · "):x.notes].filter(Boolean).join(" · "))}</span><span class="p">${p}</span></button>`}
 function row(k,x){
   if(x._inv)return expInvRow(x);
@@ -3820,14 +3827,14 @@ let invMonth=null;
 const ymNow=()=>today().slice(0,7);
 const ymAdd=(ym,d)=>{const [y,m]=ym.split("-").map(Number);const t=new Date(y,m-1+d,1);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")};
 const invAll=()=>(data.invoices||[]);
-// what he uploads himself is approved; documents that came by mail, or were read badly, wait for a check
+// no approval step: every document counts and goes to the accountant, who approves. Only one that was read badly is flagged
 const invBad=x=>x.amount==null||!x.doc_date||x.doc_date>addDays(today(),1)||x.doc_date<addDays(String(x.received_at||x.created_at||today()).slice(0,10),-200);
-const needChk=x=>x.status==="לבדיקה"&&(x.source!=="ידני"||invBad(x));
+const needChk=x=>x.status==="לבדיקה"&&invBad(x);
 const invToCheck=()=>invAll().filter(x=>x.kind==="expense"&&needChk(x));
 const accountant=()=>((data.app_settings||[]).find(s=>s.key==="accountant_email")||{}).value||"";
 function invRow(x){
   const s=[x.doc_date?heDate(x.doc_date):"",[x.doc_type,x.doc_number].filter(Boolean).join(" "),x.description].filter(Boolean).join(" · ");
-  const p=[x.status==="מאושר"||x.status==="לבדיקה"&&!needChk(x)?`<span class="pill good">מאושר</span>`:x.status==="לא רלוונטי"?`<span class="pill">${x.kind==="income"?"הכנסה שלי":"לא חשבונית"}</span>`:`<span class="pill warn">לבדיקה</span>`,
+  const p=[x.status==="מאושר"||x.status==="לבדיקה"&&!needChk(x)?"":x.status==="לא רלוונטי"?`<span class="pill">${x.kind==="income"?"הכנסה שלי":"לא חשבונית"}</span>`:`<span class="pill warn">לא נקרא טוב</span>`,
     x.morning_state==="נשלח"?`<span class="pill good">Morning ✓</span>`:x.morning_state==="שגיאה"?`<span class="pill bad">Morning ✗</span>`:"",
     x.sent_at?`<span class="pill good">לרו״ח ✓</span>`:"",(()=>{const e=expAll().syn.find(e=>e._inv.id===x.id);if(!e)return "";if(e._pay)return `<span class="pill">לא נספרת</span>`;const k=taxKind(e);return k==="רכב"?`<span class="pill">🚗 רכב</span>`:k==="לא מוכר"?`<span class="pill">לא מוכר</span>`:""})(),/⚠/.test(x.notes||"")?`<span class="pill bad">לבדוק</span>`:"",x.source==="ידני"?`<span class="pill">ידני</span>`:""].filter(Boolean).join(" ");
   return `<button type="button" class="row lb" data-inv="${esc(x.id)}"><span class="t">${esc(x.supplier||x.from_name||"ספק לא ידוע")}</span><span class="n">${x.amount!=null?ils(x.amount):"—"}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button>`;
@@ -3835,6 +3842,18 @@ function invRow(x){
 const pStart=ym=>{const [y,m]=ym.split("-").map(Number);return y+"-"+pad2(m-(m+1)%2)};
 const pLabel=p=>{const [y,m]=p.split("-").map(Number);return `${HE_M[m-1]}–${HE_M[m]} ${y}`};
 const pDocs=p=>invLive().filter(x=>x.month===p||x.month===ymAdd(p,1)).sort((a,b)=>String(a.doc_date||a.received_at||"").localeCompare(String(b.doc_date||b.received_at||"")));
+const vatDocs=p=>data.morning_docs.filter(d=>[305,320,330].includes(d.type)&&[p,ymAdd(p,1)].includes(String(d.doc_date||"").slice(0,7))).sort((a,b)=>String(b.doc_date).localeCompare(String(a.doc_date)));
+const docVat=d=>(d.type===330?-Math.abs(num(d.amount)):num(d.amount))/(1+VATR)*VATR;
+function vatOf(p){const out=vatDocs(p),o=out.reduce((a,d)=>a+docVat(d),0),i=accSum(pDocs(p)).tax.vat;return {p,out,o,i,pay:o-i}}
+let vatP="";
+function vatView(){
+  const p=vatP||pStart(ymNow()),V=vatOf(p),S=accSum(pDocs(p)),run=p===pStart(ymNow());
+  return `<div style="display:grid;gap:12px"><div class="bar"><button class="btn ghost" type="button" data-home="">→ בית</button><h2 style="flex:1">מע״מ</h2></div>
+   <div class="bar" style="align-items:center"><button class="btn ghost" type="button" data-vat="${ymAdd(p,2)}" ${run?"disabled":""} aria-label="החודשיים הבאים">→</button><h3 style="flex:1;text-align:center;margin:0">${pLabel(p)}</h3><button class="btn ghost" type="button" data-vat="${ymAdd(p,-2)}" aria-label="החודשיים הקודמים">←</button></div>
+   <div class="list"><div class="sum plain"><span>מע״מ מהחשבוניות שהוצאת (${V.out.length})</span><span>${ils2(V.o)}</span></div><div class="sum plain"><span>פחות מע״מ מההוצאות (${S.n} מסמכים)</span><span>${ils2(V.i)}</span></div><div class="sum"><span>${V.pay<0?"להחזר":run?"לתשלום עד עכשיו":"לתשלום"}</span><span style="font-size:19px">${ils2(Math.abs(V.pay))}</span></div></div>
+   <div class="note" style="margin:0">מתעדכן לבד עם כל חשבונית שיוצאת או נכנסת. על הרכב מתקזזים ${carVat()>.5?"2/3":"1/4"} מהמע״מ. הסכום הסופי אצל רואת החשבון.</div>
+   <h2>חשבוניות שהוצאת</h2><div class="list">${V.out.map(d=>`<a class="row lb" href="${esc(d.url||"#")}" target="_blank" rel="noopener"><span class="t">${esc(canon(d.client)||d.client||"")}</span><span class="n">מע״מ ${ils(docVat(d))}</span><span class="s">${esc([heDate(d.doc_date),`${d.type_name||""} ${d.number||""}`,ils(d.amount)+" כולל מע״מ"].join(" · "))}</span><span class="p"></span></a>`).join("")||`<div class="empty">לא הוצאת חשבוניות בתקופה הזאת.</div>`}</div>
+   <button class="btn ghost" type="button" data-go="invoices">📦 מסמכי ההוצאות לרואת החשבון</button></div>`}
 // the two months to send now: the running ones in their last three days, otherwise the ones that ended
 function accDue(){const cur=pStart(ymNow()),p=addDays(today(),3).slice(0,7)>ymAdd(cur,1)?cur:ymAdd(cur,-2),n=pDocs(p).filter(x=>x.file_path&&!x.sent_at).length;return n?{p,n}:null}
 let accOff=new Set(),accFor="",accFile=null;
@@ -3853,9 +3872,9 @@ function invView(){
    <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <div class="tile"><span>הוצאות</span><b>${ils(S.sum)}</b><span>${all.length} מסמכים</span></div>
     <div class="tile"><span>מע״מ לקיזוז</span><b>${ils(S.tax.vat)}</b><span>מתוך ${ils(S.vat)}</span></div>
-    <div class="tile ${invToCheck().length?"warn":"good"}"><span>לבדיקה</span><b>${invToCheck().length}</b><span>בכל החודשים</span></div></div>
+    <button type="button" class="tile warn" data-vat="${invMonth}"><span>מע״מ לתשלום</span><b>${ils(vatOf(invMonth).pay)}</b><span>איך חושב ›</span></button></div>
    ${log?`<div class="note">✓ נשלח לרואת החשבון ב־${new Date(log.at).toLocaleDateString("he-IL")} (${log.n} מסמכים${log.to?" · "+esc(log.to):""})</div>`:""}
-   <div class="filters" role="group" aria-label="סינון">${[["all","המסמכים"],["check","לבדיקה"],["no","לא רלוונטי"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===f}">${l}</button>`).join("")}${f==="all"&&all.length?`<button type="button" class="chipbtn" id="accAll">${pick.length?"ניקוי הבחירה":"לבחור הכל"}</button>`:""}</div>
+   <div class="filters" role="group" aria-label="סינון">${[["all","המסמכים"],...(invToCheck().length?[["check","לא נקראו טוב"]]:[]),["no","לא רלוונטי"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===f}">${l}</button>`).join("")}${f==="all"&&all.length?`<button type="button" class="chipbtn" id="accAll">${pick.length?"ניקוי הבחירה":"לבחור הכל"}</button>`:""}</div>
    <div class="list">${items.length?items.map(x=>`<div style="display:flex;border-top:1px solid var(--line)">${chk(x)}<div style="flex:1;min-width:0">${invRow(x)}</div></div>`).join(""):`<div class="empty">${f==="check"?"אין חשבוניות לבדיקה 👌":"אין כאן מסמכים."}</div>`}</div>
    <div id="accBox">${accBox()}</div>
    ${carBox(S.tax)}
@@ -3871,7 +3890,7 @@ function accBox(){
   const a=accPick(),S=accSum(a),un=a.filter(needChk).length;
   if(accFile&&accFile.key===a.map(x=>x.id).join())return `<div class="list" style="padding:12px;display:grid;gap:8px;margin-top:10px"><b>✓ הקובץ מוכן · ${a.length} מסמכים · ${accFile.pages} עמודים · ${(accFile.file.size/1048576).toFixed(1)}MB</b>${accFile.bad.length?`<div class="note" style="margin:0">⚠ לא נכנסו לקובץ: ${esc(accFile.bad.join(", "))}</div>`:""}
     <button class="btn wa" type="button" id="accShare">📲 שליחה (וואטסאפ, מייל…)</button><div class="bar" style="margin:0"><button class="btn ghost" type="button" id="accOpen" style="flex:1">👁️ פתיחה</button><button class="btn ghost" type="button" id="accMail" style="flex:1">✉️ מייל לרו״ח</button></div></div>`;
-  return `<button class="btn" type="button" id="accMake" style="width:100%;margin-top:10px" ${a.length?"":"disabled"}>📦 הכנת קובץ מרוכז (${a.length})</button>${a.length?`<div class="note">${ils(S.sum)} כולל מע״מ · מע״מ לקיזוז ${ils(S.tax.vat)}${un?` · ${un} מהם עוד לא אושרו`:""}</div>`:""}`}
+  return `<button class="btn" type="button" id="accMake" style="width:100%;margin-top:10px" ${a.length?"":"disabled"}>📦 הכנת קובץ מרוכז (${a.length})</button>${a.length?`<div class="note">${ils(S.sum)} כולל מע״מ · מע״מ לקיזוז ${ils(S.tax.vat)}${un?` · ${un} לא נקראו טוב`:""}</div>`:""}`}
 const accRefresh=()=>{const b=$("#accBox");if(b)b.innerHTML=accBox()};
 // one PDF: a summary table, then every document in order
 async function accBuild(list,p,step){
@@ -4081,13 +4100,13 @@ function invSheet(id){
    ${x.subject?`<div class="note">מהמייל: ${esc(x.from_name||x.from_email||"")} · ${esc(x.subject)}</div>`:""}
    ${x.kind!=="expense"?`<div class="note">ה-AI סימן את זה כ${x.kind==="income"?"מסמך שאתה הוצאת (הכנסה)":"לא חשבונית"}. אם זו כן הוצאה – לחץ "אישור".</div>`:""}
    ${x.morning_err?`<div class="note">Morning: ${esc(x.morning_err)}</div>`:""}
-   ${x.status==="לבדיקה"&&x.doc_date&&(x.doc_date>addDays(today(),1)||x.doc_date<addDays(String(x.received_at||x.created_at||today()).slice(0,10),-200))?`<div class="note" style="color:var(--bad)">⚠ התאריך שנקרא הוא ${heDate(x.doc_date)}. כדאי להשוות למסמך לפני האישור.</div>`:""}
+   ${x.status==="לבדיקה"&&x.doc_date&&(x.doc_date>addDays(today(),1)||x.doc_date<addDays(String(x.received_at||x.created_at||today()).slice(0,10),-200))?`<div class="note" style="color:var(--bad)">⚠ התאריך שנקרא הוא ${heDate(x.doc_date)}. כדאי להשוות למסמך.</div>`:""}
    <button class="btn ghost" type="button" id="invFileOpen">📄 פתיחת הקובץ</button>
    <div class="pair">${fld(F[0])}${fld(F[1])}</div><div class="pair">${fld(F[2])}${fld(F[3])}</div><div class="pair">${fld(F[4])}${fld(F[5])}</div>${fld(F[6])}${fld(F[7])}
    <div class="f"><label for="iTaxK">סוג ההוצאה למס</label><select id="iTaxK">${TAXK.map(([v,t])=>`<option value="${v}" ${v===tk0?"selected":""}>${t}</option>`).join("")}</select></div><div class="note" id="iTaxN" style="margin:0 0 8px"></div>
    ${lk.length?`<div class="note">📎 כבר רשום בעלויות: ${lk.map(e=>`${esc(e.for_job||e.vendor||"")} ${ils(e.amount)}`).join(" · ")}</div>`:`<div class="f"><label for="iFor">לקוח / פרויקט (נכנס לעלויות שלו)</label><input id="iFor" type="text" list="iForL" autocomplete="off" value="${esc(for0)}"><datalist id="iForL">${clientsAll().map(c=>`<option value="${esc(c.name)}">`).join("")}</datalist></div>`}
    ${fld(F[8])}
-   <div class="acts2"><div class="actions"><button class="btn" type="submit" data-st="מאושר">✓ אישור ושמירה</button><button class="btn ghost" type="submit" data-st="">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button></div>
+   <div class="acts2"><div class="actions"><button class="btn" type="submit" data-st="מאושר">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button></div>
    <div class="actions"><button class="btn ghost" type="button" id="invNo">${x.status==="לא רלוונטי"?"להחזיר לבדיקה":"לא רלוונטי"}</button><button class="btn ghost" type="button" id="invAi">🤖 לקרוא שוב</button>${x.morning_state!=="נשלח"?`<button class="btn ghost" type="button" id="invOneM">ל-Morning</button>`:""}<button class="btn danger" type="button" data-del>מחיקה</button></div></div></form>`;
   el.hidden=false;
   const form=$("#edit");let st="";
@@ -4306,6 +4325,7 @@ document.addEventListener("click",async e=>{
     else if(v[0]==="m"){finM=Number(v.slice(1));finScope="month"}
     render();return}
   const bil=e.target.closest("[data-bill]");if(bil){billSheet(bil.dataset.bill||null,bil.dataset.kind);return}
+  const vt=e.target.closest("[data-vat]");if(vt){if(homeOpen!=="vat"||tab!=="home")deeper();vatP=vt.dataset.vat;tab="home";homeOpen="vat";render();window.scrollTo(0,0);return}
   const ho=e.target.closest("[data-home]");if(ho){if(ho.dataset.home)deeper();homeOpen=ho.dataset.home;balEdit=false;render();window.scrollTo(0,0);return}
   const g=e.target.closest("[data-go]");if(g){e.preventDefault();if(g.dataset.f)filt[g.dataset.go]=g.dataset.f;go(g.dataset.go);return}
   const n=e.target.closest("[data-new]");if(n&&n.dataset.new==="jobs"){newJobSheet();return}if(n){openSheet(n.dataset.new);return}
@@ -4325,7 +4345,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v137";
+const APP_VER="aharon-app-v138";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
