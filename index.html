@@ -1279,15 +1279,15 @@ function newQuoteSheet(pre={}){
   el.hidden=false;
   const form=$("#nq");if(pre.lines&&pre.lines.length&&!old)form.dataset.dirty="1";
   /* an existing client is recognised by any of his names and his details fill in; a new one opens the fields to fill */
-  const CF=[["phone","#nqP"],["tax","#nqT2"],["email","#nqE"],["address","#nqA"]],auto={};let more=false;
-  const who=n=>{n=normName(n);if(!n)return null;const k=canon(n),c=clientsAll().find(x=>x.name===k),M=morningClients(),m=M.find(x=>normName(x.name)===n)||M.find(x=>canon(x.name)===k);
-    return c||m?{name:c?c.name:m.name,mn:m?m.name:"",phone:(c&&c.phone)||(m&&m.phone)||"",email:(c&&c.client_email)||(m&&m.emails&&m.emails[0])||"",address:(m&&m.address)||(c&&c.address)||"",tax:clientTax(n)||""}:null};
+  const CF=[["phone","#nqP"],["tax","#nqT2"],["email","#nqE"],["address","#nqA"]],auto={};let more=false,mName="";
+  const who=n=>{n=normName(n);if(!n)return null;const k=canon(n),c=clientsAll().find(x=>x.name===k),M=morningClients(),all=M.filter(x=>canon(x.name)===k),m=M.find(x=>normName(x.name)===n)||all.find(x=>x.name===mName)||(all.length===1?all[0]:null);
+    return c||m||all.length?{name:c?c.name:(m||all[0]).name,mn:m?m.name:"",opts:!M.some(x=>normName(x.name)===n)&&all.length>1?all.map(x=>x.name):[],phone:(c&&c.phone)||(m&&m.phone)||"",email:(c&&c.client_email)||(m&&m.emails&&m.emails[0])||"",address:(m&&m.address)||(c&&c.address)||"",tax:clientTax(n)||""}:null};
   const pick=()=>{const n=normName($("#nqC").value),c=who(n),S=$("#nqS");
     CF.forEach(([k,q])=>{const i=$(q);if(!i.value||i.value===auto[k]){i.value=c?c[k]:"";auto[k]=i.value}});
     S.hidden=!n;$("#nqX").hidden=!n||(!!c&&!more);if(!n)return;
     const mis=c?CF.filter(([k,q])=>k!=="tax"&&!$(q).value).map(([k])=>({phone:"טלפון",email:"מייל",address:"כתובת"})[k]):[];
-    S.className="nqs "+(c?"ok":"new");S.innerHTML=c?`<span><b>✓ לקוח קיים</b><small>${esc([$("#nqP").value,$("#nqE").value,$("#nqA").value].filter(Boolean).join(" · ")||"אין פרטים שמורים")}${mis.length?` · חסר ${mis.join(", ")}`:""}${c.mn&&normName(c.mn)!==n?`<br>ההצעה תצא על שם: ${esc(c.mn)}`:""}</small></span><button type="button" class="btn ghost" data-nqm>${more?"סגירה":"פרטים"}</button>`:`<span><b>לקוח חדש</b><small>נפתח כרטיס ב-Morning עם ההצעה. חובה רק שם. המייל לא נשלח ללקוח.</small></span>`};
-  $("#nqC").addEventListener("input",()=>{more=false;pick()});$("#nqS").onclick=e=>{if(e.target.closest("[data-nqm]")){more=!more;pick()}};pick();
+    S.className="nqs "+(c?"ok":"new");S.innerHTML=c?`<span><b>✓ לקוח קיים</b><small>${esc([$("#nqP").value,$("#nqE").value,$("#nqA").value].filter(Boolean).join(" · ")||"אין פרטים שמורים")}${mis.length?` · חסר ${mis.join(", ")}`:""}${c.mn&&normName(c.mn)!==n?`<br>ההצעה תצא על שם: ${esc(c.mn)}`:""}</small></span><button type="button" class="btn ghost" data-nqm>${more?"סגירה":"פרטים"}</button>${c.opts.length?`<div class="filters" style="flex-basis:100%;margin:0" role="group" aria-label="השם ב-Morning"><small style="flex-basis:100%">יש לו כמה שמות ב-Morning. על איזה שם להוציא?</small>${c.opts.map(o=>`<button type="button" class="chipbtn" data-nqn="${esc(o)}" aria-pressed="${o===c.mn}">${esc(o)}</button>`).join("")}</div>`:""}`:`<span><b>לקוח חדש</b><small>נפתח כרטיס ב-Morning עם ההצעה. חובה רק שם. המייל לא נשלח ללקוח.</small></span>`};
+  $("#nqC").addEventListener("input",()=>{more=false;mName="";pick()});$("#nqS").onclick=e=>{const o=e.target.closest("[data-nqn]");if(o){mName=o.dataset.nqn;pick();return}if(e.target.closest("[data-nqm]")){more=!more;pick()}};pick();
   const rows=()=>[...form.querySelectorAll(".iline")];
   const val=(r,k)=>r.querySelector(`[data-l="${k}"]`).value;
   const lines=()=>rows().map(r=>({description:val(r,"description").trim(),quantity:num(val(r,"quantity"))||1,price:num(val(r,"price")),cost:val(r,"cost")===""?null:num(val(r,"cost"))})).filter(l=>l.description&&l.price);
@@ -1328,7 +1328,7 @@ function newQuoteSheet(pre={}){
       const n=$("#nqNote");n.hidden=false;n.innerHTML=`נקראו ${ls.length} פריטים${c.total?` · המתחרה${c.name?" ("+esc(c.name)+")":""}: ${ils(c.total)} לפני מע״מ`:""}${d.notes?"<br>"+esc(d.notes):""}<br><b>תבדוק כל שורה ותתקן לפני יצירה.</b>`;
       form.dataset.dirty="1";tot();toast("הטיוטה מוכנה – תבדוק ותתקן")}catch(e){toast(e.message||"שגיאה")}
     btn.disabled=false;btn.textContent="🤖 קריאת הקבצים והכנת טיוטה"};
-  const check=b=>{if(!b.client){toast("חסר שם לקוח");return false}if(!b.lines.length){toast("צריך לפחות שורה אחת עם תיאור ומחיר");return false}return true};
+  const check=b=>{if(!b.client){toast("חסר שם לקוח");return false}{const w=who($("#nqC").value);if(w&&w.opts.length&&!w.mn){toast("לבחור על איזה שם להוציא את ההצעה");$("#nqS").scrollIntoView({block:"center"});return false}}if(!b.lines.length){toast("צריך לפחות שורה אחת עם תיאור ומחיר");return false}return true};
   $("#nqPrev").onclick=async()=>{const b=body();if(!check(b))return;const w=window.open("","_blank");toast("מכין תצוגה מקדימה…");
     const r=await call({...b,action:"quote_preview"});if(!r.ok||!r.pdf){if(w)w.close();toast(r.message||"התצוגה לא נפתחה");return}openPdf64(r.pdf,w)};
   form.onsubmit=async e=>{e.preventDefault();const b=body();if(!check(b))return;
@@ -4470,7 +4470,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v147";
+const APP_VER="aharon-app-v148";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
