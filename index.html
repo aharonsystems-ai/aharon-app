@@ -518,8 +518,10 @@ function carBox(z){const c=z.car;return c.n?`<section class="list" aria-label="�
    <div class="sum"><span>הוצאה מוכרת למס הכנסה (45%)</span><span style="color:var(--good)">${ils2(c.it)}</span></div>
    <div style="padding:10px 14px">${carPick()}</div>
    <div class="note" style="margin:0;font-size:12.5px;border-radius:0">45% הוא המינימום למס הכנסה. החישוב הסופי, מול שווי השימוש ברכב, אצל רואת החשבון.</div></section>`:""}
-const jobCost=x=>!x._inv&&x.kind==="פרויקט",bareFuel=x=>!x._inv&&/^(דלק|תדלוק|בנזין|סולר)/.test(String(x.vendor||"").trim());
-const expCounted=()=>{const A=expAll();return A.list.filter(x=>!x._pay&&!A.link.has(x.id)&&!jobCost(x)&&!bareFuel(x))};
+const worker=x=>!x._inv&&expCat(x)==="עובדים",hasSlip=x=>!!(kvGet("wslip")||{})[x.id];
+const wDate=x=>{if(x.date||!x.for_job)return x;const c=canon(x.for_job),d=data.jobs.filter(j=>j.date&&(canon(j.place||"")===c||canon(j.client||"")===c)).map(j=>j.date).sort();return d.length&&d[0].slice(0,4)===d[d.length-1].slice(0,4)?{...x,date:d[d.length-1],_jd:1}:x};
+const jobCost=x=>!x._inv&&x.kind==="פרויקט"&&!worker(x),bareFuel=x=>!x._inv&&/^(דלק|תדלוק|בנזין|סולר)/.test(String(x.vendor||"").trim());
+const expCounted=()=>{const A=expAll();return A.list.filter(x=>!x._pay&&!A.link.has(x.id)&&!jobCost(x)&&!bareFuel(x)).map(x=>worker(x)?wDate(x):x)};
 const costsOf=()=>[...data.expenses,...expAll().syn.filter(x=>x.kind==="פרויקט")];
 function jobCosts(j){const keys=[...new Set([canon(j.place||""),canon(j.client||"")].filter(Boolean))];if(!keys.length)return [];return costsOf().filter(x=>x.kind==="פרויקט"&&keys.includes(canon(x.for_job||"")))}
 function jobCostTotal(j){return jobCosts(j).reduce((a,x)=>a+(num(x.amount)-num(x.vat)),0)}
@@ -1691,15 +1693,17 @@ function expCatView(){
   return `<div class="bar"><h2 style="flex:1">הוצאות</h2><label class="btn ghost" style="cursor:pointer">📎 חשבונית<input type="file" accept="application/pdf,image/*" id="invFile" hidden></label><button class="btn" type="button" data-new="expenses">+ הוצאה</button></div>
   <div class="filters" role="group" aria-label="תצוגה">${FILTERS.expenses.map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v==="cat"}">${l}</button>`).join("")}</div>
   <div class="hcard ec"><div class="seg" role="group" aria-label="תקופה">${P.map(([v,l])=>`<button type="button" data-ecper="${v}" aria-pressed="${v===ecPer}">${l}</button>`).join("")}</div><span class="ect">סה״כ הוצאתי</span><b class="ecs">${ils(tot)}</b>
-   ${g.map(({c,l,s})=>`<button type="button" class="ecr" data-ecopen="${c[0]}" aria-expanded="${ecOpen===c[0]}"><span>${c[1]} ${c[2]}</span><b>${ils(s)}</b><i><u style="width:${Math.max(2,Math.round(Math.max(0,s)/mx*100))}%"></u></i><small>${tot>0?Math.round(s/tot*100)+"% · ":""}${l.length===1?"הוצאה אחת":l.length+" הוצאות"}</small></button>${ecOpen===c[0]?`<div class="ecl">${l.slice().sort((p,r)=>(r.date||"").localeCompare(p.date||"")).map(x=>`<div class="eci"><button type="button" ${x._inv?`data-inv="${esc(x._inv.id)}"`:`data-edit="expenses" data-id="${esc(x.id)}"`}><span>${esc(x.vendor||x.cat||"הוצאה")}</span><small>${esc([x.date?heDate(x.date):"",x.for_job].filter(Boolean).join(" · "))}</small></button><b>${ils(x.amount)}</b><button type="button" data-eccat="${esc(x.id)}" aria-label="שינוי קטגוריה">🏷️</button></div>`).join("")}</div>`:""}`).join("")||`<div class="empty">אין הוצאות בתקופה הזאת.</div>`}</div>
+   ${g.map(({c,l,s})=>`<button type="button" class="ecr" data-ecopen="${c[0]}" aria-expanded="${ecOpen===c[0]}"><span>${c[1]} ${c[2]}</span><b>${ils(s)}</b><i><u style="width:${Math.max(2,Math.round(Math.max(0,s)/mx*100))}%"></u></i><small>${tot>0?Math.round(s/tot*100)+"% · ":""}${l.length===1?"הוצאה אחת":l.length+" הוצאות"}</small></button>${ecOpen===c[0]?`<div class="ecl">${l.slice().sort((p,r)=>(r.date||"").localeCompare(p.date||"")).map(x=>`<div class="eci"><button type="button" ${x._inv?`data-inv="${esc(x._inv.id)}"`:`data-edit="expenses" data-id="${esc(x.id)}"`}><span>${esc(x.vendor||x.cat||"הוצאה")}</span><small>${esc([x.date?(x._jd?"לפי העבודה ":"")+heDate(x.date):"",x.for_job,worker(x)?(hasSlip(x)?"תלוש ✓":"בלי מסמך"):""].filter(Boolean).join(" · "))}</small></button><b>${ils(x.amount)}</b><button type="button" data-eccat="${esc(x.id)}" aria-label="שינוי קטגוריה">🏷️</button></div>`).join("")}</div>`:""}`).join("")||`<div class="empty">אין הוצאות בתקופה הזאת.</div>`}</div>
   ${ecPer!=="all"&&und.length?`<div class="note" style="margin:0">הוצאות בלי תאריך (${und.length}, ${ils(sum(und))}) נספרות רק תחת ״הכל״.</div>`:""}
-  <div class="note" style="margin:0">כאן נספרות חשבוניות ותשלומים קבועים. הוצאה שרשמת בתוך עבודה נספרת רק ברווח של אותה עבודה, ודלק נספר רק לפי חשבוניות.</div>
+  <div class="note" style="margin:0">כאן נספרות חשבוניות ותשלומים קבועים. הוצאה שרשמת בתוך עבודה נספרת רק ברווח של אותה עבודה, חוץ מתשלום לעובד שנספר גם כאן. דלק נספר רק לפי חשבוניות.</div>
   <button class="btn ghost" type="button" data-go="invoices">📦 מסמכים לרואת החשבון${nc?` · ${nc} לא נקראו טוב`:""}</button>`}
 function ecatSheet(id){
   const x=expAll().list.find(e=>e.id===id);if(!x)return;const el=$("#sheet"),cur=expCat(x),same=expAll().list.filter(e=>eVen(e)===eVen(x)).length;
   el.innerHTML=`<form id="edit" novalidate><h3>🏷️ ${esc(x.vendor||"הוצאה")}</h3><div class="note">${ils(x.amount)}${x.date?" · "+heDate(x.date):""}</div>${same>1?`<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" id="ecAll" style="width:22px;height:22px"> לכל ${same} ההוצאות של הספק הזה</label>`:""}
+   ${worker(x)?`<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" id="ecSlip" ${hasSlip(x)?"checked":""} style="width:22px;height:22px"> הוצאתי לו תלוש</label>`:""}
    <div class="filters">${ECAT.map(c=>`<button type="button" class="chipbtn" data-ec="${c[0]}" aria-pressed="${c[0]===cur}">${c[1]} ${c[2]}</button>`).join("")}</div><div class="actions"><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
   el.hidden=false;let busy=false;
+  if($("#ecSlip"))$("#ecSlip").onchange=async e=>{const on=e.target.checked,m={...(kvGet("wslip")||{})};if(on)m[x.id]=1;else delete m[x.id];if(await kvSet("wslip",m)){toast("נשמר ✓");render()}else{e.target.checked=!on;toast("לא נשמר. נסה שוב.")}};
   el.onclick=async e=>{if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
     const c=e.target.closest("[data-ec]");if(!c||busy)return;busy=true;const m={...(kvGet("ecats")||{})},every=$("#ecAll")&&$("#ecAll").checked;
     if(every){expAll().list.forEach(o=>{if(eVen(o)===eVen(x))delete m[o.id]});m[eVen(x)]=c.dataset.ec}else m[x.id]=c.dataset.ec;
@@ -4383,7 +4387,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v141";
+const APP_VER="aharon-app-v142";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
