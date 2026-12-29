@@ -183,7 +183,14 @@ nav button[aria-current=page]{color:var(--accent)}
 .secret:focus{-webkit-text-security:none}
 .sheet form .actions{position:sticky;bottom:-1px;background:var(--card);padding:10px 0 calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);z-index:2}
 .acts2{position:sticky;bottom:-1px;z-index:2;background:var(--card);border-top:1px solid var(--line)}
-.sheet form .acts2 .actions{position:static;border:0;padding:6px 0}
+.sheet form .acts2 .actions{position:static;border:0;padding:6px 0;margin:0!important;display:flex;flex-wrap:nowrap;gap:8px}
+.sheet form .acts2 .actions .btn{flex:1 1 auto!important;min-width:0;padding:11px 8px;white-space:normal;overflow-wrap:anywhere;font-size:15px}
+/* the buttons at the bottom of a form reach the edge, so nothing shows below them */
+.sheet form:has(>.actions),.sheet form:has(>.acts2){padding-bottom:0}
+.acts2{padding-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 10px))}
+.sheet form:has(>.actions)>.note:last-child{margin-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+/* while typing, the bottom bar and the microphone make room for the keyboard */
+body.kb nav,body.kb .fab{display:none}
 /* home dashboard */
 .hero{position:relative;overflow:hidden;border-radius:20px;padding:20px 18px 16px;color:#fff;
   background:radial-gradient(130% 140% at 100% 0%,#23489c 0%,#0c1d47 55%,#08142f 100%);box-shadow:0 12px 30px rgba(8,20,47,.28)}
@@ -757,6 +764,11 @@ function swipeBack(){const sh=$("#sheet");if((!sh||sh.hidden)&&!document.querySe
   const end=()=>{if(!on)return;on=false;const p=Math.max(0,dir*dx);reset(true);if(decided&&dir&&p>80)swipeBack()};
   document.addEventListener("touchend",end,{passive:true});document.addEventListener("touchcancel",()=>{on=false;reset(true)},{passive:true});
 })();
+
+/* ---------- keyboard open: hide the bottom bar ---------- */
+(function(){if(!matchMedia("(pointer:coarse)").matches)return;
+  const kb=()=>{const a=document.activeElement;document.body.classList.toggle("kb",!!(a&&a.matches("textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=time])")))},soon=()=>setTimeout(kb,150);
+  document.addEventListener("focusin",kb);document.addEventListener("focusout",soon);document.addEventListener("touchend",soon,{passive:true});if(window.visualViewport)visualViewport.addEventListener("resize",soon)})();
 
 /* ---------- views ---------- */
 function render(){
@@ -2012,8 +2024,10 @@ async function jobView(m){
    </section>
 
    <details class="jcard" ${hasNvr?"open":""}><summary><h3>📼 מערכת הקלטה (NVR / DVR)</h3></summary>
+   <div class="bar" style="margin:0 0 8px"><label class="btn" style="flex:1;text-align:center;cursor:pointer">📷 צילום מדבקה<input type="file" accept="image/*" multiple id="nvrPic" hidden></label>${photos.length?`<button class="btn ghost" type="button" id="nvrFromPh" style="flex:1">🤖 מילוי מהתמונות</button>`:""}</div>
+   <div class="note" id="nvrSt" style="font-size:13px;margin:0 0 8px" hidden></div>
    <div class="pair">${[["nvr_model","דגם"],["nvr_serial","מספר סידורי (S/N)"],["nvr_user","שם משתמש"],["nvr_pass","סיסמה"],["nvr_code","קוד מצלמות"],["nvr_ip","IP קבוע"],["nvr_qr","P2P – מספר סידורי (S/N)"]].map(([k,l])=>`<div class="f"><label for="j_${k}">${l}</label><input id="j_${k}" data-nvr="${k}" type="text" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${k==="nvr_pass"||k==="nvr_code"?'class="secret"':""} value="${esc(j[k]||"")}"></div>`).join("")}</div>
-   <div class="note" style="font-size:12.5px;margin:0">ה-P2P מתמלא לבד מהמספר הסידורי. נשמר אוטומטית. הסיסמה וקוד המצלמות מוסתרים – לחיצה מציגה אותם. הפרטים האלה לא נשלחים ללקוח.</div></details>
+   <div class="note" style="font-size:12.5px;margin:0">הדגם והמספר הסידורי מתמלאים מצילום המדבקה. ה-P2P מתמלא לבד מהמספר הסידורי. נשמר אוטומטית. הסיסמה וקוד המצלמות מוסתרים – לחיצה מציגה אותם. הפרטים האלה לא נשלחים ללקוח.</div></details>
    ${(()=>{const A=alarmInfo(j.id),FL=[["model","דגם רכזת"],["serial","מס׳ סידורי (S/N)"],["user","קוד לקוח"],["admin","קוד מנהל"],["center","מוקד"],["sub","מס׳ מנוי"],["app","אפליקציה / משתמש"]],has=Object.values(A).some(Boolean);
     return `<details class="jcard" ${has?"open":""}><summary><h3>🚨 מערכת אזעקה</h3></summary>
      <div class="pair">${FL.map(([k,l])=>`<div class="f"><label for="al_${k}">${l}</label><input id="al_${k}" data-alarm="${k}" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" ${k==="user"||k==="admin"?'class="secret"':""} value="${esc(A[k]||"")}"></div>`).join("")}</div>
@@ -2037,6 +2051,8 @@ async function jobView(m){
   const jl=$("#jLater");if(jl)jl.onchange=()=>{save({bill_later:jl.checked});toast(jl.checked?"העבודה ממתינה לחשבונית מרוכזת":"בוטל")};
   document.querySelectorAll("[data-jfile]").forEach(b=>b.onclick=()=>openJobFile(b.dataset.jfile));
   $("#jPhotos").onchange=e=>addPhotos(j,[...e.target.files]);
+  $("#nvrPic").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)nvrFromFile(j.id,f)};
+  if($("#nvrFromPh"))$("#nvrFromPh").onclick=async e=>{const b=e.currentTarget;b.disabled=true;await nvrFromPhotos(j.id,photos.map(p=>p.path).reverse());b.disabled=false};
   // every field on the page saves while typing (short delay), on leaving the field, with 💾, and when leaving the page
   const pend=pends[j.id]||(pends[j.id]={}),base=Object.keys(pend).length&&bases[j.id]||(bases[j.id]={...j});let tmr=null;const sb_=$("#jSave");
   const mark=t=>{if(sb_)sb_.textContent=t};
@@ -2192,8 +2208,8 @@ async function issueSheet(j,withW){
    </div>
    <h4 class="sec">המייל</h4>
    <div class="f"><label for="iTxt">סיכום העבודה במייל</label><textarea id="iTxt" style="min-height:70px">${esc(sum)}</textarea></div>
-   <div class="acts2"><div class="note" id="iMsg" style="margin:6px 0 0" hidden></div><div class="actions"><button class="btn ghost" type="button" id="iPrev">👁️ תצוגה מקדימה</button><button class="btn" type="button" id="iGo">שליחה</button></div>
-   <div class="actions" style="margin-top:6px"><button class="btn ghost" type="button" id="iSave" style="flex:1">💾 שמירה וסגירה (בלי להפיק)</button><button class="btn ghost" type="button" data-close>סגירה</button></div></div>
+   <div class="acts2"><div class="note" id="iMsg" style="margin:6px 0 0" hidden></div><div class="actions"><button class="btn ghost" type="button" id="iPrev">👁️ תצוגה</button><button class="btn" type="button" id="iGo">שליחה</button></div>
+   <div class="actions" style="margin-top:6px"><button class="btn ghost" type="button" id="iSave" style="flex:1">💾 שמירה בלי להפיק</button><button class="btn ghost" type="button" data-close>סגירה</button></div></div>
    </form>`;
   el.hidden=false;
   const form=$("#edit");form.addEventListener("input",()=>{form.dataset.dirty="1"});
@@ -2202,7 +2218,7 @@ async function issueSheet(j,withW){
     const incl=$("#iIncl").checked,t=mReady()?Math.round(incl?net:net*1.18):incl?net:net*1.18;$("#iTot").innerHTML=`<span>סה״כ לתשלום כולל מע״מ</span><span>₪${t.toLocaleString("he-IL",{minimumFractionDigits:2,maximumFractionDigits:2})}</span>`};
   const sync=()=>{const m=mode();
     $("#iW").hidden=!$("#iWon").checked;$("#iNew").hidden=(m==="warranty"||m==="linked");$("#iPayF").hidden=$("#iType").value!=="320";
-    $("#iGo").textContent=(m==="new"||m==="invoice")?"🧾 הפקה ב-Morning ושליחה":"✉️ שליחה במייל";$("#iGo").dataset.sure="";tot()};
+    $("#iGo").textContent=(m==="new"||m==="invoice")?"🧾 הפקה ושליחה":"✉️ שליחה במייל";$("#iGo").dataset.sure="";tot()};
   const modeSync=()=>{const m=mode();if(m==="warranty")$("#iWon").checked=true;else if(m==="invoice")$("#iWon").checked=false;else if(m==="new")$("#iWon").checked=true;sync()};
   modeSync();form.addEventListener("input",tot);$("#iMode").onchange=modeSync;
   $("#iWon").onchange=async()=>{const m=mode();
@@ -2232,7 +2248,7 @@ async function issueSheet(j,withW){
       form.dataset.dirty="";toast("נשמר ✓");el.hidden=true;await loadAll();{const c=data.jobs.find(x=>x.id===j.id);if(c&&jobTwin(c)&&draftState(c)==="app")await pushDraft(c)}return}
     if(e.target.closest("#iPrev")){const b=e.target.closest("#iPrev");const b0=body("preview");if(mode()==="linked")b0.with_invoice=false;
       const w1=b0.with_invoice?window.open("","_blank"):null,w2=b0.warranty.no?window.open("","_blank"):null;
-      b.disabled=true;b.textContent="מכין…";msg("");const r=await call(b0);b.disabled=false;b.textContent="👁️ תצוגה מקדימה";
+      b.disabled=true;b.textContent="מכין…";msg("");const r=await call(b0);b.disabled=false;b.textContent="👁️ תצוגה";
       if(!r.ok){if(w1)w1.close();if(w2)w2.close();msg(r.message||"התצוגה נכשלה");return}
       if(r.invoice)openPdf64(r.invoice,w1);else if(w1)w1.close();if(r.warranty)openPdf64(r.warranty,w2);else if(w2)w2.close();
       if(mode()==="linked"&&linked&&linked.url)window.open(linked.url,"_blank");return}
@@ -2431,7 +2447,7 @@ async function compress(file,max=1600,q=.82){
   c.getContext("2d").drawImage(im,0,0,c.width,c.height);
   return await new Promise(ok=>c.toBlob(ok,"image/jpeg",q));
 }
-async function addPhotos(j,files,table="jobs"){
+async function addPhotos(j,files,table="jobs",noAi){
   if(!files.length)return;
   const add=[];let n=0;
   await writing((async()=>{for(const f of files){
@@ -2445,6 +2461,7 @@ async function addPhotos(j,files,table="jobs"){
   const {error}=await writing(sb.from(table).update({photos:list,updated_at:new Date().toISOString()}).eq("id",j.id));
   if(error){j.photos=j.photos.filter(p=>!add.includes(p));toast("השמירה נכשלה");return}
   toast("התמונות נשמרו");if(table==="tasks"&&!$("#sheet").hidden&&$("#gal"))photosSheet("tasks",j.id);else render();
+  if(table==="jobs"&&!noAi&&!(j.nvr_model&&j.nvr_serial))nvrFromPhotos(j.id,add.map(p=>p.path),true);
 }
 function galleryHtml(table,o,inputId){
   const ph=o.photos||[];
@@ -3255,6 +3272,45 @@ async function handleBarcode(code,canvas,fromSnap){
   openSheet("stock",null,pre,note);
 }
 
+/* ---------- recorder (NVR) details from a photo of its sticker ---------- */
+async function readSticker(blob){
+  const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
+  const res=await sb.functions.invoke("label",{body:{image:b64}});let r=res.data;if(res.error&&res.error.context&&res.error.context.json){try{r=await res.error.context.json()}catch(x){}}
+  if(!r||!r.ok)throw new Error(r&&r.nokey?"ה-AI עוד לא מחובר":(r&&r.message)||"אין חיבור");return r.item||{}}
+const isNvr=it=>it.category==="מקליטים"&&!!(it.model||it.serial);
+// fills model, S/N and P2P. A value that is already there is never replaced without asking. Returns the filled field names, null when nothing changed
+async function fillNvr(id,it,ask){
+  const j=data.jobs.find(x=>x.id===id);if(!j)return null;
+  const inp=k=>curJob===id?$("#j_"+k):null,now=k=>String((inp(k)?inp(k).value:j[k])||"").trim(),L={nvr_model:"דגם",nvr_serial:"מספר סידורי",nvr_qr:"P2P"},oldS=now("nvr_serial");
+  const want={nvr_model:[it.brand,it.model].filter(Boolean).filter((v,i,a)=>i||!a[1]||!a[1].toLowerCase().includes(v.toLowerCase())).join(" "),nvr_serial:String(it.serial||"").trim()};if(!it.model)want.nvr_model="";
+  const patch={},diff=[];
+  Object.entries(want).forEach(([k,v])=>{if(!v||v===now(k))return;if(now(k))diff.push(k);else patch[k]=v});
+  if(diff.length&&ask&&confirm(`כבר רשום ${diff.map(k=>`${L[k]}: ${now(k)}`).join(", ")}. להחליף ל-${diff.map(k=>want[k]).join(", ")}?`))diff.forEach(k=>patch[k]=want[k]);
+  if(patch.nvr_serial&&(!now("nvr_qr")||now("nvr_qr")===oldS))patch.nvr_qr=patch.nvr_serial;
+  if(!Object.keys(patch).length)return null;
+  const {error}=await writing(sb.from("jobs").update({...patch,updated_at:new Date().toISOString()}).eq("id",id));if(error)throw new Error("השמירה נכשלה");
+  const c=data.jobs.find(x=>x.id===id)||j;Object.assign(c,patch);settled([id],patch);Object.entries(patch).forEach(([k,v])=>{const i=inp(k);if(i)i.value=v});
+  return Object.keys(patch).map(k=>L[k])}
+const nvrSt=(id,t)=>{const e=$("#nvrSt");if(curJob===id&&e){e.hidden=!t;e.textContent=t}};
+// a photo taken from the recorder card
+async function nvrFromFile(id,files){
+  nvrSt(id,"🤖 קורא את המדבקה… (כמה שניות)");let done=[],seen="",err="";
+  for(const f of files){try{const it=await readSticker(await compress(f,1600,.85));if(!it.model&&!it.serial)continue;
+      seen=[it.brand,it.model,it.serial].filter(Boolean).join(" · ");
+      if(it.category!=="מקליטים"&&!confirm(`זוהה ${seen}, וזה לא נראה כמו מקליט. למלא בכל זאת?`))continue;
+      const r=await fillNvr(id,it,true);if(r)done.push(...r);if(it.confidence==="low")err="הקריאה לא בטוחה. להשוות למדבקה."}catch(e){err=e.message||"הקריאה נכשלה"}}
+  const msg=done.length?`✓ מולא: ${[...new Set(done)].join(", ")}. ${err||"כדאי להשוות למדבקה."}`:err||(seen?`נקרא: ${seen}. לא שיניתי כלום.`:"לא הצלחתי לקרוא דגם או מספר סידורי. לצלם את המדבקה מקרוב.");
+  const j=data.jobs.find(x=>x.id===id);if(j)await addPhotos(j,files,"jobs",true);nvrSt(id,msg)}
+// photos already saved on the job: read one by one until the model and S/N are found
+async function nvrFromPhotos(id,paths,quiet){
+  const j=()=>data.jobs.find(x=>x.id===id),full=()=>{const c=j();return !c||(c.nvr_model&&c.nvr_serial)};let done=[],err="",n=0;
+  if(full()&&quiet)return;await signed(paths);
+  for(const p of paths.slice(0,12)){n++;nvrSt(id,`🤖 מחפש מדבקה בתמונות… ${n} מתוך ${Math.min(12,paths.length)}`);
+    try{const b=await fetch(fileUrl[p]).then(r=>{if(!r.ok)throw new Error("התמונה לא נטענה");return r.blob()}),it=await readSticker(await compress(b,1600,.85));
+      if(isNvr(it)&&it.confidence!=="low"){const r=await fillNvr(id,it,false);if(r)done.push(...r);if(full())break}}catch(e){err=e.message||"הקריאה נכשלה";if(/מחובר/.test(err))break}}
+  const t=done.length?`✓ מולא מהתמונות: ${[...new Set(done)].join(", ")}. כדאי להשוות למדבקה.`:quiet?"":err&&!done.length?`לא מצאתי מדבקה של מקליט. ${err}`:"לא מצאתי בתמונות מדבקה ברורה של מקליט.";
+  nvrSt(id,t);if(done.length)toast("📼 פרטי המקליט מולאו מהתמונה")}
+
 /* ---------- AI sticker reading ---------- */
 async function aiLabel(file){
   toast("🤖 קורא את המדבקה… (כמה שניות)");
@@ -4027,7 +4083,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v131";
+const APP_VER="aharon-app-v132";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
