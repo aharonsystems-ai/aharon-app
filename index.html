@@ -3969,7 +3969,7 @@ function accPast(p){const m=accMv(),L=expAll().link,ok=x=>!m[x.id]||m[x.id]===p;
   const r=data.expenses.filter(x=>x.kind!=="פרויקט"&&!L.has(x.id)&&!bareFuel(x)&&x.date&&pStart(x.date.slice(0,7))<p&&num(x.amount)&&["תוכנה","משרד","תקשורת"].includes(expCat(x))&&ok(x)).map(e=>({id:e.id,e}));
   return ECAT.map(c=>({c,l:[...d,...r].filter(z=>expCat(z.e)===c[0]).sort((a,b)=>(a.e.date||"").localeCompare(b.e.date||""))})).filter(g=>g.l.length)}
 function accPastSheet(){
-  const p=invMonth,g=accPast(p),m=accMv(),el=$("#sheet");
+  const p=invMonth=pStart(invMonth||ymNow()),g=accPast(p),m=accMv(),el=$("#sheet");
   el.innerHTML=`<form id="edit" novalidate><h3>לצרף מתקופות קודמות</h3><div class="note">מה שמסומן ייכנס לקובץ של ${pLabel(p)}, פעם אחת בלבד.</div>
    ${g.map(({c,l})=>`<div class="list" style="margin-bottom:10px"><label class="row" style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" data-apc="${c[0]}" ${l.every(z=>m[z.id]===p)?"checked":""} style="width:22px;height:22px;flex:none"><b style="flex:1">${c[1]} ${c[2]}</b><span>${l.length}</span></label><details><summary style="padding:10px 14px;color:var(--muted)">פירוט</summary>${l.map(z=>`<label class="row" style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" data-ap="${esc(z.id)}" data-c="${c[0]}" ${m[z.id]===p?"checked":""} style="width:22px;height:22px;flex:none"><span style="flex:1;min-width:0">${esc(z.e.vendor||z.e.cat||"")}<small style="display:block;color:var(--muted)">${esc([z.e.date?heDate(z.e.date):"",z.e._inv?"":"בלי מסמך"].filter(Boolean).join(" · "))}</small></span><b>${ils(z.e.amount)}</b></label>`).join("")}</details></div>`).join("")||`<div class="empty">אין מסמכים ישנים שלא נשלחו 👌</div>`}
    <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
@@ -4264,7 +4264,7 @@ async function invUpload(file){
     const {error}=await sb.storage.from("invoices").upload(path,blob,{contentType:mime,upsert:false});if(error)throw error;
     const {data:r,error:e2}=await sb.functions.invoke("invoices",{body:{action:"manual",path,mime,file_name:file.name}});
     if(e2||!r?.ok)throw new Error(r?.message||"");
-    await loadAll();if(r.invoice){invMonth=r.invoice.month||invMonth;invSheet(r.invoice.id)}
+    await loadAll();if(r.invoice){invMonth=pStart(r.invoice.month||invMonth||ymNow());render();invSheet(r.invoice.id)}
   }catch(e){toast("ההעלאה נכשלה. נסה שוב.")}
 }
 async function invSetAccountant(){
@@ -4467,7 +4467,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v145";
+const APP_VER="aharon-app-v146";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
