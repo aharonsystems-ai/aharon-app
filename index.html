@@ -1367,7 +1367,7 @@ function newQuoteSheet(pre={}){
   form.onsubmit=async e=>{e.preventDefault();const b=body();if(!check(b))return;
     if(!confirm(`ליצור ב-Morning הצעת מחיר ל${b.client}?`))return;
     const btn=form.querySelector('[type=submit]');btn.disabled=true;btn.textContent="יוצר…";
-    const r=await call({...b,action:"quote"});
+    const r=await issueOnce({...b,action:"quote"},t=>{btn.textContent=t});
     if(!r.ok){btn.disabled=false;btn.textContent="יצירה ב-Morning";toast(r.message||"לא נוצרה");return}
     if(pre.draft)await kvDel("qdraft:"+did);if(b.tax_id)await setClientTax(b.client,b.tax_id);toast(`נוצרה הצעת מחיר ${r.number||""}`);
     if(old&&confirm(`לסגור ב-Morning את ההצעה הקודמת ${old.number}?`)){const c=await call({action:"quote_close",id:old.id});if(!c.ok)toast(c.message||"ההצעה הקודמת לא נסגרה")}
@@ -2438,7 +2438,7 @@ function receiptSheet(d){const rec0=data.morning_docs.filter(x=>x.type===400).ma
      const {data:rc,error:e2}=await sb.from("morning_docs").select("id,description,type").eq("type",400),t=`תשלום עבור ${d.type_name} ${d.number}`;
      const known=new Set(rec0),fresh=(rc||[]).filter(x=>String(x.description||"").trim()===t&&!known.has(x.id));
      if(e2||fresh.length){go.disabled=false;go.dataset.sure="";go.textContent="🧾 הפקת קבלה";msg(e2?"אין חיבור. לא הופקה קבלה.":"כבר הופקה קבלה לחשבונית הזו. לסגור ולפתוח שוב כדי לראות כמה נשאר.");return}}
-    const r=await call(b);go.disabled=false;
+    const r=await issueOnce(b,t=>{go.textContent=t});go.disabled=false;
     if(r.noreply)noReply[d.id]=Date.now();
     if(!r.ok){go.dataset.sure="";go.textContent="🧾 הפקת קבלה";msg(r.message||"נכשל");return}
     settled(data.jobs.filter(x=>x.morning_doc_id===d.id).map(x=>x.id),{paid:1,paid_amount:1});
@@ -2557,7 +2557,7 @@ async function issueSheet(j,withW){
       if(error||!f||(f.morning_doc_id&&!(d&&d.type===10)&&!confirm("כבר הופקה חשבונית לעבודה הזו. להפיק עוד חשבונית?"))){
         go.disabled=false;sync();msg(error||!f?"אין חיבור. לא הופקה חשבונית.":"לא הופקה חשבונית נוספת.");return}
       b.force=!!f.morning_doc_id}
-    const r=await call(b);go.disabled=false;
+    const r=inv?await issueOnce(b,t=>{go.textContent=t}):await call(b);go.disabled=false;
     if(r.noreply&&inv)noReply[j.id]=Date.now();
     if(r.ok&&inv&&twin){const v=kvGet("morning_drafts");if(v)await kvSet("morning_drafts",{...v,items:(v.items||[]).filter(x=>x.id!==twin)})}
     if(!r.ok){msg(r.message||"נכשל");go.dataset.sure="";sync();await loadAll();return}
@@ -2590,6 +2590,15 @@ function draftsView(){
   <div class="note">לחיצה על טיוטה פותחת אותה: מתקנים, שומרים או מפיקים.</div>
   <div class="list">${a.length?a.map(d=>draftRow(d,true)).join("")+`<div class="sum"><span>${a.length} טיוטות · לפני מע״מ</span><span>${ils(a.reduce((t,d)=>t+d.net,0))}</span></div>`:`<div class="empty">אין טיוטות.</div>`}</div>
   ${mReady()?`<button class="btn ghost" type="button" id="drRefresh" style="width:100%;margin-top:10px">🔄 רענון מ-Morning</button>`:""}`}
+/* issuing a real document: when the reply gets lost, ask again. The server recognises the same request and never issues it twice */
+const RETRY_S=[0,4,6,10,15,20,30];
+async function issueOnce(b,say){
+  for(let i=0;i<RETRY_S.length;i++){
+    if(i){say&&say("בודק אם הופק…");await new Promise(ok=>setTimeout(ok,RETRY_S[i]*1000))}
+    let r=null;try{r=await issueCall(i?{...b,retry:true}:b)}catch(e){}
+    if(r&&r.already){if(!confirm(r.message+"\nלהפיק עוד אחד זהה?"))return {ok:false,message:"לא הופק מסמך נוסף."};b={...b,again:r.ids};i=-1;continue}
+    if(r&&!r.pending)return r}
+  return {ok:false,noreply:true,message:"אין תשובה, ולא ברור אם המסמך הופק. אפשר ללחוץ שוב בעוד דקה וחצי: אם הוא כבר הופק, לא יופק עוד אחד."}}
 const issueCall=async b=>{const res=await sb.functions.invoke("issue",{body:b});let r=res.data;if(res.error&&res.error.context&&res.error.context.json){try{r=await res.error.context.json()}catch(x){}}return r};
 let drAt=0,drBusy=false;
 async function pullDrafts(force){if(drBusy||(!force&&Date.now()-drAt<10*60e3))return;drBusy=true;drAt=Date.now();
@@ -2651,9 +2660,9 @@ function docSheet(d={}){
     const del=e.target.closest("#dDel");if(del){if(!del.dataset.sure){del.dataset.sure="1";del.textContent="ללחוץ שוב למחיקה";return}await run(del,"מוחק…",async()=>{const r=await issueCall({action:"draft_delete",draft_id:id});if(!r||!r.ok){msg((r&&r.message)||"לא נמחק");return}form.dataset.dirty="";el.hidden=true;toast("הטיוטה נמחקה");await loadAll()});return}
     if(e.target.closest("#dGo")){const b=body("doc");if(!ok(b))return;if(held(key)){msg(HOLD);return}
       if(!go.dataset.sure){go.dataset.sure="1";go.textContent=`ללחוץ שוב: מפיק ${DTYPES[b.type]} אמיתית${b.email?" ושולח ל-"+b.email:" (בלי מייל)"}`;return}
-      if(busy)return;busy=true;go.disabled=true;go.textContent="מפיק…";msg("");let r=null;try{r=await issueCall(b)}catch(x){}
+      if(busy)return;busy=true;go.disabled=true;go.textContent="מפיק…";msg("");const r=await issueOnce(b,t=>{go.textContent=t});
       busy=false;go.disabled=false;calm();
-      if(!r){noReply[key]=Date.now();msg("לא התקבלה תשובה, וייתכן שהמסמך כבר הופק. לבדוק ב-Morning לפני שמנסים שוב.");return}
+      if(r.noreply)noReply[key]=Date.now();
       if(!r.ok){msg(r.message||"ההפקה נכשלה");await loadAll(true);return}
       if(b.tax_id)await setClientTax(b.client,b.tax_id);form.dataset.dirty="";el.hidden=true;toast(r.message||"הופק ✓");await loadAll()}
   }}
@@ -2711,7 +2720,7 @@ function multiIssueSheet(cname){
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)){$("#mMail").focus();msg("צריך מייל של הלקוח");return}
     if(!go.dataset.sure){go.dataset.sure="1";go.textContent="ללחוץ שוב: מפיק חשבונית אמיתית ב-Morning ושולח ל-"+b.email;return}
     go.disabled=true;go.textContent="מפיק ושולח…";msg("");
-    const r=await call(b);go.disabled=false;
+    const r=await issueOnce(b,t=>{go.textContent=t});go.disabled=false;
     if(r.noreply)b.job_ids.forEach(id=>{noReply[id]=Date.now()});
     if(!r.ok){msg(r.message||"נכשל");go.dataset.sure="";tot();await loadAll();return}
     form.dataset.dirty="";toast(r.message||"נשלח");el.hidden=true;await loadAll();
@@ -4548,7 +4557,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v151";
+const APP_VER="aharon-app-v152";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
