@@ -312,6 +312,14 @@ html:has(.hday),body:has(.hday){overflow:hidden;overscroll-behavior:none;height:
 .ect{font-size:13.5px;color:var(--muted)}.ec .ecs{font:800 28px/1.3 var(--display);padding-bottom:6px}
 .ecr{display:grid;grid-template-columns:1fr auto;gap:5px 10px;text-align:right;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;font:inherit;color:inherit;cursor:pointer}.ecr span{font-size:15.5px}.ecr b{font:700 16px var(--display)}.ecr i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--bg);overflow:hidden}.ecr u{display:block;height:100%;border-radius:3px;background:#1a4bbd}.ecr small{font-size:12.5px;color:var(--muted);grid-column:1/-1}
 .ecl{background:var(--bg);border-radius:12px;padding:2px 10px;margin-bottom:10px}.eci{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.eci:first-child{border-top:0}.eci button{background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:right;padding:9px 2px;min-width:0;min-height:44px}.eci button:first-child{flex:1;display:grid}.eci span{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eci small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eci b{font-size:14.5px;white-space:nowrap}
+.tkf{background:var(--card);border-radius:20px;padding:12px;display:grid;gap:10px;border:1px solid var(--line)}.tkf>div:first-child{display:flex;gap:8px}.tkf input{flex:1;min-width:0;border:0;background:none;font:16px var(--body);color:var(--fg);padding:8px 6px}.tkf input:focus{outline:none}.tkf:focus-within{border-color:var(--accent)}
+.tkf .seg{display:grid;grid-template-columns:repeat(4,auto);gap:4px;background:var(--bg);border-radius:12px;padding:4px}.tkf .seg button{border:0;background:none;border-radius:9px;padding:9px 2px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}.tkf .seg button[aria-pressed=true]{background:var(--card);color:var(--fg);font-weight:700;box-shadow:0 1px 3px #0002}
+.tkg h3{display:flex;justify-content:space-between;align-items:center;font:700 17px var(--display);margin:4px 4px 8px;min-height:34px}.tkg h3 small{font:500 15px var(--body);color:var(--muted);margin-right:4px}.tkg.late h3 span{color:var(--bad)}.tkg h3 button{border:0;background:none;color:var(--accent);font:600 14.5px var(--body);padding:8px 0;cursor:pointer}
+.tk{display:flex;align-items:center;border-top:1px solid var(--line);min-height:62px}.tk:first-child{border-top:0}.tk .ck{width:52px;align-self:stretch;flex:none;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}.tk .ck i{width:26px;height:26px;border-radius:50%;border:2px solid #9fabc2;display:grid;place-items:center;transition:background .12s,border-color .12s}.tk .ck i::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}.tk .ck:active i,.tk .ck.on i,.tk.dn .ck i{background:var(--good);border-color:var(--good)}.tk .ck.on i::after,.tk.dn .ck i::after{opacity:1}
+.tk .tb{flex:1;min-width:0;background:none;border:0;padding:10px 0;text-align:right;font:inherit;color:inherit;cursor:pointer;display:grid;gap:2px}.tk .tb b{font-weight:600;font-size:16px;line-height:1.35;overflow-wrap:anywhere}.tk .tb span{color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tk .tb em{font-style:normal}.tk.late .tb em{color:var(--bad);font-weight:600}.tk.dn .tb b{color:var(--muted);text-decoration:line-through;font-weight:400}
+.tk .mv{width:50px;align-self:stretch;flex:none;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}.tk .mv svg{width:22px;height:22px}
+.tko{display:flex;flex-wrap:wrap;gap:8px}.tko label{position:relative;overflow:hidden;cursor:pointer}.tko label input{position:absolute;inset:0;opacity:0;width:100%;height:100%}.tkx{display:grid;grid-template-columns:repeat(4,auto);border-top:1px solid var(--line);margin-top:14px}.tkx button{border:0;background:none;color:var(--accent);font:600 15px var(--body);padding:14px 0;cursor:pointer}
+.undo{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:31;max-width:480px;margin:0 auto;background:#14213d;color:#fff;border-radius:16px;padding:6px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:600;box-shadow:0 8px 24px #0004}.undo button{border:0;background:none;color:#8fb4ff;font:700 16px var(--body);padding:12px 0 12px 4px;cursor:pointer}body.kb .undo{bottom:12px}
 .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:10px}
 .hgrid>.wide{grid-column:1/-1}.hgrid>.tile{min-height:104px;align-content:start}.hgrid>.tile:last-child:nth-child(odd of .tile){grid-column:1/-1}
 @media(min-width:640px){.hgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.hgrid>.wide{grid-column:span 2}}
@@ -941,6 +949,7 @@ function render(){
   if(tab==="projects"){tab="jobs";filt.jobs="proj"}
   m.innerHTML=listView(tab);
   if(tab==="jobs"&&!hubMode())swHintOnce();
+  if(tab==="tasks")tkWire();
   const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();if(tab==="jobs"&&hubMode())$("#hubB").innerHTML=hubBody();else m.querySelector(".list").outerHTML=listBody(tab)}}
   const iF=$("#invFile");if(iF)iF.onchange=()=>invUpload(iF.files[0]);
   const cs=$("#cfSel");if(cs)cs.onchange=()=>{filtC[tab]=cs.value;render()};
@@ -968,8 +977,48 @@ function greeting(d=new Date()){const h=d.getHours(),w=d.getDay();
   if(h>=5&&h<12)return "בוקר טוב";if(h>=12&&h<17)return "צהריים טובים";if(h>=17&&h<21)return "ערב טוב";return "לילה טוב"}
 function heLongDate(d=new Date()){let s=d.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"});
   try{s+=" · "+new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{day:"numeric",month:"long"}).format(d)}catch(e){}return s}
-function taskRow(t){const late=t.date&&t.date<today();const when=t.date?(t.date===today()?"היום":late?"באיחור · "+heDate(t.date):heDate(t.date))+(t.time?" "+t.time:""):"בלי תאריך";
-  return `<div class="trow${late?" late":""}"><button class="chk" type="button" data-taskdone="${esc(t.id)}" aria-label="סימון כבוצע: ${esc(t.title)}"></button><button type="button" class="tb" data-edit="tasks" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><span>${esc([when,t.client].filter(Boolean).join(" · "))}</span></button></div>`}
+/* ---------- tasks: grouped by when, one tap to finish (with undo), one tap to move ---------- */
+let tkAdd="today",tkDone=false,tkUndo=0;
+const tkTitle=t=>String(t.title||"").replace(/^[\u200e\u200f\s]+/,"");
+const tkDays=d=>Math.round((Date.parse(today())-Date.parse(d))/864e5);
+function tkWhen(t){if(!t.date)return "";const n=tkDays(t.date),h=t.time?" "+t.time:"";
+  if(n===0)return t.time||"";if(n===-1)return "מחר"+h;if(n===1)return "מאתמול";if(n>13)return "לפני "+(Math.round(n/7)===2?"שבועיים":Math.round(n/7)+" שבועות");if(n>1)return n===2?"לפני יומיים":`לפני ${n} ימים`;
+  return n>-7?new Date(t.date+"T12:00").toLocaleDateString("he-IL",{weekday:"long"})+h:heDate(t.date)+h}
+function taskRow(t){const dn=t.done==="בוצע",late=!dn&&t.date&&t.date<today(),nt=String(t.notes||"").replace(/[\u200e\u200f]/g,"").split("\n").map(x=>x.trim()).filter(Boolean)[0]||"",ph=(t.photos||[]).length;
+  return `<div class="tk${late?" late":""}${dn?" dn":""}"><button class="ck" type="button" data-taskdone="${esc(t.id)}" aria-label="${dn?"החזרה לפתוח":"סימון כבוצע"}: ${esc(tkTitle(t))}"><i></i></button><button type="button" class="tb" data-edit="tasks" data-id="${esc(t.id)}"><b>${esc(tkTitle(t))}</b>${[tkWhen(t),t.client,ph?ph+" תמונות":"",nt].some(Boolean)?`<span>${[dn?"":tkWhen(t)&&`<em>${esc(tkWhen(t))}</em>`,esc(t.client||""),ph?ph+" תמונות":"",esc(nt)].filter(Boolean).join(" · ")}</span>`:""}</button>${dn?"":`<button class="mv" type="button" data-tkmv="${esc(t.id)}" aria-label="מתי ואפשרויות: ${esc(tkTitle(t))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></button>`}</div>`}
+function tasksView(){
+  const td=today(),tm=addDays(td,1),wk=addDays(td,7),op=data.tasks.filter(t=>t.done!=="בוצע").sort((a,b)=>(a.date||"9").localeCompare(b.date||"9")||(a.time||"99").localeCompare(b.time||"99")),dn=data.tasks.filter(t=>t.done==="בוצע").sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")));
+  const G=[["late","באיחור",op.filter(t=>t.date&&t.date<td)],["today","היום",op.filter(t=>t.date===td)],["tmr","מחר",op.filter(t=>t.date===tm)],["week","השבוע הקרוב",op.filter(t=>t.date>tm&&t.date<=wk)],["next","בהמשך",op.filter(t=>t.date>wk)],["none","בלי תאריך",op.filter(t=>!t.date)]].filter(g=>g[2].length);
+  return `<form id="tkF" class="tkf" novalidate><div><input id="tkI" type="text" placeholder="משימה חדשה…" aria-label="משימה חדשה" enterkeyhint="done" autocomplete="off"><button class="btn" type="submit">הוספה</button></div><div class="seg" role="group" aria-label="מתי">${[["today","היום"],["tmr","מחר"],["week","בעוד שבוע"],["none","בלי תאריך"]].map(([v,l])=>`<button type="button" data-tkadd="${v}" aria-pressed="${v===tkAdd}">${l}</button>`).join("")}</div></form>
+  ${G.map(([k,l,a])=>`<section class="tkg ${k}"><h3><span>${l} <small>${a.length}</small></span>${k==="late"&&a.length>1?`<button type="button" id="tkAll">להעביר הכל להיום</button>`:""}</h3><div class="list">${a.map(taskRow).join("")}</div></section>`).join("")||`<div class="list"><div class="empty">אין משימות פתוחות. כתוב למעלה את הבאה.</div></div>`}
+  ${dn.length?`<button class="hmore" type="button" id="tkDn" aria-expanded="${tkDone}">${tkDone?"להסתיר את מה שבוצע":`בוצעו (${dn.length})`}</button>${tkDone?`<div class="list">${dn.slice(0,60).map(taskRow).join("")}</div>`:""}`:""}`}
+function tkWire(){const f=$("#tkF");if(!f)return;f.onsubmit=async e=>{e.preventDefault();const i=$("#tkI"),v=i.value.trim();if(!v){i.focus();return}if(f.dataset.busy)return;f.dataset.busy="1";
+  const d={today:today(),tmr:addDays(today(),1),week:addDays(today(),7),none:null}[tkAdd];
+  const {data:r,error}=await writing(sb.from("tasks").insert({title:v,date:d,done:"פתוח",updated_at:new Date().toISOString()}).select().single());
+  if(error||!r){delete f.dataset.busy;toast("לא נשמר. נסה שוב.");return}
+  data.tasks.push(r);render();const n=$("#tkI");if(n)n.focus()}}
+async function tkSet(ids,patch,msg,undo){
+  const list=data.tasks.filter(t=>ids.includes(t.id)),old=list.map(t=>({id:t.id,p:Object.fromEntries(Object.keys(patch).map(k=>[k,t[k]??null]))}));
+  list.forEach(t=>Object.assign(t,patch));render();
+  const {error}=await writing(sb.from("tasks").update({...patch,updated_at:new Date().toISOString()}).in("id",ids));
+  if(error){old.forEach(o=>{const t=data.tasks.find(x=>x.id===o.id);if(t)Object.assign(t,o.p)});render();toast("לא נשמר. נסה שוב.");return}
+  if(undo===false){toast(msg);return}
+  document.querySelectorAll(".undo").forEach(x=>x.remove());const b=document.createElement("div");b.className="undo";b.setAttribute("role","status");b.innerHTML=`<span>${esc(msg)}</span><button type="button">ביטול</button>`;document.body.appendChild(b);clearTimeout(tkUndo);tkUndo=setTimeout(()=>b.remove(),6000);
+  b.querySelector("button").onclick=async()=>{clearTimeout(tkUndo);b.remove();let bad=0;for(const o of old){const r=await writing(sb.from("tasks").update({...o.p,updated_at:new Date().toISOString()}).eq("id",o.id));if(r.error)bad++;else{const t=data.tasks.find(x=>x.id===o.id);if(t)Object.assign(t,o.p)}}render();toast(bad?"הביטול לא נשמר":"בוטל")}}
+function tkSheet(id){const t=data.tasks.find(x=>x.id===id);if(!t)return;const el=$("#sheet"),td=today(),wd=new Date(td+"T12:00").getDay(),sun=addDays(td,7-wd);
+  const O=[["היום",td],["מחר",addDays(td,1)],["יום ראשון",sun],["בעוד שבוע",addDays(td,7)],["בלי תאריך",""]].filter((o,i,a)=>a.findIndex(x=>x[1]===o[1])===i);
+  el.innerHTML=`<form id="edit" novalidate><h3>${esc(tkTitle(t))}</h3><h4 class="sec">מתי לעשות את זה?</h4><div class="tko">${O.map(([l,d])=>`<button type="button" class="chipbtn" data-tkd="${d}" aria-pressed="${(t.date||"")===d}">${l}</button>`).join("")}<label class="chipbtn">תאריך אחר<input type="date" id="tkDt" value="${esc(t.date||"")}" aria-label="תאריך אחר"></label></div>
+   <div class="tkx"><button type="button" data-tkx="edit">עריכה</button><button type="button" data-tkx="photos">תמונות${(t.photos||[]).length?` (${t.photos.length})`:""}</button><button type="button" data-tkx="who">לקוח</button><button type="button" data-tkx="del" style="color:var(--bad)">מחיקה</button></div>
+   <div class="actions"><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
+  el.hidden=false;const mv=d=>{el.hidden=true;tkSet([id],{date:d||null},d?(d===td?"עבר להיום":"עבר ל־"+heDate(d)):"בלי תאריך")};
+  $("#tkDt").onchange=e=>{if(e.target.value)mv(e.target.value)};
+  el.onclick=async e=>{if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
+    const d=e.target.closest("[data-tkd]");if(d){mv(d.dataset.tkd);return}
+    const x=e.target.closest("[data-tkx]");if(!x)return;const a=x.dataset.tkx;
+    if(a==="edit"){openSheet("tasks",id);return}if(a==="photos"){photosSheet("tasks",id);return}if(a==="who"){whoSheet("tasks",id);return}
+    if(!x.dataset.sure){x.dataset.sure="1";x.textContent="ללחוץ שוב למחיקה";return}
+    const {error}=await sb.from("tasks").delete().eq("id",id);toast(error?"המחיקה נכשלה":"נמחק");el.hidden=true;await loadAll()}}
+
 function home(){
   const owed=owedJobs(), inv=openInvoices(), owedS=data.debts.filter(d=>isOwed(d)&&d.paid!=="שולם");
   const P=owedParts(),owedSum=P.total;
@@ -1435,7 +1484,7 @@ function sorted(k){
   return a;
 }
 function listView(k){
-  const cur=filt[k]||FILTERS[k][0][0];if(k==="expenses"&&cur==="cat")return expCatView();
+  const cur=filt[k]||FILTERS[k][0][0];if(k==="expenses"&&cur==="cat")return expCatView();if(k==="tasks")return tasksView();
   if(k==="jobs"&&(cur==="archive"||cur==="trash"))filt.projects=cur;
   const extra=k==="stock"?`<div class="bar"><label class="btn" style="flex:1;text-align:center;cursor:pointer">🤖 צילום מדבקה (AI)<input type="file" accept="image/*" id="aiFile" hidden></label><button class="btn ghost" type="button" id="scanBtn">📷 ברקוד</button></div><div class="bar"><button class="btn ghost" type="button" id="pullItems" style="flex:1">משיכת פריטים מ-Morning</button></div>`:"";
   return `<div class="bar"><h2 style="flex:1">${VIEW_LABELS[k]||k}</h2>${k==="expenses"?`<label class="btn ghost" style="cursor:pointer">📎 חשבונית<input type="file" accept="application/pdf,image/*" id="invFile" hidden></label>`:""}${k==="jobs"?"":`<button class="btn${k==="stock"?" ghost":""}" type="button" data-new="${k}">+ ${SCHEMA[k].title}</button>`}</div>${k==="jobs"?`<div class="bar"><button class="btn" type="button" data-new="jobs" style="flex:1">+ הוספת עבודה</button><button class="btn ghost" type="button" data-new="projects" style="flex:1">+ הוספת פרויקט</button></div>`:""}
@@ -4321,9 +4370,11 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#textProj")||e.target.closest("#textProj2")){textSheet(curP());return}
   const ra=e.target.closest("[data-act]");if(ra){rowAct(ra);return}
   const mu=e.target.closest("[data-multi]");if(mu){multiIssueSheet(mu.dataset.multi);return}
-  const td=e.target.closest("[data-taskdone]");if(td){td.disabled=true;td.textContent="✓";
-    const {error}=await sb.from("tasks").update({done:"בוצע",updated_at:new Date().toISOString()}).eq("id",td.dataset.taskdone);
-    toast(error?"לא נשמר. נסה שוב.":"✔ המשימה בוצעה");await loadAll();return}
+  const td=e.target.closest("[data-taskdone]");if(td){const t=data.tasks.find(x=>x.id===td.dataset.taskdone);if(!t)return;const back=t.done==="בוצע";td.classList.add("on");setTimeout(()=>tkSet([t.id],{done:back?"פתוח":"בוצע"},back?"חזרה לפתוחות":"בוצע"),back?0:220);return}
+  const mv=e.target.closest("[data-tkmv]");if(mv){tkSheet(mv.dataset.tkmv);return}
+  const ta=e.target.closest("[data-tkadd]");if(ta){tkAdd=ta.dataset.tkadd;document.querySelectorAll("[data-tkadd]").forEach(b=>b.setAttribute("aria-pressed",String(b===ta)));return}
+  if(e.target.closest("#tkDn")){tkDone=!tkDone;render();return}
+  if(e.target.closest("#tkAll")){const ids=data.tasks.filter(t=>t.done!=="בוצע"&&t.date&&t.date<today()).map(t=>t.id);if(ids.length)tkSet(ids,{date:today()},`${ids.length} משימות עברו להיום`);return}
   if(e.target.closest("#pickQuote")){e.preventDefault();pickQuote(curP());return}
   if(e.target.closest("#mergeJob")){const j=data.jobs.find(x=>x.id===curJob);if(j)mergeJobSheet(j);return}
   if(e.target.closest("#pickJob")){pickJob(curP());return}
@@ -4387,7 +4438,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v143";
+const APP_VER="aharon-app-v144";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
