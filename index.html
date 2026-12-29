@@ -288,8 +288,9 @@ body:has(.hone) .fab{display:none}
 .calm{gap:12px}.calm .htop .g b{font-size:22px}.calm .htop .g span{font-size:13px}.calm .htop button{width:44px;height:42px}
 /* home is one fixed screen: nothing scrolls or bounces */
 #hh,.hq{display:none}#hh{flex:1;min-width:0;line-height:1.2}#hh b{font:800 20px/1.2 var(--display)}#hh span{font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html:has(.hday),body:has(.hday){overflow:hidden;overscroll-behavior:none;height:100%;min-height:0}
-#app:not([hidden]):has(.hday){position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
+html:has(.hday),body:has(.hday){overflow:hidden;overscroll-behavior:none;height:var(--ah,100dvh);min-height:var(--ah,100dvh)}
+#app:has(.hday) #nav{position:absolute}
+#app:not([hidden]):has(.hday){position:fixed;top:0;left:0;right:0;height:var(--ah,100dvh);display:flex;flex-direction:column;overflow:hidden}
 #app:has(.hday) .top{position:relative;flex:none;touch-action:none;padding-top:calc(2px + env(safe-area-inset-top,0px));padding-bottom:4px;padding-left:18px;padding-right:18px}
 #app:has(.hday) .top .brand,#app:has(.hday) #themeBtn{display:none}#app:has(.hday) #hh{display:grid}#app:has(.hday) .hq{display:block;min-width:44px;min-height:44px;font-size:17px}
 #app:has(.hday) #main{flex:1;min-height:0;width:100%;box-sizing:border-box;padding-top:0;padding-bottom:calc(70px + max(0px,env(safe-area-inset-bottom,0px) - 16px));display:block;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
@@ -299,6 +300,7 @@ html:has(.hday),body:has(.hday){overflow:hidden;overscroll-behavior:none;height:
 .hday{background:linear-gradient(180deg,var(--navy),#1747b8);color:#fff;border:0;border-radius:0 0 26px 26px;padding:10px 20px 16px;margin:0 -16px;display:grid;gap:2px;text-align:right;font:inherit;cursor:pointer;min-width:0;flex:none}.hday span{font-size:14px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hday b{font:800 23px/1.3 var(--display)}.hday .ln{font-size:16px;opacity:1}.hday .tm{font-size:15px;opacity:1;border-top:1px solid #ffffff33;margin-top:7px;padding-top:8px}
 .hnet{background:var(--card);border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:4px 16px;display:grid;grid-template-columns:1fr 1fr}.hnet button{background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:10px 0;display:grid;gap:1px;min-width:0}.hnet button:first-child{grid-column:1/-1;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.hnet span{font-size:14px;color:var(--muted)}.hnet b{font:700 18px/1.3 var(--display);white-space:nowrap}.hnet button:first-child b{font:800 23px/1.2 var(--display)}
 .hx{background:var(--card);border:0;border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:12px 14px;display:grid;gap:3px;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0;align-content:start}.hx .hl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);white-space:nowrap}.hx i{font-style:normal;font-size:15px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none}.hx i.g{background:#1f9d5522}.hx i.b{background:#1747b81f}.hx i.o{background:#e08a0022}.hx i.r{background:#d23f491f}.hx b{font:800 20px/1.3 var(--display);white-space:nowrap}.hx small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.balb{width:100%;border:0;border-top:1px solid var(--line);background:none;font:inherit;font-weight:700;color:inherit;text-align:right;cursor:pointer}
 .hmore{background:none;border:0;color:var(--muted);font:600 14.5px var(--body);padding:10px;cursor:pointer}
 .h2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .hm{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:3px;align-content:start;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0}.hm.wide{grid-column:1/-1}
@@ -633,17 +635,31 @@ function balancesSection(){const B=balances();
      <div class="sum" style="margin-top:8px"><span>סה״כ</span><span id="balTot">${ilsSigned(rows.reduce((a,r)=>a+num(r.amount),0))}</span></div>
      <div class="bar" style="margin-top:8px"><button type="button" class="btn" data-bal="save" style="flex:1">💾 שמור</button><button type="button" class="btn ghost" data-bal="cancel" style="flex:1">ביטול</button></div></section>`}
   const acc=balAccRows(B);
-  if(!acc.length)return `<section class="list"><div class="grp"><span>💰 יתרות</span></div><button type="button" class="btn ghost" data-bal="edit" style="width:100%">➕ הוסף יתרות</button></section>`;
+  if(!acc.length)return `<section class="list"><div class="grp"><span>💰 יתרות</span></div><button type="button" class="btn ghost" data-balone="new" style="width:100%">➕ הוסף יתרות</button></section>`;
   const sum=acc.reduce((a,r)=>a+num(r.amount),0);
   let owed=0,debt=0;try{owed=(typeof owedParts==="function"?num(owedParts().total):0)}catch(e){}
   try{debt=(data.debts||[]).filter(d=>!isOwed(d)&&d.paid!=="שולם").reduce((a,d)=>a+num(d.amount),0)}catch(e){}
   const net=sum+owed-debt;
-  return `<section class="list" aria-label="יתרות ומצב נטו"><div class="grp"><span>💰 יתרות ומצב נטו</span><button type="button" data-bal="edit" style="background:none;border:0;color:var(--accent);font:inherit;cursor:pointer">✏️ עריכה</button></div>
-   ${acc.map(r=>`<div class="sum plain"><span>${esc(r.name)}${r.note?` <small>(${esc(r.note)})</small>`:""}</span><span style="${num(r.amount)<0?"color:var(--bad)":""}">${ilsSigned(r.amount)}</span></div>`).join("")}
+  return `<section class="list" aria-label="יתרות ומצב נטו"><div class="grp"><span>💰 יתרות ומצב נטו</span></div>
+   ${acc.map((r,i)=>`<button type="button" class="sum plain balb" data-balone="${i}"><span>${esc(r.name)}${r.note?` <small>(${esc(r.note)})</small>`:""}</span><span style="${num(r.amount)<0?"color:var(--bad)":""}">${ilsSigned(r.amount)} ›</span></button>`).join("")}
+   <button type="button" class="sum plain balb" data-balone="new"><span style="color:var(--accent)">+ הוספת חשבון</span><span></span></button>
    <div class="sum"><span>סה״כ בחשבונות</span><span style="${sum<0?"color:var(--bad)":""}">${ilsSigned(sum)}</span></div>
-   <div class="sum plain"><span>+ חייבים לי</span><span style="color:var(--good)">+${ils(owed)}</span></div>
-   <div class="sum plain"><span>− אני חייב</span><span style="color:var(--bad)">-${ils(debt)}</span></div>
+   <button type="button" class="sum plain balb" data-go="debts" data-f="owed"><span>+ חייבים לי</span><span style="color:var(--good)">+${ils(owed)} ›</span></button>
+   <button type="button" class="sum plain balb" data-go="debts" data-f="open"><span>− אני חייב</span><span style="color:var(--bad)">-${ils(debt)} ›</span></button>
    <div class="sum" style="border-top:2px solid var(--line,#e6ecf6)"><span>מצב נטו (כולל חובות)</span><span style="${net<0?"color:var(--bad)":"color:var(--good)"}">${ilsSigned(net)}</span></div></section>`}
+function balSheet(k){
+  const rows=balAccRows(balances()).map(r=>({...r})),i=k==="new"?-1:+k,r=i<0?{}:rows[i],el=$("#sheet");if(!r)return;let neg=num(r.amount)<0;
+  el.innerHTML=`<form id="edit" novalidate><h3>${i<0?"חשבון חדש":"💰 "+esc(r.name)}</h3>
+   <div class="f"><label for="boN">שם החשבון</label><input id="boN" type="text" autocomplete="off" value="${esc(r.name||"")}"></div>
+   <div class="f"><label for="boA">כמה יש בו (₪)</label><input id="boA" inputmode="decimal" dir="ltr" value="${r.amount!=null&&r.amount!==""?Math.abs(num(r.amount)):""}" placeholder="0"></div>
+   <div class="ec"><div class="seg" style="grid-template-columns:1fr 1fr;margin:0"><button type="button" data-sg="0" aria-pressed="${!neg}">+ ביתרה</button><button type="button" data-sg="1" aria-pressed="${neg}">− במינוס</button></div></div>
+   <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button>${i<0?"":`<button class="btn danger" type="button" id="boD">מחיקה</button>`}</div></form>`;
+  el.hidden=false;let busy=false;
+  const put=async()=>{if(busy)return;busy=true;const a=JSON.stringify(rows);await saveBalances(rows);if(JSON.stringify(balAccRows(balances()))===a){el.hidden=true;toast("נשמר ✓")}else busy=false};
+  $("#edit").onsubmit=e=>{e.preventDefault();const name=$("#boN").value.trim();if(!name){toast("חסר שם חשבון");return}const amount=(neg?-1:1)*Math.abs(num($("#boA").value));if(i<0)rows.push({name,amount});else rows[i]={...r,name,amount};put()};
+  el.onclick=e=>{if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
+    const g=e.target.closest("[data-sg]");if(g){neg=g.dataset.sg==="1";el.querySelectorAll("[data-sg]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.sg==="1")===neg)));return}
+    const d=e.target.closest("#boD");if(d){if(!d.dataset.sure){d.dataset.sure="1";d.textContent="ללחוץ שוב למחיקה";return}rows.splice(i,1);put()}}}
 async function saveBalances(rows){const v={rows,at:new Date().toISOString(),manual:true},row={key:"balances_manual",value:JSON.stringify(v),updated_at:new Date().toISOString()};
   const {error}=await sb.from("app_settings").upsert(row);if(error){toast("השמירה נכשלה");return}
   const a=data.app_settings=data.app_settings||[],i=a.findIndex(x=>x.key==="balances_manual");if(i>=0)a[i]=row;else a.push(row);balEdit=false;render()}
@@ -890,6 +906,9 @@ function swipeBack(){const sh=$("#sheet");if((!sh||sh.hidden)&&!document.querySe
   document.addEventListener("touchend",end,{passive:true});document.addEventListener("touchcancel",()=>{on=false;reset(true)},{passive:true});
 })();
 
+/* ---------- installed on the iPhone the page can be measured without the clock strip; the real height is the screen's ---------- */
+(function(){const f=()=>{const w=innerWidth,p=innerHeight>w,W=Math.min(screen.width,screen.height),H=Math.max(screen.width,screen.height);
+  if(navigator.standalone===true&&w===(p?W:H))document.documentElement.style.setProperty("--ah",(p?H:W)+"px");else document.documentElement.style.removeProperty("--ah")};f();addEventListener("resize",f);addEventListener("pageshow",f)})();
 /* ---------- keyboard open: hide the bottom bar ---------- */
 (function(){if(!matchMedia("(pointer:coarse)").matches)return;
   const kb=()=>{const a=document.activeElement;document.body.classList.toggle("kb",!!(a&&a.matches("textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=time])")))},soon=()=>setTimeout(kb,150);
@@ -974,7 +993,7 @@ function home(){
    ${tmrN?`<h2>📆 מחר</h2><div class="list">${calM.map(calRow).join("")}${tmrProj.map(p=>row("projects",p)).join("")}${tmrJobs.map(j=>row("jobs",j)).join("")}</div>`:""}
    ${nextT.length?`<h2>🔜 בקרוב</h2><div class="list">${tasks.filter(t=>!nowT.includes(t)).map(taskRow).join("")}</div>`:""}</div>`;
   if(homeOpen==="vat")return vatView();
-  if(homeOpen==="bal"||balEdit)return `<div style="display:grid;gap:12px"><div class="bar"><button class="btn ghost" type="button" data-home="">→ בית</button><h2 style="flex:1">יתרות</h2></div>${balancesSection()}<div class="bar"><button class="btn ghost" type="button" id="logout">יציאה מהחשבון</button></div></div>`;
+  if(homeOpen==="bal"||balEdit)return `<div style="display:grid;gap:12px"><div class="bar"><button class="btn ghost" type="button" data-home="">→ בית</button><h2 style="flex:1">יתרות</h2></div>${balancesSection()}</div>`;
   const sq=(attr,l,b,sub,c="")=>`<button type="button" class="hs ${c}" ${attr}><span>${l}</span><b>${b}</b><span>${sub}</span></button>`,ln=(a,b)=>`<span class="l"><span>${esc(a)}</span>${b!=null?`<span>${b}</span>`:""}</span>`;
   const acc=balAccRows(balances()),bank=acc.reduce((a,r)=>a+num(r.amount),0),net=bank+owedSum-debtSum,due=accDue(),dr=allDrafts(),we=warrExpiring(),chk=invToCheck().length,bo=billsOpen(),late=bo.filter(billLate).length,M=marketing(),wlog=M.log[weekSat(0)]||{},mk=M.channels.filter(c=>wlog[c]).length;
   const names=[...calT.map(x=>"📆 "+(x.h?x.h+" ":"")+x.t),...todayJobs.map(j=>"🔧 "+(j.client||j.place||"עבודה")),...todayProj.map(p=>"📐 "+p.name),...nowT.map(t=>"• "+(t.title||""))];
@@ -4307,6 +4326,7 @@ document.addEventListener("click",async e=>{
     if(act==="add"){const n=(prompt("שם הערוץ להוספה:")||"").trim();if(!n)return;if(!M.channels.includes(n)){M.channels.push(n);if(await saveMarketing(M))render()}return}
     if(act==="del"){if(!M.channels.length)return;const n=(prompt("איזה ערוץ להסיר?\n"+M.channels.join(", "))||"").trim();if(!n)return;const i=M.channels.indexOf(n);if(i<0){toast("לא נמצא ערוץ בשם הזה");return}M.channels.splice(i,1);if(await saveMarketing(M))render();return}
     return}
+  const bo=e.target.closest("[data-balone]");if(bo){balSheet(bo.dataset.balone);return}
   const bl=e.target.closest("[data-bal]");if(bl){const v=bl.dataset.bal;
     if(v==="edit"){balEdit=true;render()}
     else if(v==="cancel"){balEdit=false;render()}
@@ -4345,7 +4365,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v138";
+const APP_VER="aharon-app-v139";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
