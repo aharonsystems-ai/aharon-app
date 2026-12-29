@@ -39,10 +39,11 @@ html,body{margin:0}
 /* no double-tap zoom (fast taps on + / −), and no auto-zoom when typing: iOS zooms into fields under 16px */
 html,body,button,a,label,input,select,textarea{touch-action:manipulation}
 input,select,textarea{font-size:16px!important}
-body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);-webkit-tap-highlight-color:transparent;min-height:100vh;overflow-x:hidden}
+html{background:var(--navy)}#app,.login{background:var(--bg);min-height:100vh}
+body{background:var(--navy);color:var(--fg);font:15px/1.5 var(--body);-webkit-tap-highlight-color:transparent;min-height:100vh;overflow-x:hidden}
 .swipe{overflow:hidden}
 .top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;
-  padding:calc(6px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 6px max(14px,env(safe-area-inset-left,0px));
+  padding:calc(12px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 6px max(14px,env(safe-area-inset-left,0px));
   display:flex;align-items:center;justify-content:space-between;gap:10px}
 .top .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .top img{width:26px;height:26px;border-radius:7px}
@@ -287,21 +288,21 @@ body:has(.hone) .fab{display:none}
 @media(min-width:640px){.h4{grid-template-columns:repeat(8,minmax(0,1fr))}}
 .calm{gap:12px}.calm .htop .g b{font-size:22px}.calm .htop .g span{font-size:13px}.calm .htop button{width:44px;height:42px}
 /* home is one fixed screen: nothing scrolls or bounces */
-#hh,.hq{display:none}#hh{flex:1;min-width:0;line-height:1.2}#hh b{font:800 20px/1.2 var(--display)}#hh span{font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hh,.hq{display:none}#hh{flex:1;min-width:0;line-height:1.2}#hh{align-self:end;grid-auto-flow:row}#hh b{font:700 16px/1.25 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hh span{font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html:has(.hday),body:has(.hday){overflow:hidden;overscroll-behavior:none;height:var(--ah,100dvh);min-height:var(--ah,100dvh)}
 #app:has(.hday) #nav{position:absolute}
 #app:not([hidden]):has(.hday){position:fixed;top:0;left:0;right:0;height:var(--ah,100dvh);display:flex;flex-direction:column;overflow:hidden}
-#app:has(.hday) .top{position:relative;flex:none;touch-action:none;padding-top:calc(2px + env(safe-area-inset-top,0px));padding-bottom:4px;padding-left:18px;padding-right:18px}
+#app:has(.hday) .top{position:relative;flex:none;touch-action:none;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:4px;padding-left:18px;padding-right:18px}
 #app:has(.hday) .top .brand,#app:has(.hday) #themeBtn{display:none}#app:has(.hday) #hh{display:grid}#app:has(.hday) .hq{display:block;min-width:44px;min-height:44px;font-size:17px}
-#app:has(.hday) #main{flex:1;min-height:0;width:100%;box-sizing:border-box;padding-top:0;padding-bottom:calc(70px + max(0px,env(safe-area-inset-bottom,0px) - 16px));display:block;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
+#app:has(.hday) #main{flex:1;min-height:0;width:100%;box-sizing:border-box;padding-top:0;padding-bottom:calc(58px + max(0px,env(safe-area-inset-bottom,0px) - 16px));display:block;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
 #main>.hone:has(.hday){display:flex;flex-direction:column;gap:11px;min-height:100%;touch-action:none}#main>.hone.srch{touch-action:pan-y;padding-top:12px}.srch>:not(.hsr):not(#gresults){display:none!important}#gresults:empty{display:none}
 @media(max-height:739px){#main>.hone:has(.hday){touch-action:pan-y}}
-.hsr input{height:44px;min-height:0;padding-top:8px;padding-bottom:8px;border-radius:16px}.hone>.h2{flex:1;max-height:270px}.hone>.h2 .hx{align-content:center}
+.hsr input{height:44px;min-height:0;padding-top:8px;padding-bottom:8px;border-radius:16px}.hone>.h2{flex:1;max-height:330px}.hone>.h2 .hx{align-content:center}
 .hday{background:linear-gradient(180deg,var(--navy),#1747b8);color:#fff;border:0;border-radius:0 0 26px 26px;padding:10px 20px 16px;margin:0 -16px;display:grid;gap:2px;text-align:right;font:inherit;cursor:pointer;min-width:0;flex:none}.hday span{font-size:14px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hday b{font:800 23px/1.3 var(--display)}.hday .ln{font-size:16px;opacity:1}.hday .tm{font-size:15px;opacity:1;border-top:1px solid #ffffff33;margin-top:7px;padding-top:8px}
 .hnet{background:var(--card);border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:4px 16px;display:grid;grid-template-columns:1fr 1fr}.hnet button{background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:10px 0;display:grid;gap:1px;min-width:0}.hnet button:first-child{grid-column:1/-1;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.hnet span{font-size:14px;color:var(--muted)}.hnet b{font:700 18px/1.3 var(--display);white-space:nowrap}.hnet button:first-child b{font:800 23px/1.2 var(--display)}
 .hx{background:var(--card);border:0;border-radius:22px;box-shadow:0 1px 2px #0c1d470d,0 6px 18px #0c1d470f;padding:12px 14px;display:grid;gap:3px;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0;align-content:start}.hx .hl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);white-space:nowrap}.hx i{font-style:normal;font-size:15px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none}.hx i.g{background:#1f9d5522}.hx i.b{background:#1747b81f}.hx i.o{background:#e08a0022}.hx i.r{background:#d23f491f}.hx b{font:800 20px/1.3 var(--display);white-space:nowrap}.hx small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .balb{width:100%;border:0;border-top:1px solid var(--line);background:none;font:inherit;font-weight:700;color:inherit;text-align:right;cursor:pointer}
-.hmore{background:none;border:0;color:var(--muted);font:600 14.5px var(--body);padding:10px;cursor:pointer}
+.hmore{background:none;border:0;color:var(--muted);font:600 13.5px/20px var(--body);padding:5px 10px;margin:-5px auto 0;cursor:pointer;position:relative}.hmore::after{content:"";position:absolute;inset:-8px -40px}
 .h2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .hm{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:3px;align-content:start;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0}.hm.wide{grid-column:1/-1}
 .hm span{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm b{font:800 22px/1.3 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm .ln{font-size:15px;color:var(--fg);padding-top:4px}
@@ -517,7 +518,8 @@ function carBox(z){const c=z.car;return c.n?`<section class="list" aria-label="�
    <div class="sum"><span>הוצאה מוכרת למס הכנסה (45%)</span><span style="color:var(--good)">${ils2(c.it)}</span></div>
    <div style="padding:10px 14px">${carPick()}</div>
    <div class="note" style="margin:0;font-size:12.5px;border-radius:0">45% הוא המינימום למס הכנסה. החישוב הסופי, מול שווי השימוש ברכב, אצל רואת החשבון.</div></section>`:""}
-const expCounted=()=>{const A=expAll();return A.list.filter(x=>!x._pay&&!A.link.has(x.id))};
+const jobCost=x=>!x._inv&&x.kind==="פרויקט",bareFuel=x=>!x._inv&&/^(דלק|תדלוק|בנזין|סולר)/.test(String(x.vendor||"").trim());
+const expCounted=()=>{const A=expAll();return A.list.filter(x=>!x._pay&&!A.link.has(x.id)&&!jobCost(x)&&!bareFuel(x))};
 const costsOf=()=>[...data.expenses,...expAll().syn.filter(x=>x.kind==="פרויקט")];
 function jobCosts(j){const keys=[...new Set([canon(j.place||""),canon(j.client||"")].filter(Boolean))];if(!keys.length)return [];return costsOf().filter(x=>x.kind==="פרויקט"&&keys.includes(canon(x.for_job||"")))}
 function jobCostTotal(j){return jobCosts(j).reduce((a,x)=>a+(num(x.amount)-num(x.vat)),0)}
@@ -921,7 +923,7 @@ function render(){
   const m=$("#main");
   if(!loaded){m.innerHTML=`<div class="list"><div class="empty">טוען נתונים…</div></div>`;return}
   if(tab==="home"){
-    m.innerHTML=home();$("#hh").innerHTML=`<b>${greeting()}</b><span>${esc(heLongDate())}</span>`;
+    m.innerHTML=home();{const [a,b]=heLongDate().split(" · ");$("#hh").innerHTML=`<b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:""}`}
     const g=$("#gq");if(g){const apply=()=>{gq=g.value.trim();$("#gresults").innerHTML=gResults(gq);$(".hone").classList.toggle("srch",!!gq)};g.value=gq;g.oninput=apply;if(gq)apply()}
     setTimeout(accAuto,4000);setTimeout(phHealAll,6000);return;
   }
@@ -1368,7 +1370,7 @@ const FILTERS={
  projects:[["active","פעילים"],["done","הסתיימו"],["all","הכל"],["archive","📥 ארכיון"],["trash","🗑 פח"]],
  tasks:[["open","פתוח"],["done","בוצע"],["all","הכל"]],
  debts:[["open","אני חייב"],["owed","חייבים לי"],["tax","מיסים"],["paid","שולם"],["all","הכל"]],
- expenses:[["cat","קטגוריות"],["all","כל ההוצאות"],["project","לפי פרויקט"],["fixed","קבועות"]]
+ expenses:[["cat","קטגוריות"],["all","כל ההוצאות"],["project","בתוך עבודות"],["fixed","קבועות"]]
 };
 const CF={jobs:"client",tasks:"client",expenses:"for_job",debts:"name"};
 const filtC={};
@@ -1415,7 +1417,7 @@ function pass(k,x){
    case "projects:active":return x.status!=="הסתיים"; case "projects:done":return x.status==="הסתיים";
    case "tasks:open":return x.done!=="בוצע"; case "tasks:done":return x.done==="בוצע";
    case "debts:open":return !isOwed(x)&&x.paid!=="שולם"; case "debts:owed":return isOwed(x)&&x.paid!=="שולם"; case "debts:paid":return x.paid==="שולם"; case "debts:tax":return TAX.includes(x.cat);
-   case "expenses:inv":return !!x._inv; case "expenses:fixed":return x.kind==="קבועה"; case "expenses:project":return x.kind==="פרויקט"; case "expenses:year":return (x.date||"").startsWith(String(new Date().getFullYear())); case "expenses:month":return (x.date||"").startsWith(today().slice(0,7));
+   case "expenses:inv":return !!x._inv; case "expenses:all":return !jobCost(x)&&!bareFuel(x); case "expenses:fixed":return x.kind==="קבועה"; case "expenses:project":return x.kind==="פרויקט"; case "expenses:year":return (x.date||"").startsWith(String(new Date().getFullYear())); case "expenses:month":return (x.date||"").startsWith(today().slice(0,7));
   }
   return true;
 }
@@ -1691,6 +1693,7 @@ function expCatView(){
   <div class="hcard ec"><div class="seg" role="group" aria-label="תקופה">${P.map(([v,l])=>`<button type="button" data-ecper="${v}" aria-pressed="${v===ecPer}">${l}</button>`).join("")}</div><span class="ect">סה״כ הוצאתי</span><b class="ecs">${ils(tot)}</b>
    ${g.map(({c,l,s})=>`<button type="button" class="ecr" data-ecopen="${c[0]}" aria-expanded="${ecOpen===c[0]}"><span>${c[1]} ${c[2]}</span><b>${ils(s)}</b><i><u style="width:${Math.max(2,Math.round(Math.max(0,s)/mx*100))}%"></u></i><small>${tot>0?Math.round(s/tot*100)+"% · ":""}${l.length===1?"הוצאה אחת":l.length+" הוצאות"}</small></button>${ecOpen===c[0]?`<div class="ecl">${l.slice().sort((p,r)=>(r.date||"").localeCompare(p.date||"")).map(x=>`<div class="eci"><button type="button" ${x._inv?`data-inv="${esc(x._inv.id)}"`:`data-edit="expenses" data-id="${esc(x.id)}"`}><span>${esc(x.vendor||x.cat||"הוצאה")}</span><small>${esc([x.date?heDate(x.date):"",x.for_job].filter(Boolean).join(" · "))}</small></button><b>${ils(x.amount)}</b><button type="button" data-eccat="${esc(x.id)}" aria-label="שינוי קטגוריה">🏷️</button></div>`).join("")}</div>`:""}`).join("")||`<div class="empty">אין הוצאות בתקופה הזאת.</div>`}</div>
   ${ecPer!=="all"&&und.length?`<div class="note" style="margin:0">הוצאות בלי תאריך (${und.length}, ${ils(sum(und))}) נספרות רק תחת ״הכל״.</div>`:""}
+  <div class="note" style="margin:0">כאן נספרות חשבוניות ותשלומים קבועים. הוצאה שרשמת בתוך עבודה נספרת רק ברווח של אותה עבודה, ודלק נספר רק לפי חשבוניות.</div>
   <button class="btn ghost" type="button" data-go="invoices">📦 מסמכים לרואת החשבון${nc?` · ${nc} לא נקראו טוב`:""}</button>`}
 function ecatSheet(id){
   const x=expAll().list.find(e=>e.id===id);if(!x)return;const el=$("#sheet"),cur=expCat(x),same=expAll().list.filter(e=>eVen(e)===eVen(x)).length;
@@ -4380,7 +4383,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v140";
+const APP_VER="aharon-app-v141";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
