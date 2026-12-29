@@ -466,7 +466,7 @@ const data={jobs:[],stock:[],tasks:[],debts:[],expenses:[],morning_docs:[],proje
 
 let curProject=null,curJob=null,curClient=null,backTo=null,curSub="",backP=null,projBack=null;
 let tab="home",q="",gq="",filt={},loaded=false,lastSync=null;
-let finScope="year",finY=new Date().getFullYear(),finM=new Date().getMonth()+1,finWk=0;
+let finScope="year",finY=new Date().getFullYear(),finM=new Date().getMonth()+1,finWk=0,finAt=ymNowS();function ymNowS(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
 let balEdit=false;
 const VATR=0.18;
 const exVat=a=>a==null?null:Math.round(num(a)/(1+VATR)*100)/100;
@@ -567,7 +567,9 @@ function orphans(){
   const own=new Set(data.jobs.map(j=>j.morning_doc_id).filter(Boolean));invMatches().forEach(d=>own.add(d.id));
   const a=data.morning_docs.filter(d=>([305,320].includes(d.type)&&![3,4].includes(d.status)||d.type===300&&d.status===0)&&!own.has(d.id)&&!kvGet("nojob:"+d.id));
   _or={key,a};return a}
-const orphRow=(d,noC)=>`<button type="button" class="row" data-orph="${esc(d.id)}"><span class="t">${esc(noC?(d.description||"").replace(/^[•\s]+/,"").slice(0,60)||`${d.type_name} ${d.number}`:canon(d.client)||d.client||"")}</span><span class="n">${ils(d.amount)}</span><span class="s one">${esc([heDate(d.doc_date),`🧾 ${d.type_name} ${d.number}`,noC?"":d.description].filter(Boolean).join(" · "))}</span><span class="p">${d.status===0?`<span class="pill bad">פתוחה</span>`:`<span class="pill good">שולם</span>`}</span></button>`;
+/* what we really know about an issued invoice: paid only with a receipt or when he marked the job paid */
+const invPaidL=d=>d.type===330?["זיכוי",""]:d.type===320||d.type===400?["שולם","good"]:d.status===0?["פתוחה","bad"]:data.morning_docs.some(r=>r.type===330&&String(r.description||"").includes(String(d.number||"~")))?["בוטלה",""]:data.jobs.some(j=>j.morning_doc_id===d.id&&j.paid==="כן")||data.morning_docs.some(r=>r.type===400&&Math.abs(num(r.amount)-num(d.amount))<1&&canon(r.client)===canon(d.client)&&String(r.doc_date)>=String(d.doc_date))?["שולם","good"]:["סגורה · בלי קבלה","warn"];
+const orphRow=(d,noC)=>`<button type="button" class="row" data-orph="${esc(d.id)}"><span class="t">${esc(noC?(d.description||"").replace(/^[•\s]+/,"").slice(0,60)||`${d.type_name} ${d.number}`:canon(d.client)||d.client||"")}</span><span class="n">${ils(d.amount)}</span><span class="s one">${esc([heDate(d.doc_date),`🧾 ${d.type_name} ${d.number}`,noC?"":d.description].filter(Boolean).join(" · "))}</span><span class="p"><span class="pill ${invPaidL(d)[1]}">${invPaidL(d)[0]}</span></span></button>`;
 function orphSheet(id){
   const d=data.morning_docs.find(x=>x.id===id);if(!d)return;const el=$("#sheet"),c=canon(d.client),net=Math.round(num(d.amount)/(1+VATR)*100)/100;
   const js=data.jobs.filter(j=>canon(j.client)===c&&!invDoc(j)&&!j.invoice_path&&!arcGet("jobs",j.id)).sort((a,b)=>Math.abs(num(a.price)-net)-Math.abs(num(b.price)-net));
@@ -908,6 +910,7 @@ window.addEventListener("popstate",()=>{if(navDepth>0)navDepth--;if($("#app")&&!
 
 /* ---------- views ---------- */
 function render(){
+  if(finAt!==ymNowS()){finAt=ymNowS();finY=+finAt.slice(0,4);finM=+finAt.slice(5);finWk=0}
   stale=false;
   document.querySelectorAll("#nav button").forEach(b=>{if(b.dataset.tab===(tab==="projects"?"jobs":tab))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   const ld=heLongDate().split(" · ");$("#hh").innerHTML=`<b>${esc(ld[0])}</b><span>${esc(ld[1]||"")}</span>`;
@@ -1202,7 +1205,7 @@ function quoteText(d){
   return `שלום וברכה,\nכאן אהרן מאהרן מערכות.\nרציתי לבדוק אם עברת על הצעת המחיר ששלחתי (מס׳ ${d.number} – ${quoteDesc(d)}).\nאשמח לענות על כל שאלה ולתאם מועד התקנה.\n${d.url?"📄 ההצעה להורדה (PDF): "+d.url+"\n":""}אהרן מערכות · ${BIZ_PHONE}`;
 }
 function quoteDesc(d){if(d.description&&d.description.trim())return d.description.trim();const pr=projOfQuote(d.id);if(pr&&pr.name)return pr.name;const j=data.jobs.find(j=>j.morning_doc_id===d.id);if(j&&j.work)return j.work;return "הצעת מחיר "+(d.number||"")}
-function quoteWaIntro(d){return `שלום וברכה,\nכאן אהרן מאהרן מערכות.\nמצרף/ת הצעת מחיר ${d.number} – ${quoteDesc(d)}.\nההצעה בקובץ המצורף 📎\nאשמח לעמוד לרשותך לכל שאלה 🙏\nאהרן מערכות · ${BIZ_PHONE}`;}
+function quoteWaIntro(d){if(num(fu(d).contacts)>0)return `שלום וברכה,\nכאן אהרן מאהרן מערכות.\nרציתי לבדוק אם יצא לך לעבור על הצעת מחיר ${d.number} – ${quoteDesc(d)}.\nאפשר להתאים או לשנות לפי הצורך, ואשמח לענות על כל שאלה.\nאהרן מערכות · ${BIZ_PHONE}`;return `שלום וברכה,\nכאן אהרן מאהרן מערכות.\nמצרף/ת הצעת מחיר ${d.number} – ${quoteDesc(d)}.\nההצעה בקובץ המצורף 📎\nאשמח לעמוד לרשותך לכל שאלה 🙏\nאהרן מערכות · ${BIZ_PHONE}`;}
 function quoteRow(d){
   const f=fu(d),age=daysSince(d.doc_date);let p;
   if(activeQ(f)){const late=f.next_date&&f.next_date<today();p=isDue(d)?`<span class="pill bad">${late?"באיחור "+daysSince(f.next_date)+" ימים":"לחזור היום"}</span>`:`<span class="pill">לחזור ${heDate(f.next_date)}</span>`}
@@ -1283,15 +1286,15 @@ function newQuoteSheet(pre={}){
     CF.forEach(([k,q])=>{const i=$(q);if(!i.value||i.value===auto[k]){i.value=c?c[k]:"";auto[k]=i.value}});
     S.hidden=!n;$("#nqX").hidden=!n||(!!c&&!more);if(!n)return;
     const mis=c?CF.filter(([k,q])=>k!=="tax"&&!$(q).value).map(([k])=>({phone:"טלפון",email:"מייל",address:"כתובת"})[k]):[];
-    S.className="nqs "+(c?"ok":"new");S.innerHTML=c?`<span><b>✓ לקוח קיים</b><small>${esc([$("#nqP").value,$("#nqE").value,$("#nqA").value].filter(Boolean).join(" · ")||"אין פרטים שמורים")}${mis.length?` · חסר ${mis.join(", ")}`:""}${c.mn&&normName(c.mn)!==n?`<br>ב-Morning: ${esc(c.mn)}`:""}</small></span><button type="button" class="btn ghost" data-nqm>${more?"סגירה":"פרטים"}</button>${c.mn&&normName(c.mn)!==n?`<button type="button" class="btn ghost" data-nqn="${esc(c.mn)}">השם מ-Morning</button>`:""}`:`<span><b>לקוח חדש</b><small>הפרטים נשמרים ב-Morning עם ההצעה. חובה רק שם.</small></span>`};
-  $("#nqC").addEventListener("input",()=>{more=false;pick()});$("#nqS").onclick=e=>{const n=e.target.closest("[data-nqn]");if(n){$("#nqC").value=n.dataset.nqn;pick();return}if(e.target.closest("[data-nqm]")){more=!more;pick()}};pick();
+    S.className="nqs "+(c?"ok":"new");S.innerHTML=c?`<span><b>✓ לקוח קיים</b><small>${esc([$("#nqP").value,$("#nqE").value,$("#nqA").value].filter(Boolean).join(" · ")||"אין פרטים שמורים")}${mis.length?` · חסר ${mis.join(", ")}`:""}${c.mn&&normName(c.mn)!==n?`<br>ההצעה תצא על שם: ${esc(c.mn)}`:""}</small></span><button type="button" class="btn ghost" data-nqm>${more?"סגירה":"פרטים"}</button>`:`<span><b>לקוח חדש</b><small>נפתח כרטיס ב-Morning עם ההצעה. חובה רק שם. המייל לא נשלח ללקוח.</small></span>`};
+  $("#nqC").addEventListener("input",()=>{more=false;pick()});$("#nqS").onclick=e=>{if(e.target.closest("[data-nqm]")){more=!more;pick()}};pick();
   const rows=()=>[...form.querySelectorAll(".iline")];
   const val=(r,k)=>r.querySelector(`[data-l="${k}"]`).value;
   const lines=()=>rows().map(r=>({description:val(r,"description").trim(),quantity:num(val(r,"quantity"))||1,price:num(val(r,"price")),cost:val(r,"cost")===""?null:num(val(r,"cost"))})).filter(l=>l.description&&l.price);
   const groups=ls=>{const g={};ls.forEach(l=>{const m=l.description.match(/^(.+?) · /);if(m)g[m[1]]=(g[m[1]]||0)+l.quantity*l.price});return g};
   const remarks=()=>{let r=$("#nqR").value.trim();const g=groups(lines()),k=Object.keys(g);
     if(k.length>1&&!/^סה״כ /.test(r))r=`סה״כ ${k.map(x=>`${x}: ${ils(g[x])}`).join(" · ")} (${$("#nqI").checked?"כולל":"לפני"} מע״מ)\n`+r;return r};
-  const body=()=>({client:$("#nqC").value.trim(),phone:$("#nqP").value.trim(),email:$("#nqE").value.trim(),address:$("#nqA").value.trim(),tax_id:$("#nqT2").value.replace(/\D/g,"")||undefined,description:$("#nqD").value.trim(),remarks:remarks(),vat_included:$("#nqI").checked,lines:lines().map(({cost,...l})=>l),project_id:pre.project_id||undefined});
+  const body=()=>({client:(who($("#nqC").value)||{}).mn||$("#nqC").value.trim(),no_morning_mail:true,phone:$("#nqP").value.trim(),email:$("#nqE").value.trim(),address:$("#nqA").value.trim(),tax_id:$("#nqT2").value.replace(/\D/g,"")||undefined,description:$("#nqD").value.trim(),remarks:remarks(),vat_included:$("#nqI").checked,lines:lines().map(({cost,...l})=>l),project_id:pre.project_id||undefined});
   const tot=()=>{const ls=lines(),net=ls.reduce((a,l)=>a+l.quantity*l.price,0),t=$("#nqI").checked?net:net*1.18,netEx=$("#nqI").checked?net/1.18:net;
     const cost=ls.reduce((a,l)=>a+(l.cost||0)*l.quantity,0),miss=ls.filter(l=>l.cost==null).length,w=num($("#nqW").value),pr=netEx-cost-w;
     $("#nqT").innerHTML=`<div class="sum"><span>סה״כ ${$("#nqI").checked?"כולל מע״מ":"לפני מע״מ "+ils(net)+" · כולל מע״מ"}</span><span>${ils(t)}</span></div>
@@ -1333,7 +1336,7 @@ function newQuoteSheet(pre={}){
     const btn=form.querySelector('[type=submit]');btn.disabled=true;btn.textContent="יוצר…";
     const r=await call({...b,action:"quote"});
     if(!r.ok){btn.disabled=false;btn.textContent="יצירה ב-Morning";toast(r.message||"לא נוצרה");return}
-    toast(`נוצרה הצעת מחיר ${r.number||""}`);
+    if(b.tax_id)await setClientTax(b.client,b.tax_id);toast(`נוצרה הצעת מחיר ${r.number||""}`);
     if(old&&confirm(`לסגור ב-Morning את ההצעה הקודמת ${old.number}?`)){const c=await call({action:"quote_close",id:old.id});if(!c.ok)toast(c.message||"ההצעה הקודמת לא נסגרה")}
     el.hidden=true;await loadAll();if(r.id)openQuote(r.id)};
 }
@@ -1552,7 +1555,7 @@ function clientDocs(){
   return `<div class="bar"><button class="btn ghost" type="button" id="backSub">→ חזרה</button><h2 style="flex:1;min-width:0;overflow-wrap:anywhere">המסמכים של ${esc(curClient)}</h2></div>
   ${draftsHtml(curClient)}
   ${docsHtml(clDocs(curClient),"חשבוניות",curClient)}`}
-const docRowC=d=>`<a class="row" href="${esc(d.url||"#")}" target="_blank" rel="noopener"><span class="t">${esc(d.type_name||"")} ${esc(d.number||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${heDate(d.doc_date)}${d.description?" · "+esc(d.description):""}</span><span class="p">${d.type===10?`<span class="pill">הצעה</span>`:d.type===320||d.type===400?`<span class="pill good">שולם</span>`:d.status===0?`<span class="pill bad">פתוחה</span>`:`<span class="pill good">סגורה · שולמה</span>`}</span></a>`;
+const docRowC=d=>`<a class="row" href="${esc(d.url||"#")}" target="_blank" rel="noopener"><span class="t">${esc(d.type_name||"")} ${esc(d.number||"")}</span><span class="n">${ils(d.amount)}</span><span class="s">${heDate(d.doc_date)}${d.description?" · "+esc(d.description):""}</span><span class="p">${d.type===10?`<span class="pill">הצעה</span>`:`<span class="pill ${invPaidL(d)[1]}">${invPaidL(d)[0]}</span>`}</span></a>`;
 function docsHtml(docs,title,cn){
   const by=(a,b)=>String(b.doc_date).localeCompare(String(a.doc_date)),inv=docs.filter(d=>[300,305,320,330].includes(d.type)).sort(by),oth=docs.filter(d=>![300,305,320,330].includes(d.type)).sort(by);
   return `<div class="sechead"><h2>🧾 ${title} (${inv.length})</h2>${cn&&mReady()?`<button class="btn ghost" type="button" data-newdoc="${esc(cn)}">+ חשבונית</button>`:""}</div><div class="list">${inv.length?`${inv.map(d=>mReady()&&DTYPES[d.type]?`<div class="rw">${docRowC(d)}<div class="ra"><button type="button" data-copydoc="${esc(d.id)}" aria-label="חשבונית חדשה לפי זו">⧉</button></div></div>`:docRowC(d)).join("")}`:`<div class="empty">עוד אין חשבוניות.</div>`}</div>${oth.length?`<details class="ocl list" style="margin-top:12px"><summary><span class="ot">📄 הצעות וקבלות (${oth.length})</span><span class="os">לחץ לפתיחה ▾</span></summary>${oth.map(docRowC).join("")}</details>`:""}`}
@@ -2480,7 +2483,7 @@ async function issueSheet(j,withW){
     if(e.target.closest("#iSave")){const up={};const em=$("#iMail").value.trim(),ph=$("#iPhone").value.trim(),ad=$("#iAddr").value.trim();
       if(em&&em!==(j.client_email||""))up.client_email=em;if(ph&&ph!==(j.phone||""))up.phone=ph;if(ad&&ad!==j.address&&ad!==j.place)up.address=ad;
       if(Object.keys(up).length){up.updated_at=new Date().toISOString();const {error}=await sb.from("jobs").update(up).eq("id",j.id);if(error){msg("השמירה נכשלה");return}settled([j.id],up)}
-      await setClientTax($("#iClient").value.trim()||j.client,$("#iTax").value.trim());
+      if($("#iTax").value.trim())await setClientTax($("#iClient").value.trim()||j.client,$("#iTax").value.trim());
       if(mode()==="new"||mode()==="invoice"){const ls=body("save").lines.filter(l=>l.description||l.price);if(ls.length&&!(await kvSet("lines:"+j.id,ls))){msg("השורות לא נשמרו. נסה שוב.");return}
         const inc=$("#iIncl").checked,t=Math.round(ls.reduce((a,l)=>a+l.quantity*l.price,0)/(inc?1+VATR:1)*100)/100;if(inc&&ls.length)await kvSet("lines:"+j.id,ls.map(l=>({...l,price:Math.round(l.price/(1+VATR)*100)/100})));
         if(t>0&&!invIssued(j)&&Math.abs(t-num(j.price))>=0.01){const r=await sb.from("jobs").update({price:t,updated_at:new Date().toISOString()}).eq("id",j.id);if(!r.error)settled([j.id],{price:1})}}
@@ -2512,7 +2515,7 @@ async function issueSheet(j,withW){
     {const up={};if(b.phone&&b.phone!==j.phone)up.phone=b.phone;if(b.address&&b.address!==j.address&&b.address!==j.place)up.address=b.address;
      if(b.email&&b.email!==(j.client_email||""))up.client_email=b.email;
      if(Object.keys(up).length){const {error}=await sb.from("jobs").update(up).eq("id",j.id);if(!error)settled([j.id],up)}}
-    await setClientTax(b.client||j.client,b.tax_id||"");
+    if(b.tax_id)await setClientTax(b.client||j.client,b.tax_id);
     form.dataset.dirty="";toast(r.message||"נשלח");el.hidden=true;await loadAll();
   };
 }
@@ -2603,7 +2606,7 @@ function docSheet(d={}){
       busy=false;go.disabled=false;calm();
       if(!r){noReply[key]=Date.now();msg("לא התקבלה תשובה, וייתכן שהמסמך כבר הופק. לבדוק ב-Morning לפני שמנסים שוב.");return}
       if(!r.ok){msg(r.message||"ההפקה נכשלה");await loadAll(true);return}
-      await setClientTax(b.client,b.tax_id);form.dataset.dirty="";el.hidden=true;toast(r.message||"הופק ✓");await loadAll()}
+      if(b.tax_id)await setClientTax(b.client,b.tax_id);form.dataset.dirty="";el.hidden=true;toast(r.message||"הופק ✓");await loadAll()}
   }}
 async function copyDoc(id,btn){const t=btn.textContent;btn.disabled=true;btn.textContent="…";let r=null;try{r=await issueCall({action:"quote_get",id})}catch(e){}btn.disabled=false;btn.textContent=t;
   if(!r||!r.ok){toast((r&&r.message)||"לא הצלחתי לפתוח");return}const d=data.morning_docs.find(x=>x.id===id)||{};
@@ -2673,7 +2676,7 @@ function waText(j){
   if(sum)lines.push(`סיכום העבודה${j.date?` (${heDate(j.date)})`:""}:`,sum,"");
   const o=owedOf(j);
   if(doc)lines.push(`${doc.type_name} מספר ${doc.number}: ${doc.url||""}`);
-  if(o)lines.push(`סכום לתשלום: ${ils(o)}`);
+  if(o)lines.push(doc&&doc.type!==10&&num(doc.amount)&&num(j.paid_amount)===0?`סכום לתשלום: ${ils(doc.amount)} כולל מע״מ`:`סכום לתשלום: ${ils(o)} + מע״מ`);
   if(j.pay_link)lines.push(`לתשלום: ${j.pay_link}`);
   if(doc||o||j.pay_link)lines.push("");
   lines.push("לכל שאלה אני זמין.","אהרן מערכות – אבטחה ותקשורת בידיים טובות",BIZ_PHONE);
@@ -3372,11 +3375,11 @@ async function emailQuote(d,to){
       +`<div style="font-size:13px;color:#5a6b85;margin-top:7px;">${BIZ_PHONE} &nbsp;&middot;&nbsp; aharonsystems.com</div>`
       +`</td></tr></table>`
       +`</td></tr></table></div>`;
-    await fetch(murl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({secret:msec,to,subject,html,attachments:att})});
+    const mr=await (await fetch(murl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({secret:msec,to,subject,html,attachments:att})})).json();if(!mr||!mr.ok)throw new Error("המייל לא נשלח"+(mr&&mr.error?": "+mr.error:""));
     const c=data.quote_followups.find(x=>x.doc_id===d.id)||fu(d);
     await saveFu(d.id,{contacts:num(c.contacts)+1,last_contact:new Date().toISOString()});
     toast(att.length?"ההצעה נשלחה עם קובץ ✓":"ההצעה נשלחה למייל ✓");return true;
-  }catch(e){toast("שליחת המייל נכשלה");return false}
+  }catch(e){toast(/^המייל/.test(e.message||"")?e.message:"לא התקבל אישור שהמייל יצא. לבדוק ב-Gmail לפני ששולחים שוב.");return false}
 }
 function docMeta(kind,j){
   if(kind==="warr")return {fn:()=>warrantyCanvas(j),name:`תעודת אחריות - ${projNameOf(j)} - אהרן מערכות.pdf`,subject:`תעודת אחריות – ${j.client||projNameOf(j)} – אהרן מערכות`,to:j.client_email||""};
@@ -4062,7 +4065,7 @@ function accSummary(list,p,s0,per,sums,at){
   if(s0===sums-1){const S=accSum(list);y+=60;g.fillStyle="#e8eefc";g.fillRect(60,y-28,1120,56);g.fillStyle="#111";F(700,24);T(`סה״כ כולל מע״מ: ₪${m(S.sum)}    ·    מע״מ במסמכים: ₪${m(S.vat)}    ·    לקיזוז: ₪${m(S.tax.vat)}`,1150,y);const c0=S.tax.car;if(c0.n){y+=48;F(400,21);T(`מזה רכב (${c0.n}): ₪${m(c0.sum)} · מע״מ לקיזוז ${carVat()>.5?"2/3":"1/4"}: ₪${m(c0.vat)} · מוכר למס הכנסה 45%: ₪${m(c0.it)}`,1150,y)}if(list.some(x=>pay.has(x.id))){F(400,20);g.fillStyle="#666";T("* קבלה על תשלום של חשבונית. מצורפת, ולא נספרת בסה״כ.",1170,y+56)}}
   F(400,18);g.fillStyle="#888";T(`עמוד ${s0+1}`,620,1715,"center");return c}
 async function accMark(list,to,auto){const now=new Date().toISOString();
-  const {error}=await sb.from("invoices").update({sent_at:now,updated_at:now}).in("id",list.map(x=>x.id));const ok=await kvSet("acc_sent:"+pStart(list[0].month),{at:now,n:list.length,to:to||"",auto:!!auto});if(error||!ok)toast("נשלח, אבל הסימון לא נשמר");await loadAll()}
+  const {error}=await sb.from("invoices").update({sent_at:now,updated_at:now}).in("id",list.map(x=>x.id));const ok=await kvSet("acc_sent:"+pStart(invMonth||list[0].month),{at:now,n:list.length,to:to||"",auto:!!auto});if(error||!ok)toast("נשלח, אבל הסימון לא נשמר");await loadAll()}
 async function accMailSend(file,p,n,to){
   if(file.size>18*1048576)throw new Error("הקובץ גדול מדי למייל. לשלוח בוואטסאפ.");
   const v=k=>((data.app_settings||[]).find(x=>x.key===k)||{}).value,murl=v("mailer_url"),msec=v("mailer_secret");if(!murl||!msec)throw new Error("שליחת מייל לא מוגדרת");
@@ -4467,7 +4470,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v146";
+const APP_VER="aharon-app-v147";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
