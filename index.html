@@ -923,7 +923,7 @@ function render(){
   if(tab==="home"){
     m.innerHTML=home();$("#hh").innerHTML=`<b>${greeting()}</b><span>${esc(heLongDate())}</span>`;
     const g=$("#gq");if(g){const apply=()=>{gq=g.value.trim();$("#gresults").innerHTML=gResults(gq);$(".hone").classList.toggle("srch",!!gq)};g.value=gq;g.oninput=apply;if(gq)apply()}
-    setTimeout(accAuto,4000);return;
+    setTimeout(accAuto,4000);setTimeout(phHealAll,6000);return;
   }
   if(tab==="drafts"){m.innerHTML=draftsView();pullDrafts();return}
   if(tab==="finance"){m.innerHTML=financeView();return}
@@ -1708,7 +1708,7 @@ function row(k,x){
   let t="",s="",n="",p="";
   if(k==="jobs"){const o=owedOf(x);t=x.client||"ללא שם";s=[x.date?heDate(x.date):"",x.kind,x.place,String(x.work||"").trim().split("\n")[0].replace(/\s*\|\s*[\d.]+\s*\|\s*-?[\d.,]+$/,"")].filter(Boolean).join(" · ");
     {const d=x.morning_doc_id&&data.morning_docs.find(m=>m.id===x.morning_doc_id);n=d&&d.type!==10&&num(d.amount)?ils(d.amount):x.price?ils(x.price)+" +מע״מ":"";}
-    p=o>0?(invMatches().has(x.id)?`<span class="pill warn">חשבונית פתוחה ${esc(invMatches().get(x.id).number||"")}</span>`:`<span class="pill bad">חייב ${ils(o)}</span>`):invOpenOf(x)?`<span class="pill warn">חשבונית פתוחה ${esc(invDoc(x).number||"")}</span>`:jobDone(x)?`<span class="pill good">בוצע</span>`:x.paid!=="כן"&&invDoc(x)?`<span class="pill good">חשבונית סגורה</span>`:x.paid==="כן"?`<span class="pill good">שולם</span>`:`<span class="pill warn">תשלום לא ידוע</span>`;
+    p=o>0?(invMatches().has(x.id)?`<span class="pill warn">חשבונית פתוחה ${esc(invMatches().get(x.id).number||"")}</span>`:`<span class="pill bad">חייב ${ils(o)}</span>`):invOpenOf(x)?`<span class="pill warn">חשבונית פתוחה ${esc(invDoc(x).number||"")}</span>`:jobDone(x)?`<span class="pill good">שולם</span>`:x.paid!=="כן"&&invDoc(x)?`<span class="pill good">חשבונית סגורה</span>`:x.paid==="כן"?`<span class="pill good">שולם</span>`:`<span class="pill warn">תשלום לא ידוע</span>`;
     const w=warrantyOf(x);if(w)s=(s?s+" · ":"")+(w==="on"?`באחריות עד ${heDate(warrantyEnd(x))}`:"אחריות הסתיימה")}
   if(k==="stock"){const lowv=num(x.min_qty)>0&&num(x.qty)<=num(x.min_qty);t=x.name;s=[x.category,x.brand,x.model,x.sku?'מק"ט '+x.sku:"",x.sell_price?"מכירה "+ils(x.sell_price):"",x.barcode?"ברקוד ✓":""].filter(Boolean).join(" · ");n=`${num(x.qty)} יח׳`;
     p=(lowv?`<span class="pill bad">להזמין</span> `:"")+(x.morning_item_id?`<span class="pill">Morning</span>`:"")}
@@ -2138,7 +2138,7 @@ async function jobView(m){
     ${j.place||j.address?`<div class="jaddr">📍 ${esc([j.place,j.address].filter(Boolean).join(" · "))}</div>`:""}
     <div class="jacts">${ph?`<a class="btn ghost" href="tel:${esc(ph)}">📞 חיוג</a>`:""}${wph?`<a class="btn ghost" href="https://wa.me/${wph}" target="_blank" rel="noopener">💬 צ׳אט</a>`:""}${j.address?wazeBtn(j.address):""}</div>
    </div>
-   <div class="jquick">${invIssued(j)&&(j.invoice_path||docUrl(j.morning_doc_id))?`<button class="btn" type="button" id="viewInv">📄 ${esc(j.receipt||"החשבונית")}</button>`:""}${jobClosed(j)&&(invIssued(j)||!unlocked.has(j.id))?`<button class="btn ghost" type="button" id="issueTop">${invIssued(j)?"✉️ שליחה שוב":"🧾 חשבונית"}</button>`:""}<button class="btn wa" type="button" id="waTop">📲 שליחה בוואטסאפ</button><button class="btn ghost" type="button" id="issueTopW">🧾+🛡️ עם אחריות</button><label class="btn ghost" for="jPhotos">📷 תמונות</label></div>
+   <div class="jquick">${invIssued(j)&&(j.invoice_path||docUrl(j.morning_doc_id))?`<button class="btn" type="button" id="viewInv">📄 ${esc(j.receipt||"החשבונית")}</button>`:""}${jobClosed(j)&&(invIssued(j)||!unlocked.has(j.id))?`<button class="btn ghost" type="button" id="issueTop">${invIssued(j)?"✉️ שליחה שוב":"🧾 חשבונית"}</button>`:""}${o>0&&!invOpenOf(j)&&!invMatches().has(j.id)?`<button class="btn ghost" type="button" data-jpaid="${esc(j.id)}">💵 סימון כשולם</button>`:""}<button class="btn wa" type="button" id="waTop">📲 שליחה בוואטסאפ</button><button class="btn ghost" type="button" id="issueTopW">🧾+🛡️ עם אחריות</button><label class="btn ghost" for="jPhotos">📷 תמונות</label></div>
    ${invCard(j)}
    ${linesCard(j)}
    <details class="jcard" ${j.client&&j.date&&j.price?"":"open"}><summary><h3>📋 פרטי העבודה</h3></summary>
@@ -2202,6 +2202,7 @@ async function jobView(m){
      <div class="pair">${FL.map(([k,l])=>`<div class="f"><label for="al_${k}">${l}</label><input id="al_${k}" data-alarm="${k}" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" ${k==="user"||k==="admin"?'class="secret"':""} value="${esc(A[k]||"")}"></div>`).join("")}</div>
      <div class="note" style="font-size:12.5px;margin:0">קוד לקוח וקוד מנהל מוסתרים – לחיצה מציגה. נשמר אוטומטית. לא נשלח ללקוח.</div></details>`})()}
    <button class="btn ghost" type="button" data-edit="jobs" data-id="${esc(j.id)}" style="margin-top:10px;width:100%;opacity:.75">🗑️ מחיקת העבודה / שדות נוספים</button>`;
+  phHeal(j.id).then(n=>{if(n&&curJob===j.id&&!editing()){toast(`📷 חזרו ${n} תמונות`);render()}});
   // load images
   signed([...photos.map(p=>p.path),j.signature_path].filter(Boolean)).catch(()=>{}).then(()=>{if(curJob!==j.id)return;
     document.querySelectorAll("#thumbs img[data-path]").forEach(im=>{im.src=fileUrl[im.dataset.path]||""});
@@ -2609,6 +2610,20 @@ function waText(j){
   lines.push("לכל שאלה אני זמין.","אהרן מערכות – אבטחה ותקשורת בידיים טובות",BIZ_PHONE);
   return lines.join("\n");
 }
+// photos that reached the storage but not the job (the app was closed in the middle of an upload) come back by themselves
+const phSeen=new Set();
+async function phHeal(id){
+  if(phSeen.has(id)||!navigator.onLine)return 0;phSeen.add(id);
+  try{const {data:f,error}=await sb.storage.from("jobfiles").list(id,{limit:200});if(error||!f)return 0;
+    const names=f.map(x=>x.name).filter(n=>/^\d{13}-\d+\.jpg$/.test(n));if(!names.length)return 0;
+    const {data:row,error:e2}=await sb.from("jobs").select("photos").eq("id",id).single();if(e2||!row)return 0;
+    const all=data.jobs.flatMap(x=>(x.photos||[]).map(p=>p.path)),have=new Set([...all,...(row.photos||[]).map(p=>p.path)]);
+    const add=names.filter(n=>!have.has(id+"/"+n)&&Date.now()-Number(n.slice(0,13))>12e4).sort().map(n=>({path:id+"/"+n,caption:"",at:new Date(Number(n.slice(0,13))).toISOString()}));if(!add.length)return 0;
+    const list=[...(row.photos||[]),...add],r=await writing(sb.from("jobs").update({photos:list}).eq("id",id));if(r.error)return 0;
+    const j=data.jobs.find(x=>x.id===id);if(j)j.photos=list;return add.length}catch(e){return 0}}
+async function phHealAll(){try{if(localStorage.getItem("ph_heal"))return}catch(e){return}
+  let n=0;for(const j of data.jobs.slice())n+=await phHeal(j.id);try{localStorage.setItem("ph_heal","1")}catch(e){}
+  if(n){toast(`📷 ${n} תמונות שלא נשמרו חזרו לעבודות`);if(!editing())render()}}
 async function compress(file,max=1600,q=.82){
   const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});
   const sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
@@ -2616,20 +2631,20 @@ async function compress(file,max=1600,q=.82){
   c.getContext("2d").drawImage(im,0,0,c.width,c.height);
   return await new Promise(ok=>c.toBlob(ok,"image/jpeg",q));
 }
+// every photo is written to the record as soon as it is up, so leaving the app in the middle loses nothing
 async function addPhotos(j,files,table="jobs",noAi){
   if(!files.length)return;
-  const add=[];let n=0;
+  const add=[];let n=0,bad=0;
   await writing((async()=>{for(const f of files){
     toast(`מעלה תמונה ${++n} מתוך ${files.length}…`);
     try{const blob=await compress(f);const path=`${table==="jobs"?"":table+"/"}${j.id}/${Date.now()}-${n}.jpg`;
       const {error}=await sb.storage.from("jobfiles").upload(path,blob,{contentType:"image/jpeg"});if(error)throw error;
-      add.push({path,caption:"",at:new Date().toISOString()})}catch(e){toast("תמונה אחת לא עלתה");}
+      const p={path,caption:"",at:new Date().toISOString()};j=data[table].find(x=>x.id===j.id)||j;const list=[...(j.photos||[]),p];
+      const r=await sb.from(table).update({photos:list,updated_at:new Date().toISOString()}).eq("id",j.id);if(r.error)throw r.error;
+      j.photos=list;add.push(p)}catch(e){bad++;toast("תמונה אחת לא עלתה")}
   }})());
   if(!add.length)return;
-  j=data[table].find(x=>x.id===j.id)||j;const list=[...(j.photos||[]),...add];j.photos=list;
-  const {error}=await writing(sb.from(table).update({photos:list,updated_at:new Date().toISOString()}).eq("id",j.id));
-  if(error){j.photos=j.photos.filter(p=>!add.includes(p));toast("השמירה נכשלה");return}
-  toast("התמונות נשמרו");if(table==="tasks"&&!$("#sheet").hidden&&$("#gal"))photosSheet("tasks",j.id);else render();
+  toast(bad?`${add.length} תמונות נשמרו, ${bad} לא עלו`:"התמונות נשמרו");if(table==="tasks"&&!$("#sheet").hidden&&$("#gal"))photosSheet("tasks",j.id);else render();
   if(table==="jobs"&&!noAi&&!(j.nvr_model&&j.nvr_serial))nvrFromPhotos(j.id,add.map(p=>p.path),true);
 }
 function galleryHtml(table,o,inputId){
@@ -4365,7 +4380,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v139";
+const APP_VER="aharon-app-v140";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
