@@ -9,7 +9,7 @@
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ניהול">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -116,7 +116,8 @@ nav button[aria-current=page]{color:var(--accent)}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(5,10,25,.5);display:flex;align-items:flex-end;justify-content:center}
 .sheet form{background:var(--card);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
   padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
-.sheet h3{font:700 18px var(--display);margin:0}
+.sheet h3{font:700 18px var(--display);margin:0;min-width:0;overflow-wrap:anywhere}
+.sheet form{overflow-x:hidden!important;overflow-y:auto;overscroll-behavior:none;touch-action:pan-y;grid-template-columns:minmax(0,1fr)}.sheet form>*{min-width:0;max-width:100%}.sheet input:is([type=date],[type=month],[type=time],[type=datetime-local]){-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:46px;text-align:right}.sheet input::-webkit-date-and-time-value{text-align:right}.sheet canvas,.sheet .sigpad{touch-action:none}
 .f{display:grid;gap:4px}
 .f label{font-size:13px;color:var(--muted);font-weight:600}
 .f input,.f select,.f textarea{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:16px var(--body);width:100%}
@@ -303,7 +304,7 @@ html:has(.hday,.hfix),body:has(.hday,.hfix){overflow:hidden;overscroll-behavior:
 #app:has(.hday,.hfix) #nav{position:absolute}
 #app:not([hidden]):has(.hday,.hfix){position:fixed;top:0;left:0;right:0;height:var(--ah,100dvh);display:flex;flex-direction:column;overflow:hidden}
 #app:has(.hfix) .top{position:relative;flex:none;touch-action:none}#app:has(.hday) .top{position:relative;flex:none;touch-action:none;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:4px;padding-left:18px;padding-right:20px}
-.top .brand,#themeBtn{display:none}.top .iconbtn{background:none;border:0;box-shadow:none;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0}.top{background:linear-gradient(180deg,var(--navy),#1747b8);border-radius:0 0 26px 26px;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:12px;padding-left:18px;padding-right:20px}#app:has(.hday) .top{background:var(--navy);border-radius:0}html,body{overflow-x:clip;overscroll-behavior-x:none}
+#edge{position:fixed;top:0;left:0;right:0;height:12px;background:var(--navy);z-index:6;display:none}@media (display-mode:standalone){#edge{display:block}}.top .brand,#themeBtn{display:none}.top .iconbtn{background:none;border:0;box-shadow:none;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0}.top{background:linear-gradient(180deg,var(--navy),#1747b8);border-radius:0 0 26px 26px;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:12px;padding-left:18px;padding-right:20px}#app:has(.hday) .top{background:var(--navy);border-radius:0}html,body{overflow-x:clip;overscroll-behavior-x:none}
 #app:has(.hday,.hfix) #main{flex:1;min-height:0;width:100%;box-sizing:border-box;padding-top:0;padding-bottom:calc(58px + max(0px,env(safe-area-inset-bottom,0px) - 16px));display:block;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
 #main>.hone:has(.hday){display:flex;flex-direction:column;gap:11px;min-height:100%;touch-action:none}#main>.hone.srch{touch-action:pan-y;padding-top:12px}.srch>:not(.hsr):not(#gresults){display:none!important}#gresults:empty{display:none}
 #main>.hfix{display:flex;flex-direction:column;gap:10px;min-height:100%;box-sizing:border-box;padding:12px 0 8px;touch-action:none}.hfix .bar{margin:0;flex:none}.hfix .hm{flex:none;grid-template-columns:auto 1fr;align-items:baseline;column-gap:12px;padding:10px 16px}.hfix .hm b{text-align:left}.hfix .hm span:last-child{grid-column:1/-1}
@@ -334,7 +335,10 @@ html:has(.hday,.hfix),body:has(.hday,.hfix){overflow:hidden;overscroll-behavior:
 .tko{display:flex;flex-wrap:wrap;gap:8px}.tko label{position:relative;overflow:hidden;cursor:pointer}.tko label input{position:absolute;inset:0;opacity:0;width:100%;height:100%}.tkx{display:grid;grid-template-columns:repeat(4,auto);border-top:1px solid var(--line);margin-top:14px}.tkx button{border:0;background:none;color:var(--accent);font:600 15px var(--body);padding:14px 0;cursor:pointer}
 body:has(.upl) .undo{bottom:calc(140px + env(safe-area-inset-bottom,0px))}body:has(#sheet:not([hidden])) .upl{display:none}body:has(#sheet:not([hidden])) .undo{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px))}
 .f input[type=checkbox],.f input[type=radio]{width:22px;height:22px;min-height:0;flex:none;padding:0;margin:0;accent-color:var(--accent)}.f>label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:44px}
-#nq .iline{grid-template-columns:64px minmax(0,1fr) minmax(0,1fr) 44px!important;gap:8px!important;padding-bottom:10px}#nq .iline>.f:first-child{grid-column:1/-1}
+#nqL{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:grid}#nqL .ql{display:grid;grid-template-columns:minmax(0,1fr) 40px;padding:8px 4px 8px 8px;padding-inline:12px 4px;border-bottom:1px solid var(--line);align-items:start}#nqL .ql:last-child{border-bottom:0}
+#nqL .ql textarea{border:0;background:none;padding:6px 0;min-height:0;height:34px;resize:none;font:600 15px/1.45 var(--body);color:var(--fg);width:100%;overflow:auto;outline-offset:2px}#nqL .qx{width:40px;height:36px;border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer}
+#nqL .qn{grid-column:1/-1;display:grid;grid-template-columns:78px 1fr 1fr auto;gap:8px;align-items:center;padding-inline-end:10px}#nqL .qn label{display:flex;align-items:center;gap:5px;background:var(--chip);border-radius:10px;padding:0 9px;min-width:0}#nqL .qn span{font-size:12px;color:var(--muted);flex:none}#nqL .qn input{border:0;background:none;width:100%;min-width:0;min-height:38px;padding:0;font:600 16px var(--body);color:var(--fg);text-align:left;direction:ltr;-moz-appearance:textfield;appearance:textfield}#nqL .qn input::-webkit-inner-spin-button{display:none}#nqL .qn b{font-size:14px;min-width:52px;text-align:left;white-space:nowrap}
+#nqL .qn input:focus,#nqL .ql textarea:focus{outline:none}#nqL .qn label:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}#nqL .ql:focus-within{background:color-mix(in srgb,var(--accent) 4%,transparent)}#nq .qf>summary{cursor:pointer;color:var(--accent);font-weight:600;padding:10px 2px}
 .hl0{display:flex;align-items:center;gap:4px;min-width:0}#hBack{margin-inline-start:-14px}#hBack[hidden]{display:none}
 .undo,.undo2{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:31;max-width:480px;margin:0 auto;background:#14213d;color:#fff;border-radius:16px;padding:6px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:600;box-shadow:0 8px 24px #0004}.undo button,.undo2 button{border:0;background:none;color:#8fb4ff;font:700 16px var(--body);padding:12px 0 12px 4px;cursor:pointer}body.kb .undo{bottom:12px}
 .hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:10px}
@@ -375,6 +379,7 @@ main{padding-bottom:calc(142px + env(safe-area-inset-bottom,0px))}
 </head>
 <body>
 
+<div id="edge" aria-hidden="true"></div>
 <section id="login" class="login" hidden>
   <form id="loginForm" novalidate>
     <img src="icon-192.png" alt="">
@@ -547,7 +552,27 @@ const wDate=x=>{if(x.date||!x.for_job)return x;const c=canon(x.for_job),d=data.j
 const jobCost=x=>!x._inv&&x.kind==="פרויקט"&&!worker(x),bareFuel=x=>!x._inv&&/^(דלק|תדלוק|בנזין|סולר)/.test(String(x.vendor||"").trim());
 const expCounted=()=>{const A=expAll();return A.list.filter(x=>!x._pay&&!A.link.has(x.id)&&!jobCost(x)&&!bareFuel(x)).map(x=>worker(x)?wDate(x):x)};
 const costsOf=()=>[...data.expenses,...expAll().syn.filter(x=>x.kind==="פרויקט")];
-function jobCosts(j){const keys=[...new Set([canon(j.place||""),canon(j.client||"")].filter(Boolean))];if(!keys.length)return [];return costsOf().filter(x=>x.kind==="פרויקט"&&keys.includes(canon(x.for_job||"")))}
+/* a cost is written on a client or a place, not on a job. When he has a few jobs it goes to one of them: the one he picked, otherwise the nearest by date,
+   and a cost without a date goes to the biggest job. So the same cost is never taken off twice */
+let _jc=null;
+function costMap(){const A=expAll(),jobs=data.jobs;if(_jc&&_jc.A===A&&_jc.jobs===jobs&&_jc.n===jobs.length)return _jc.m;
+  const m=new Map(),by=new Map(),pick=kvGet("cost_job")||{},add=(k,j)=>{if(k){if(!by.has(k))by.set(k,[]);if(!by.get(k).includes(j))by.get(k).push(j)}};
+  jobs.forEach(j=>{add(canon(j.place||""),j);add(canon(j.client||""),j)});
+  const day=d=>Date.parse(String(d||"").slice(0,10))/864e5;
+  costsOf().filter(x=>x.kind==="פרויקט").forEach(x=>{const L=by.get(canon(x.for_job||""));if(!L||!L.length)return;
+    let t=L.find(j=>j.id===pick[x.id]);
+    if(!t){const d=day(x.date),D=L.filter(j=>j.date);t=!isNaN(d)&&D.length?D.reduce((a,j)=>Math.abs(day(j.date)-d)<Math.abs(day(a.date)-d)?j:a):L.reduce((a,j)=>num(j.price)>num(a.price)?j:a)}
+    if(!m.has(t.id))m.set(t.id,[]);m.get(t.id).push(x)});
+  _jc={A,jobs,n:jobs.length,m};return m}
+function jobCosts(j){return costMap().get(j.id)||[]}
+const costSibs=j=>{const K=[canon(j.place||""),canon(j.client||"")].filter(Boolean);return data.jobs.filter(o=>o.id!==j.id&&[canon(o.place||""),canon(o.client||"")].some(k=>k&&K.includes(k)))};
+function costMoveSheet(j){const sib=costSibs(j),L=[...jobCosts(j).map(x=>({x,j})),...sib.flatMap(o=>jobCosts(o).filter(x=>[canon(j.place||""),canon(j.client||"")].includes(canon(x.for_job||""))).map(x=>({x,j:o})))],el=$("#sheet");
+  const nm=o=>[o.date?heDate(o.date):"בלי תאריך",String(o.work||o.place||"עבודה").split("\n")[0].slice(0,34),ils(o.price)].join(" · ");
+  el.innerHTML=`<form id="edit" novalidate><h3>לאיזו עבודה שייכת כל עלות</h3>${L.map(({x,j:o})=>`<div class="f"><label for="cm_${esc(x.id)}">${esc(x.vendor||x.cat||"עלות")} · ${ils(x.amount)}</label><select id="cm_${esc(x.id)}" data-cm="${esc(x.id)}" data-was="${esc(o.id)}">${[j,...sib].filter(k=>[canon(k.place||""),canon(k.client||"")].includes(canon(x.for_job||""))).map(k=>`<option value="${esc(k.id)}" ${k.id===o.id?"selected":""}>${esc(nm(k))}</option>`).join("")}</select></div>`).join("")||`<div class="empty">אין עלויות לשייך.</div>`}
+   <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
+  el.hidden=false;const f=$("#edit");f.onchange=()=>{f.dataset.dirty="1"};el.onclick=e=>{if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true}};
+  f.onsubmit=async e=>{e.preventDefault();const n={...(kvGet("cost_job")||{})};f.querySelectorAll("[data-cm]").forEach(b=>{if(b.value!==b.dataset.was)n[b.dataset.cm]=b.value});
+    if(await kvSet("cost_job",n)){f.dataset.dirty="";el.hidden=true;_jc=null;toast("נשמר ✓");render()}else toast("לא נשמר. נסה שוב.")}}
 function jobCostTotal(j){return jobCosts(j).reduce((a,x)=>a+(num(x.amount)-num(x.vat)),0)}
 function hasJobCosts(j){return jobCosts(j).length>0}
 function profitOf(j){if(hasJobCosts(j))return num(j.price)-jobCostTotal(j);if(j.profit!==null&&j.profit!==undefined)return num(j.profit);if(j.cost!==null&&j.cost!==undefined)return num(j.price)-num(j.cost);return 0}
@@ -946,7 +971,8 @@ window.addEventListener("popstate",()=>{if(navDepth>0)navDepth--;if($("#app")&&!
 
 /* ---------- installed on the iPhone the page can be measured without the clock strip; the real height is the screen's ---------- */
 (function(){const f=()=>{const w=innerWidth,p=innerHeight>w,W=Math.min(screen.width,screen.height),H=Math.max(screen.width,screen.height);
-  if(navigator.standalone===true&&w===(p?W:H))document.documentElement.style.setProperty("--ah",(p?H:W)+"px");else document.documentElement.style.removeProperty("--ah")};f();addEventListener("resize",f);addEventListener("pageshow",f)})();
+  const u=document.createElement("i");u.style.cssText="position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)";document.body.append(u);const under=u.offsetHeight>0||!p;u.remove();
+  if(navigator.standalone===true&&!under&&H>=812)document.documentElement.style.setProperty("--ah","100vh");else if(navigator.standalone===true&&w===(p?W:H))document.documentElement.style.setProperty("--ah",(p?H:W)+"px");else document.documentElement.style.removeProperty("--ah")};f();addEventListener("resize",f);addEventListener("pageshow",f)})();
 /* ---------- keyboard open: hide the bottom bar ---------- */
 (function(){if(!matchMedia("(pointer:coarse)").matches)return;
   const kb=()=>{const a=document.activeElement;document.body.classList.toggle("kb",!!(a&&a.matches("textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=time])")))},soon=()=>setTimeout(kb,150);
@@ -1304,12 +1330,9 @@ function qBook(){const m=new Map(),add=(d,p,c,k)=>{d=String(d||"").trim();if(d&&
 function newQuoteSheet(pre={}){
   stockPull();
   const el=$("#sheet");
-  const line=(l={})=>`<div class="iline" style="display:grid;grid-template-columns:1fr 50px 70px 80px 30px;gap:5px;align-items:end">
-     <div class="f"><label>תיאור</label><textarea data-l="description" rows="2">${esc(l.description||"")}</textarea></div>
-     <div class="f"><label>כמות</label><input data-l="quantity" type="number" inputmode="decimal" step="any" value="${esc(l.quantity??1)}"></div>
-     <div class="f"><label>עלות ליח׳</label><input data-l="cost" type="number" inputmode="decimal" step="any" value="${esc(l.cost??"")}" placeholder="—"></div>
-     <div class="f"><label>מחיר ליח׳ ₪</label><input data-l="price" type="number" inputmode="decimal" step="any" value="${esc(l.price??"")}"></div>
-     <button class="btn ghost" type="button" data-rmline aria-label="מחיקת שורה" style="padding:8px 0">✕</button></div>`;
+  const line=(l={})=>`<div class="iline ql"><textarea data-l="description" rows="1" aria-label="תיאור" placeholder="מה בהצעה">${esc(l.description||"")}</textarea><button class="qx" type="button" data-rmline aria-label="מחיקת שורה">✕</button>
+     <div class="qn"><label><span>כמות</span><input data-l="quantity" type="number" inputmode="decimal" step="any" value="${esc(l.quantity??1)}"></label><label><span>מחיר</span><input data-l="price" type="number" inputmode="decimal" step="any" value="${esc(l.price??"")}"></label><label><span>עלות</span><input data-l="cost" type="number" inputmode="decimal" step="any" value="${esc(l.cost??"")}" placeholder="—"></label><b data-lt></b></div></div>`;
+  const grow=t=>{t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,140)+"px"};
   const old=pre.replaces&&data.morning_docs.find(d=>d.id===pre.replaces);
   el.innerHTML=`<form id="nq" novalidate><h3>📝 ${old?`תיקון הצעה ${esc(old.number)}`:"הצעת מחיר חדשה"} ב-Morning</h3>
    <div class="f"><label for="nqC">לקוח</label><input id="nqC" type="text" list="nqCL" autocomplete="off" placeholder="שם הלקוח" value="${esc(pre.client||"")}"><datalist id="nqCL">${[...new Set([...clientsAll().map(c=>c.name),...morningClients().map(c=>c.name)])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"he")).map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
@@ -1318,15 +1341,15 @@ function newQuoteSheet(pre={}){
    <div class="f"><label for="nqT2">ח״פ / ת״ז</label><input id="nqT2" type="text" inputmode="numeric" dir="ltr"></div></div>
    <div class="f"><label for="nqE">מייל</label><input id="nqE" type="email" dir="ltr" value="${esc(pre.email||"")}"></div>
    <div class="f"><label for="nqA">כתובת</label><input id="nqA" type="text" value="${esc(pre.address||"")}"></div></div>
-   <div class="note">אפשר לצרף הצעת מחיר של ספק (העלות שלך) ושל מתחרה – והאפליקציה תכין טיוטה עם מחירים. אחר כך מתקנים, רואים תצוגה מקדימה ויוצרים. ההצעה לא נשלחת ללקוח לבד.</div>
-   <div class="f"><label for="nqF">📎 קבצים: הצעת ספק / הצעת מתחרה (PDF או תמונה)</label><input id="nqF" type="file" accept="application/pdf,image/*" multiple></div>
-   <div class="f"><label for="nqMode">תמחור</label><select id="nqMode"><option value="comp">כמו המתחרה (לכל פריט)</option><option value="markup">עלות × מקדם</option></select></div>
-   <div class="f" id="nqMk" hidden><label for="nqMul">מקדם על העלות</label><input id="nqMul" type="number" step="0.1" value="2.2"></div>
-   <button class="btn ghost" type="button" id="nqRead">🤖 קריאת הקבצים והכנת טיוטה</button>
    <div class="note" id="nqNote" hidden></div>
    <div class="f"><label for="nqD">כותרת</label><input id="nqD" type="text" value="${esc(pre.description||"")}"></div>
    <div id="nqL">${(pre.lines&&pre.lines.length?pre.lines:[{}]).map(line).join("")}</div>
    <button class="btn ghost" type="button" id="nqAdd">+ שורה</button>
+   <details class="qf"><summary>הצעת ספק או מתחרה: הכנה מקובץ</summary><div style="display:grid;gap:10px;padding-top:10px"><div class="note">אפשר לצרף הצעת מחיר של ספק (העלות שלך) ושל מתחרה – והאפליקציה תכין טיוטה עם מחירים. אחר כך מתקנים, רואים תצוגה מקדימה ויוצרים. ההצעה לא נשלחת ללקוח לבד.</div>
+   <div class="f"><label for="nqF">📎 קבצים: הצעת ספק / הצעת מתחרה (PDF או תמונה)</label><input id="nqF" type="file" accept="application/pdf,image/*" multiple></div>
+   <div class="f"><label for="nqMode">תמחור</label><select id="nqMode"><option value="comp">כמו המתחרה (לכל פריט)</option><option value="markup">עלות × מקדם</option></select></div>
+   <div class="f" id="nqMk" hidden><label for="nqMul">מקדם על העלות</label><input id="nqMul" type="number" step="0.1" value="2.2"></div>
+   <button class="btn ghost" type="button" id="nqRead">🤖 קריאת הקבצים והכנת טיוטה</button></div></details>
    <div class="f"><label><input id="nqI" type="checkbox" ${pre.vat_included?"checked":""}> המחירים כוללים מע״מ</label></div>
    <div class="bar" style="gap:6px;align-items:end"><div class="f" style="flex:1"><label for="nqTg">לעגל את הסה״כ ל־ (לפני מע״מ)</label><input id="nqTg" type="number" inputmode="decimal" placeholder="למשל 7000"></div><button class="btn ghost" type="button" id="nqTgB">התאמה</button></div>
    <div class="f"><label for="nqW">עלות עבודה / עובד ₪ (רק לחישוב הרווח)</label><input id="nqW" type="number" inputmode="decimal" value="${esc(pre.work||"")}"></div>
@@ -1353,7 +1376,7 @@ function newQuoteSheet(pre={}){
   const remarks=()=>{let r=$("#nqR").value.trim();const g=groups(lines()),k=Object.keys(g);
     if(k.length>1&&!/^סה״כ /.test(r))r=`סה״כ ${k.map(x=>`${x}: ${ils(g[x])}`).join(" · ")} (${$("#nqI").checked?"כולל":"לפני"} מע״מ)\n`+r;return r};
   const body=()=>({client:(who($("#nqC").value)||{}).mn||$("#nqC").value.trim(),no_morning_mail:true,phone:$("#nqP").value.trim(),email:$("#nqE").value.trim(),address:$("#nqA").value.trim(),tax_id:$("#nqT2").value.replace(/\D/g,"")||undefined,description:$("#nqD").value.trim(),remarks:remarks(),vat_included:$("#nqI").checked,lines:lines().map(({cost,...l})=>l),project_id:pre.project_id||undefined});
-  const tot=()=>{const ls=lines(),net=ls.reduce((a,l)=>a+l.quantity*l.price,0),t=$("#nqI").checked?net:net*1.18,netEx=$("#nqI").checked?net/1.18:net;
+  const tot=()=>{rows().forEach(r=>{const a=num(val(r,"price"))*(num(val(r,"quantity"))||1),b=r.querySelector("[data-lt]");b.textContent=a?ils(a):"";grow(r.querySelector("textarea"))});const ls=lines(),net=ls.reduce((a,l)=>a+l.quantity*l.price,0),t=$("#nqI").checked?net:net*1.18,netEx=$("#nqI").checked?net/1.18:net;
     const cost=ls.reduce((a,l)=>a+(l.cost||0)*l.quantity,0),miss=ls.filter(l=>l.cost==null).length,w=num($("#nqW").value),pr=netEx-cost-w;
     $("#nqT").innerHTML=`<div class="sum"><span>סה״כ ${$("#nqI").checked?"כולל מע״מ":"לפני מע״מ "+ils(net)+" · כולל מע״מ"}</span><span>${ils(t)}</span></div>
       ${Object.entries(groups(ls)).map(([k,v])=>`<div class="sum plain"><span>${esc(k)}</span><span>${ils(v)}</span></div>`).join("")}
@@ -2417,7 +2440,7 @@ async function jobView(m){
       <div class="sum plain"><span>גבייה</span><span>${ils(pr)}</span></div>
       <div class="sum"><span>רווח</span><span>${costs.length?`${ils(prof)} · <span class="pill ${mg>=50?"good":mg>=0?"":"bad"}">${mg}%</span>`:"?"}</span></div>
      </div>
-     <button class="btn ghost" type="button" data-addcost="${esc(j.id)}" style="width:100%;margin-top:10px">+ הוסף עלות (חומרה / עובד / דלק / מוקד)</button></section>`})()}
+     <button class="btn ghost" type="button" data-addcost="${esc(j.id)}" style="width:100%;margin-top:10px">+ הוסף עלות (חומרה / עובד / דלק / מוקד)</button>${costSibs(j).length&&(costs.length||costSibs(j).some(o=>jobCosts(o).length))?`<button class="btn ghost" type="button" data-costmove="${esc(j.id)}" style="width:100%;margin-top:8px">ללקוח הזה יש כמה עבודות · לשייך עלויות</button>`:""}</section>`})()}
    <section class="jcard"><h3>📝 מה בוצע</h3>
     <div class="f" style="margin:0"><textarea id="jSum" aria-label="מה בוצע" style="min-height:90px" placeholder="מה בוצע, איזה ציוד הותקן, הערות ללקוח">${esc(j.summary??j.work??"")}</textarea></div>
     ${j.signature_path?`<div class="jsig"><img class="sigimg" id="sigImg" alt="חתימת הלקוח"><span class="s">✍️ נחתם ע״י ${esc(j.signed_name||"")} · ${j.signed_at?new Date(j.signed_at).toLocaleString("he-IL",{day:"numeric",month:"numeric",year:"2-digit",hour:"2-digit",minute:"2-digit"}):""}</span>
@@ -4166,17 +4189,30 @@ const vatName=p=>{const m=n=>HE_M[+n.slice(5)-1].slice(0,3)+"׳";return `מע״�
 function vatDebts(){const c=pStart(ymNow());return vatOpen().map(p=>{const v=vatOf(p),n=Math.round(v.pay);return {id:"vat:"+p,_vat:p,_run:p===c,_v:v,name:vatName(p),cat:'מע"מ',dir:"אני חייב",paid:"פתוח",amount:n}}).filter(d=>d.amount||!d._run)}
 const debtsOpen=()=>[...data.debts.filter(d=>!isOwed(d)&&d.paid!=="שולם"),...vatDebts()];
 const vatRow=d=>`<button type="button" class="row" data-vat="${d._vat}"><span class="t">${esc(d.name)}</span><span class="n" style="color:var(--${d.amount<0?"good":"warn"})">${ils(Math.abs(d.amount))}</span><span class="s">${esc(`הוצאת ${ils(d._v.o)} · התקזז ${ils(d._v.i)}`)}</span><span class="p"><span class="pill ${d.amount<0?"good":"warn"}">${d.amount<0?"זיכוי":d._run?"עד עכשיו":"לתשלום"}</span></span></button>`;
-async function vatPay(p){const v=vatOf(p),n=Math.round(v.pay*100)/100;if(!confirm(n>0?`שילמת ${ils2(n)} ${vatName(p)}? זה יורד מהחובות ונרשם בהוצאות.`:`לסמן שהזיכוי של ${vatName(p)} טופל?`))return;
-  let ex=null;if(n>0){const {data:r,error}=await sb.from("expenses").insert({vendor:'מע״מ',cat:'מע"מ',kind:"קבועה",amount:n,date:today(),notes:pLabel(p)}).select().single();if(error||!r){toast("לא נשמר. נסה שוב.");return}ex=r.id}
-  if(!(await kvSet("vat_paid",{...vatPaid(),[p]:{at:today(),amount:n,ex}}))){if(ex)await sb.from("expenses").delete().eq("id",ex);toast("לא נשמר. נסה שוב.");return}
-  toast("סומן כשולם ✓");await loadAll()}
+function vatPay(p){const v=vatOf(p),n=Math.round(v.pay*100)/100,cr=n<=0,el=$("#sheet");
+  el.innerHTML=`<form id="edit" novalidate><h3>${esc(vatName(p))}</h3><div class="note">לפי האפליקציה ${cr?"מגיע לך זיכוי":"לתשלום"}: ${ils2(Math.abs(n))}. ${cr?"":"אם רואת החשבון דיווחה סכום אחר, לכתוב מה ששולם באמת."}</div>
+   ${cr?"":`<div class="f"><label for="vpA">כמה שולם ₪</label><input id="vpA" type="number" inputmode="decimal" step="any" value="${n}"></div>`}
+   <div class="f"><label for="vpD">${cr?"תאריך":"מתי שולם"}</label><input id="vpD" type="date" value="${today()}"></div>
+   <div class="actions"><button class="btn" type="submit">${cr?"הזיכוי טופל":"סימון כשולם"}</button><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
+  el.hidden=false;const f=$("#edit");f.oninput=()=>{f.dataset.dirty="1"};el.onclick=e=>{if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true}};
+  f.onsubmit=async e=>{e.preventDefault();const a=cr?0:Math.round(num($("#vpA").value)*100)/100,d=$("#vpD").value||today();if(!cr&&a<=0){toast("חסר סכום");return}
+    const b=f.querySelector("[type=submit]");b.disabled=true;let ex=null;
+    if(a>0){const {data:r,error}=await sb.from("expenses").insert({vendor:'מע״מ',cat:'מע"מ',kind:"קבועה",amount:a,date:d,notes:pLabel(p)}).select().single();if(error||!r){b.disabled=false;toast("לא נשמר. נסה שוב.");return}ex=r.id}
+    if(!(await kvSet("vat_paid",{...vatPaid(),[p]:{at:d,amount:cr?n:a,calc:n,ex,ids:pDocs(p).map(x=>x.id)}}))){if(ex)await sb.from("expenses").delete().eq("id",ex);b.disabled=false;toast("לא נשמר. נסה שוב.");return}
+    f.dataset.dirty="";el.hidden=true;toast("סומן ✓");await loadAll()}}
+/* documents of a period that was already paid: their VAT is not lost, it moves to the open period */
+const vatLate=p=>{const x=vatPaid()[p];return x?pDocs(p).filter(d=>x.ids?!x.ids.includes(d.id):d.created_at&&String(d.created_at).slice(0,10)>x.at):[]};
+/* the first period after it that is still open */
+const vatNext=p=>{let n=ymAdd(p,2);while(vatPaid()[n])n=ymAdd(n,2);return n};
+async function vatLateMove(p){const to=vatNext(p),m={...accMv()};vatLate(p).forEach(d=>{m[d.id]=to});if(await kvSet("acc_move",m)){toast(`עבר ל${pLabel(to)} ✓`);render()}else toast("לא נשמר. נסה שוב.")}
 async function vatUnpay(p){const m={...vatPaid()},x=m[p];if(!x||!confirm(`לבטל את הסימון של ${vatName(p)}?`))return;delete m[p];if(x.ex){const {error}=await sb.from("expenses").delete().eq("id",x.ex);if(error){toast("לא בוטל. נסה שוב.");return}}if(!(await kvSet("vat_paid",m))){toast("לא נשמר. נסה שוב.");return}toast("הסימון בוטל");await loadAll()}
 function vatView(){
   const p=vatP||vatDueP(),V=vatOf(p),S=accSum(pDocs(p)),run=p===pStart(ymNow());
   return `<div style="display:grid;gap:12px"><div class="bar"><h2 style="flex:1">מע״מ</h2></div>
    <div class="bar" style="align-items:center"><button class="btn ghost" type="button" data-vat="${ymAdd(p,2)}" ${run?"disabled":""} aria-label="החודשיים הבאים">→</button><h3 style="flex:1;text-align:center;margin:0">${pLabel(p)}</h3><button class="btn ghost" type="button" data-vat="${ymAdd(p,-2)}" aria-label="החודשיים הקודמים">←</button></div>
    <div class="list"><div class="sum plain"><span>מע״מ מהחשבוניות שהוצאת (${V.out.length})</span><span>${ils2(V.o)}</span></div><div class="sum plain"><span>פחות מע״מ מההוצאות (${S.n} מסמכים)</span><span>${ils2(V.i)}</span></div><div class="sum"><span>${V.pay<0?"להחזר":run?"לתשלום עד עכשיו":"לתשלום"}</span><span style="font-size:19px">${ils2(Math.abs(V.pay))}</span></div></div>
-   ${vatPaid()[p]?`<div class="list" style="padding:12px 14px;display:flex;align-items:center;gap:10px"><b style="flex:1;color:var(--good)">✓ שולם ב־${heDate(vatPaid()[p].at)}</b><button class="btn ghost" type="button" data-vatun="${p}">ביטול</button></div>`:!run&&p>=VAT0?`<button class="btn" type="button" data-vatpay="${p}">${V.pay<0?"הזיכוי טופל":"סימון כשולם"}</button>`:""}
+   ${vatLate(p).length?`<div class="list" style="padding:12px 14px;display:grid;gap:10px"><b>${vatLate(p).length===1?"מסמך אחד הגיע":vatLate(p).length+" מסמכים הגיעו"} אחרי התשלום</b><span style="color:var(--muted);font-size:14px">מע״מ לקיזוז: ${ils2(accSum(vatLate(p)).tax.vat)}. כדי לא להפסיד אותו, מעבירים לתקופה הפתוחה.</span><button class="btn" type="button" data-vatlate="${p}">להעביר ל${pLabel(vatNext(p))}</button></div>`:""}
+   ${vatPaid()[p]?`<div class="list" style="padding:12px 14px;display:flex;align-items:center;gap:10px"><b style="flex:1;color:var(--good)">✓ ${num(vatPaid()[p].amount)>0?`שולם ${ils2(vatPaid()[p].amount)} `:"טופל "}ב־${heDate(vatPaid()[p].at)}</b><button class="btn ghost" type="button" data-vatun="${p}">ביטול</button></div>`:!run&&p>=VAT0?`<button class="btn" type="button" data-vatpay="${p}">${V.pay<0?"הזיכוי טופל":"סימון כשולם"}</button>`:""}
    <div class="note" style="margin:0">מתעדכן לבד עם כל חשבונית שיוצאת או נכנסת. על הרכב מתקזזים ${carVat()>.5?"2/3":"1/4"} מהמע״מ. הסכום הסופי אצל רואת החשבון.</div>
    <h2>חשבוניות שהוצאת</h2><div class="list">${V.out.map(d=>`<a class="row lb" href="${esc(d.url||"#")}" target="_blank" rel="noopener"><span class="t">${esc(canon(d.client)||d.client||"")}</span><span class="n">מע״מ ${ils(docVat(d))}</span><span class="s">${esc([heDate(d.doc_date),`${d.type_name||""} ${d.number||""}`,ils(d.amount)+" כולל מע״מ"].join(" · "))}</span><span class="p"></span></a>`).join("")||`<div class="empty">לא הוצאת חשבוניות בתקופה הזאת.</div>`}</div>
    <button class="btn ghost" type="button" data-go="invoices">📦 מסמכי ההוצאות לרואת החשבון</button></div>`}
@@ -4683,6 +4719,7 @@ document.addEventListener("click",async e=>{
     else if(v==="sign"){const r=bl.closest(".balrow");if(r){const neg=r.dataset.neg!=="1";r.dataset.neg=neg?"1":"0";bl.textContent=neg?"−":"+";bl.setAttribute("aria-label",neg?"יתרה במינוס":"יתרה חיובית");bl.style.color=neg?"var(--bad)":"var(--good)";balLiveTotal()}}
     else if(v==="save"){const rows=[...document.querySelectorAll("#balRows .balrow")].map(d=>{const name=d.querySelector(".bn").value.trim();const amt=(d.dataset.neg==="1"?-1:1)*Math.abs(num(d.querySelector(".ba").value));return{name,amount:amt}}).filter(r=>r.name);saveBalances(rows)}
     return}
+  const cmv=e.target.closest("[data-costmove]");if(cmv){const jb=data.jobs.find(x=>x.id===cmv.dataset.costmove);if(jb)costMoveSheet(jb);return}
   const ac=e.target.closest("[data-addcost]");if(ac){const jb=data.jobs.find(x=>x.id===ac.dataset.addcost);if(jb)openSheet("expenses",null,{for_job:jb.place||jb.client||"",kind:"פרויקט",date:jb.date||today()});return}
   const fr=e.target.closest("[data-finrec]");if(fr){const d=finScope==="year"?finY+"-"+pad2(new Date().getMonth()+1)+"-01":finY+"-"+pad2(finM)+"-01";openSheet("expenses",null,{cat:fr.dataset.finrec,date:d,vendor:fr.dataset.finrec});return}
   if(e.target.closest("#exportAcc")){exportAccountant();return}
@@ -4693,7 +4730,7 @@ document.addEventListener("click",async e=>{
     else if(v[0]==="m"){finM=Number(v.slice(1));finScope="month"}
     render();return}
   const bil=e.target.closest("[data-bill]");if(bil){billSheet(bil.dataset.bill||null,bil.dataset.kind);return}
-  const vpy=e.target.closest("[data-vatpay]");if(vpy){await vatPay(vpy.dataset.vatpay);return}const vun=e.target.closest("[data-vatun]");if(vun){await vatUnpay(vun.dataset.vatun);return}
+  const vpy=e.target.closest("[data-vatpay]");if(vpy){await vatPay(vpy.dataset.vatpay);return}const vlt=e.target.closest("[data-vatlate]");if(vlt){await vatLateMove(vlt.dataset.vatlate);return}const vun=e.target.closest("[data-vatun]");if(vun){await vatUnpay(vun.dataset.vatun);return}
   const vt=e.target.closest("[data-vat]");if(vt){if(homeOpen!=="vat"||tab!=="home")deeper();vatP=vt.dataset.vat;tab="home";homeOpen="vat";render();window.scrollTo(0,0);return}
   const ho=e.target.closest("[data-home]");if(ho){if(ho.dataset.home)deeper();homeOpen=ho.dataset.home;balEdit=false;render();window.scrollTo(0,0);return}
   const g=e.target.closest("[data-go]");if(g){e.preventDefault();if(g.dataset.f)filt[g.dataset.go]=g.dataset.f;go(g.dataset.go);return}
@@ -4713,7 +4750,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v157";
+const APP_VER="aharon-app-v158";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
