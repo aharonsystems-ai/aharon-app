@@ -137,13 +137,23 @@ nav button[aria-current=page]{color:var(--accent)}
 .qtyrow{display:flex;gap:8px;align-items:center}
 .qtyrow input{flex:1}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.btn.mic{width:100%;padding:18px;font-size:18px;border-radius:14px}
-.btn.mic.on{background:var(--bad);color:#fff;animation:micpulse 1.2s ease-in-out infinite}
-@keyframes micpulse{50%{box-shadow:0 0 0 10px rgba(220,60,60,.18)}}
+.vtop{display:flex;align-items:center;justify-content:space-between;gap:10px}.vtop h3{margin:0}.vx{width:44px;height:44px;border:0;border-radius:50%;background:var(--chip);color:var(--fg);display:grid;place-items:center;cursor:pointer;flex:none}
+.vst{display:grid;justify-items:center;gap:14px;padding:6px 0 4px}
+.vwav{display:flex;align-items:center;justify-content:center;gap:4px;height:56px;width:100%;direction:ltr}.vwav i{width:4px;height:100%;border-radius:4px;background:var(--accent);transform:scaleY(.09);transition:transform .09s linear}.vwav.rest i{background:var(--line)}
+.vtime{font:700 30px/1 var(--body);font-variant-numeric:tabular-nums;letter-spacing:-.5px;direction:ltr}
+.vmic{width:92px;height:92px;border:0;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 26px rgba(23,71,184,.32)}.vmic.on{background:var(--bad);box-shadow:0 10px 26px rgba(176,48,36,.3)}.vmic:active{transform:scale(.95)}.vmic:disabled{opacity:.5}
+.vcap{color:var(--muted);font-size:15px;text-align:center}
+.vex{display:grid;gap:0;border-top:1px solid var(--line);margin-top:4px}.vex span{padding:10px 2px;border-bottom:1px solid var(--line);font-size:15px;color:var(--fg)}.vex b{font-weight:500;color:var(--muted);font-size:13px;display:block}
+.vthink{display:grid;justify-items:center;gap:14px;padding:26px 0 18px;text-align:center}.vthink .vwav i{animation:vthink 1.1s ease-in-out infinite;animation-delay:calc(var(--n)*70ms)}@keyframes vthink{50%{transform:scaleY(.62)}}
+@media (prefers-reduced-motion:reduce){.vthink .vwav i{animation:none;transform:scaleY(.3)}}
+.vsaid{background:var(--chip);border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.5}.vsaid small{display:block;color:var(--muted);font-size:12.5px;margin-bottom:2px}
+.vask{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}.vask b{font-size:20px}
+.vend{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .vcard{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;margin:10px 0;display:grid;gap:8px}
 .vcard.off{opacity:.45}
 .vhead{display:flex;gap:10px;align-items:center;justify-content:space-between}
-.vhead select{width:auto}
+.vhead select{width:auto;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;background:var(--chip);color:var(--fg);font:600 15px/1 var(--body);padding:11px 16px;min-height:40px;text-align:center;text-align-last:center}
+.vchk input{width:22px;height:22px;accent-color:var(--accent)}#vBody .vcard{margin:0;padding:12px 14px;border-radius:16px}.vask a{color:var(--accent);text-decoration:none;font-weight:600;padding:6px 0}#vBody:has(#vType[open]) .vex{display:none}
 .vchk{display:flex;gap:6px;align-items:center;font-weight:700}
 .fab{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(72px + max(0px,env(safe-area-inset-bottom,0px) - 16px));z-index:7;width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;display:grid;place-items:center}
 .fab:active{transform:scale(.94)}
@@ -2106,7 +2116,7 @@ async function micGet(){clearTimeout(micT);if(mic&&mic.getAudioTracks().some(t=>
   return mic=await navigator.mediaDevices.getUserMedia({audio:true})}
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&!rec)micOff()});
 new MutationObserver(()=>{if(!rec&&($("#sheet").hidden||!$("#vBody")))micOff()}).observe($("#sheet"),{attributes:true,attributeFilter:["hidden"],childList:true});
-const VT=[["task","משימה"],["job","עבודה"],["project","פרויקט"],["quote","הצעת מחיר"],["invoice","חשבונית"]];
+const VT=[["task","משימה"],["job","עבודה"],["project","פרויקט"],["quote","הצעת מחיר"],["invoice","חשבונית"],["expense","הוצאה"],["payment","לקוח שילם"],["debt","חוב"],["stock","מלאי"]];
 const blob64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=no;r.readAsDataURL(blob)});
 const GUARD=["nq","rp","wf","pf","tx","ph"]; // sheets that ask before closing when something was changed
 {const sh=$("#sheet"),mark=e=>{const f=e.target.closest("form");if(f&&GUARD.includes(f.id)&&(e.type!=="click"||e.target.closest("[data-ok],[data-allok],[data-rmline],.prem")))f.dataset.dirty="1"};
@@ -2116,45 +2126,61 @@ const bkText=()=>{const b=kvGet("backup_last");if(!b)return "";const d=b.okDay||
 function plusSheet(){const el=$("#sheet");el.innerHTML=`<form id="edit" novalidate><h3>מה להוסיף?</h3><div class="plg"><button type="button" class="plb" data-newquote><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg><span>הצעת מחיר</span></button><button type="button" class="plb" data-newdoc><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-2.3-1.6L14.3 21 12 19.4 9.7 21l-2.4-1.6L5 21zM9 8h6M9 12h6"/></svg><span>חשבונית ללקוח</span></button><label class="plb"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><span>צילום חשבונית</span><input type="file" accept="image/*" capture="environment" id="plCam"></label><button type="button" class="plb" data-new="jobs"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM8 8V5h8v3"/></svg><span>עבודה</span></button><button type="button" class="plb" data-new="projects"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V6l8-3v18M12 9l8 3v9M2 21h20M8 9v0M8 13v0M8 17v0M16 14v0M16 18v0"/></svg><span>פרויקט</span></button><button type="button" class="plb" data-new="tasks"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>משימה</span></button><button type="button" class="plb" data-new="expenses"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v14M6 11l6 6 6-6M5 21h14"/></svg><span>הוצאה</span></button><button type="button" class="plb" data-new="stock"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>פריט מלאי</span></button><button type="button" class="plb" data-new="debts"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5C16 6 14.3 5.4 12 5.4S7.8 6.4 7.8 8.4c0 4.4 8.6 2.4 8.6 7 0 2-1.9 3.2-4.4 3.2S7.8 17.6 7.4 16"/></svg><span>חוב</span></button></div><div class="actions"><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
   el.hidden=false;$("#edit").onsubmit=e=>e.preventDefault();$("#plCam").onchange=e=>{const f=e.target.files[0];el.hidden=true;invUpload(f,true)};
   el.onclick=e=>{if(e.target===el||e.target.closest("[data-close]"))el.hidden=true}}
-function voiceStart(){return `<button class="btn mic" type="button" id="vRec">🎤 התחל הקלטה</button>
-   <div class="f"><label for="vText">או לכתוב / להכתיב במקלדת</label><textarea id="vText" placeholder="מחר בעשר ללכת לברוך פריד להחליף מצלמה…">${esc(voiceHeard)}</textarea></div>
-   <button class="btn ghost" type="button" id="vGo">להבין את הטקסט</button>`}
+const vBars=c=>`<div class="vwav ${c}" aria-hidden="true">${Array.from({length:25},(_,n)=>`<i style="--n:${n}"></i>`).join("")}</div>`;
+const V_MIC=`<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>`,V_STOP=`<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/></svg>`;
+function voiceStart(){return `<div class="vst">${vBars("rest")}<div class="vtime" id="vTime" role="timer" hidden>0:00</div>
+    <button class="vmic" type="button" id="vRec" aria-label="התחלת הקלטה">${V_MIC}</button><div class="vcap" id="vCap" role="status">לחיצה, ומדברים</div></div>
+   <div class="vex" id="vEx"><span><b>יומן</b>מחר בעשר ללכת לברוך פריד</span><span><b>הצעת מחיר</b>4 מצלמות כיפה ומקליט 8 ליהונתן</span><span><b>כסף</b>שילמתי 250 על דלק</span></div>
+   <details id="vType" ${voiceHeard?"open":""} ontoggle="if(this.open)dispatchEvent(new Event('vtype'))"><summary class="btn ghost" style="list-style:none;text-align:center;cursor:pointer">לכתוב במקום לדבר</summary>
+    <div class="f" style="margin-top:10px"><label for="vText">מה להוסיף?</label><textarea id="vText" rows="3">${esc(voiceHeard)}</textarea></div>
+    <button class="btn" type="button" id="vGo" style="width:100%;margin-top:8px">המשך</button></details>`}
+/* the look of the recording: button, clock, and bars that follow the voice so he sees he is heard */
+function recUi(on){const b=$("#vRec"),t=$("#vTime"),c=$("#vCap"),w=document.querySelector("#vBody .vwav");if(!b)return;b.disabled=false;b.classList.toggle("on",on);b.innerHTML=on?V_STOP:V_MIC;b.setAttribute("aria-label",on?"סיום ההקלטה":"התחלת הקלטה");
+  if(t){t.hidden=!on;t.textContent="0:00"}if(c)c.textContent=on?"אני מקשיב. לחיצה כשסיימת":"לחיצה, ומדברים";if(w){w.classList.toggle("rest",!on);w.querySelectorAll("i").forEach(i=>i.style.transform="")}
+  const h=$("#vH");if(h)h.textContent=on?"מקשיב…":"מה להוסיף?";const x=$("#vEx"),d=$("#vType");if(x)x.hidden=on;if(on&&d)d.open=false}
+function recMeter(stream){let ac=null,raf=0,off=false;try{ac=new (window.AudioContext||window.webkitAudioContext)();const an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.6;ac.createMediaStreamSource(stream).connect(an);const d=new Uint8Array(an.fftSize),L=[];let last=0;
+    const tick=now=>{if(off)return;raf=requestAnimationFrame(tick);if(now-last<70)return;last=now;an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));L.push(Math.min(1,m/70));if(L.length>13)L.shift();
+      const B=document.querySelectorAll("#vBody .vwav i");B.forEach((b,i)=>{const k=L[L.length-1-Math.abs(i-12)]||0;b.style.transform=`scaleY(${Math.max(.09,k*(1-Math.abs(i-12)/22)).toFixed(2)})`})};
+    raf=requestAnimationFrame(tick)}catch(e){}
+  return ()=>{off=true;cancelAnimationFrame(raf);try{ac&&ac.close()}catch(e){}}}
+let voiceKeep=[];
+const vTypeOpen=()=>{const d=$("#vType");if(d)d.open=true};addEventListener("vtype",()=>{if(rec){stopRec(true);recUi(false);vTypeOpen()}const t=$("#vText");if(t)t.focus()});
 function voiceSheet(){
-  const el=$("#sheet");voiceItems=[];voiceHeard="";
-  el.innerHTML=`<form id="edit" novalidate><h3>🎤 לדבר עם האפליקציה</h3>
-   <div class="note">אפשר פשוט לדבר. למשל: ״תוציא הצעת מחיר ליהונתן, טלפון 050…, סוויץ׳ 8 ושתי מצלמות כיפה״. או: ״מחר בעשר ללכת לברוך פריד״.</div>
-   <div id="vBody" style="display:grid;gap:10px">${voiceStart()}</div>
-   <div class="actions"><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
+  const el=$("#sheet");voiceItems=[];voiceHeard="";voiceKeep=[];
+  el.innerHTML=`<form id="edit" novalidate><div class="vtop"><h3 id="vH">מה להוסיף?</h3><button class="vx" type="button" data-close aria-label="סגירה"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+   <div id="vBody" style="display:grid;gap:12px">${voiceStart()}</div></form>`;
   el.hidden=false;const form=$("#edit");form.onsubmit=e=>e.preventDefault();setTimeout(()=>{if(!rec&&$("#vRec")&&window.MediaRecorder&&navigator.mediaDevices)toggleRec()},60);
   el.onclick=async e=>{
-    if(e.target===el||e.target.closest("[data-close]")){if((voiceItems.length||(($("#vText")||{}).value||"").trim())&&!confirm("לסגור בלי לשמור?"))return;if(rec&&Date.now()-rec.t0>3000&&!confirm("למחוק את ההקלטה?"))return;if(rec)stopRec(true);el.hidden=true;render();return}
+    if(e.target===el||e.target.closest("[data-close]")){if((voiceItems.some(x=>x.type!=="ask")||voiceKeep.length||(($("#vText")||{}).value||"").trim())&&!confirm("לסגור בלי לשמור?"))return;if(rec&&Date.now()-rec.t0>3000&&!confirm("למחוק את ההקלטה?"))return;if(rec)stopRec(true);el.hidden=true;render();return}
     if(e.target.closest("#vResend")){if(lastRec)understand(lastRec);return}
     if(e.target.closest("#vRec")){toggleRec();return}
     if(e.target.closest("#vGo")){const t=($("#vText")||{}).value||"";if(!t.trim()){toast("כתוב משהו קודם");return}voiceHeard=t.trim();understand({text:voiceHeard});return}
-    if(e.target.closest("#vAgain")){syncV();voiceItems=[];$("#vBody").innerHTML=voiceStart();return}
+    if(e.target.closest("#vAgain")){voiceItems=[];$("#vBody").innerHTML=voiceStart();recUi(false);toggleRec();return}
+    if(e.target.closest("#vMore")){syncV();voiceKeep=voiceItems.filter(x=>x.on&&x.type!=="ask");voiceItems=[];voiceHeard="";$("#vBody").innerHTML=voiceStart();recUi(false);toggleRec();return}
+    {const a=e.target.closest("[data-vopen]");if(a){const c=a.dataset.vopen;el.hidden=true;openClientCard(c);return}}
     if(e.target.closest("#vSave")){saveVoice(e.target.closest("#vSave"));return}
   };
   el.onchange=e=>{const t=e.target;if(t.dataset&&t.dataset.von!==undefined){syncV();voiceItems[+t.dataset.von].on=t.checked;reviewHtml();return}
-    if(t.dataset&&t.dataset.vk==="type"){syncV();reviewHtml()}};
+    if(t.dataset&&["type","sid"].includes(t.dataset.vk)){syncV();reviewHtml()}};
 }
 async function toggleRec(){
   if(rec){stopRec(false);return}
-  if(!navigator.mediaDevices||!window.MediaRecorder){toast("ההקלטה לא נתמכת כאן. אפשר להכתיב במקלדת.");return}
-  if(micBusy)return;micBusy=true;let stream;try{stream=await micGet()}catch(e){micBusy=false;toast("אין גישה למיקרופון. צריך לאשר מיקרופון, או להכתיב במקלדת.");return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){toast("ההקלטה לא נתמכת כאן. אפשר להכתיב במקלדת.");vTypeOpen();return}
+  if(micBusy)return;micBusy=true;let stream;try{stream=await micGet()}catch(e){micBusy=false;toast("אין גישה למיקרופון. צריך לאשר מיקרופון, או להכתיב במקלדת.");vTypeOpen();return}
   micBusy=false;if(rec||$("#sheet").hidden||!$("#vRec")){if(!rec)micOff();return}
   const mime=["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||"";
   let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(e){mr=new MediaRecorder(stream)}
   const chunks=[],t0=Date.now();
   mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  mr.onstop=async()=>{if($("#sheet").hidden)micOff();else micRest();const r=rec;rec=null;if(r)clearInterval(r.timer);if(!r||r.cancel)return;
+  mr.onstop=async()=>{if($("#sheet").hidden)micOff();else micRest();const r=rec;rec=null;if(r){clearInterval(r.timer);r.meter()}if(!r||r.cancel)return;
     const b=$("#vRec");const blob=new Blob(chunks,{type:mr.mimeType||mime||"audio/mp4"});
-    if(blob.size<1500||Date.now()-t0<900){toast("ההקלטה קצרה מדי");if(b){b.classList.remove("on");b.textContent="🎤 התחל הקלטה"}return}
-    if(b){b.disabled=true;b.classList.remove("on");b.textContent="מכין את ההקלטה…"}
+    if(blob.size<1500||Date.now()-t0<900){toast("ההקלטה קצרה מדי");recUi(false);return}
+    if(b)vThink();
     let audio="",mt="audio/wav";try{audio=await toWav(blob)}catch(e){audio=await blob64(blob);mt=String(blob.type||"audio/mp4").split(";")[0]}
     understand({audio,mime:mt})};
-  mr.start(1000);
-  rec={mr,t0,cancel:false,timer:setInterval(()=>{const s=Math.round((Date.now()-t0)/1000),b=$("#vRec");if(b)b.textContent=`⏹ סיום והבנה (${Math.floor(s/60)}:${String(s%60).padStart(2,"0")})`;if(s>=240)stopRec(false)},500)};
-  const b=$("#vRec");if(b){b.classList.add("on");b.textContent="⏹ סיום והבנה (0:00)"}
+  try{mr.start(1000)}catch(e){micOff();toast("המיקרופון לא נפתח. נסה שוב.");vTypeOpen();return}
+  rec={mr,t0,cancel:false,meter:recMeter(stream),timer:setInterval(()=>{const s=Math.round((Date.now()-t0)/1000),b=$("#vTime");if(b)b.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;if(s>=240)stopRec(false)},500)};
+  recUi(true);
 }
 function stopRec(cancel){if(!rec)return;rec.cancel=cancel;try{rec.mr.stop()}catch(e){}}
 async function toWav(blob){
@@ -2172,24 +2198,32 @@ async function toWav(blob){
   for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
   return blob64(new Blob([b],{type:"audio/wav"}));
 }
+function vThink(){const vb=$("#vBody"),h=$("#vH");if(!vb)return;if(h)h.textContent="רגע…";vb.innerHTML=`<div class="vthink" role="status">${vBars("")}<div class="vcap">מבין מה אמרת</div></div>`}
 async function understand(payload){
-  const vb=$("#vBody");if(!vb)return;lastRec=payload.audio?payload:null;vb.innerHTML=`<div class="empty">מבין מה אמרת…</div>`;
-  const body=Object.assign({},payload,{today:today(),weekday:new Date().toLocaleDateString("he-IL",{weekday:"long"}),clients:clientsAll().map(c=>c.name),book:qBook().filter(x=>x.p).slice(0,350).map(x=>x.d.slice(0,90)+" | "+x.p)});
+  const vb=$("#vBody");if(!vb)return;lastRec=payload.audio?payload:null;if(!vb.querySelector(".vthink"))vThink();
+  const body=Object.assign({v:2},payload,{today:today(),weekday:new Date().toLocaleDateString("he-IL",{weekday:"long"}),clients:clientsAll().map(c=>c.name),book:qBook().filter(x=>x.p).slice(0,350).map(x=>x.d.slice(0,90)+" | "+x.p)});
   let r=null,err=null;
   try{const res=await sb.functions.invoke("voice",{body});r=res.data;err=res.error;if(err&&err.context&&err.context.json){try{r=await err.context.json()}catch(x){}}}catch(e){err=e}
   if(!$("#vBody"))return;
   if(!r||!r.ok){const msg=(r&&r.message)||(navigator.onLine?"לא הצלחתי להבין. נסה שוב, או כתוב.":"אין אינטרנט כרגע.");
-    $("#vBody").innerHTML=`<div class="note">${esc(msg)}</div>${lastRec?`<button class="btn" type="button" id="vResend">לשלוח שוב את ההקלטה</button>`:""}`+voiceStart();return}
+    $("#vBody").innerHTML=`<div class="note">${esc(msg)}</div>${lastRec?`<button class="btn" type="button" id="vResend">לשלוח שוב את ההקלטה</button>`:""}`+voiceStart();recUi(false);return}
   voiceHeard=String(r.transcript||payload.text||"");
   const idx=clientsAll();
   voiceItems=(r.items||[]).map(x=>{const c=x.client&&idx.find(k=>k.name===canon(x.client));
     if(c&&x.type==="job"){["phone","place","address"].forEach(f=>{if(!x[f]&&c[f])x[f]=c[f]})}
     if(x.type==="quote"||x.type==="invoice")(x.lines||[]).forEach(l=>{const b=qBook().find(q=>q.d===String(l.description).trim());if(b){if(l.price==null&&b.p)l.price=b.p;if(b.c)l.cost=b.c}});
-    return Object.assign({on:true},x)});
+    if(x.type==="stock"&&!x.sid){const m=stockGuess(x.title);x.sid=m?m.id:""}return Object.assign({on:true},x)});
+  voiceItems=voiceKeep.concat(voiceItems);voiceKeep=[];
   if(voiceItems.length===1&&["quote","invoice"].includes(voiceItems[0].type)&&(voiceItems[0].lines||[]).length){const x=voiceItems[0];voiceItems=[];voiceDoc(x);return}
   reviewHtml();
 }
+const stockGuess=t=>{const w=String(t||"").toLowerCase().replace(/[^\u0590-\u05ffa-z0-9 ]/g," ").split(/\s+/).filter(x=>x.length>1).map(x=>x.length>3?x.slice(0,Math.max(3,x.length-3)):x);if(!w.length)return null;let b=null,bs=0;data.stock.forEach(s=>{const n=String(s.name||"").toLowerCase();const k=w.filter(x=>n.includes(x)).length/w.length;if(k>bs||(k===bs&&b&&num(s.qty)>num(b.qty))){b=s;bs=k}});return bs>=.6?b:null};
+/* a question gets its answer from the numbers that are already in the app */
+function vAnswer(x){const n=canon(x.client),c=n&&clientsAll().find(k=>k.name===n);if(!c)return `<div class="vask"><span>${esc(x.title||voiceHeard)}</span><span class="vcap" style="text-align:right">על שאלה כזאת אני עוד לא יודע לענות. אפשר לשאול על לקוח, למשל: כמה ניר חייב לי?</span></div>`;
+  const o=owedParts().clients.find(k=>k.name===n),ph=c.phone;return `<div class="vask"><span>${esc(c.name)}</span><b>${o?`חייב לך ${ils(o.sum)}`:"לא חייב לך כלום"}</b>${ph?`<a href="tel:${esc(ph)}" dir="ltr" style="justify-self:start">${esc(ph)}</a>`:""}<button class="btn ghost" type="button" data-vopen="${esc(c.name)}">פתיחת הכרטיס</button></div>`}
+function openClientCard(n){deeper();curClient=n;curJob=null;curProject=null;backTo=null;backP=null;projBack=null;curSub="";tab="clients";q="";render();window.scrollTo(0,0)}
 function vCard(x,i){
+  if(x.type==="ask")return vAnswer(x);
   const f=(k,l,type)=>`<div class="f"><label>${l}</label><input data-vi="${i}" data-vk="${k}" ${type==="number"?'type="number" inputmode="decimal" step="any"':type==="date"?'type="date"':type==="time"?'type="time"':'type="text"'} value="${esc(x[k]??"")}"></div>`;
   const sel=(k,l,opts)=>`<div class="f"><label>${l}</label><select data-vi="${i}" data-vk="${k}">${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o||"—"];return `<option value="${esc(v)}" ${v===(x[k]??"")?"selected":""}>${esc(t)}</option>`}).join("")}</select></div>`;
   if(x.type==="quote"||x.type==="invoice"){const L=x.lines||[],tot=L.reduce((a,l)=>a+num(l.quantity)*num(l.price),0);
@@ -2198,18 +2232,24 @@ function vCard(x,i){
      <div class="list" style="margin:4px 0">${L.map(l=>`<div class="sum plain"><span>${esc(l.description)} × ${esc(l.quantity)}</span><span>${l.price==null?"—":ils(num(l.quantity)*num(l.price))}</span></div>`).join("")||`<div class="empty">לא הובנו פריטים</div>`}
       <div class="sum"><span>סה״כ לפני מע״מ</span><span>${ils(tot)}</span></div></div>
      <div class="note" style="font-size:12.5px">בשמירה נפתחת ההצעה המלאה לעריכה ותצוגה מקדימה – שום דבר לא יוצא ל-Morning בלי לחיצה שלך.</div></div>`}
+  const head=`<div class="vcard${x.on?"":" off"}"><div class="vhead"><label class="vchk"><input type="checkbox" data-von="${i}" ${x.on?"checked":""}> לשמור</label><select data-vi="${i}" data-vk="type" aria-label="סוג">${VT.map(([v,t])=>`<option value="${v}" ${v===x.type?"selected":""}>${t}</option>`).join("")}</select></div>`;
+  if(x.type==="expense")return head+`<div class="pair">${f("vendor","למי שילמת")}${f("amount","סכום ₪","number")}</div><div class="pair">${sel("category","קטגוריה",EXP_CATS)}${f("date","תאריך","date")}</div>${f("notes","הערות")}</div>`;
+  if(x.type==="payment"){const o=owedParts().clients.find(k=>k.name===canon(x.client));return head+`<div class="pair">${f("client","מי שילם")}${f("amount","סכום ₪","number")}</div><div class="vcap" style="text-align:right">${o?`לפי האפליקציה הוא חייב ${ils(o.sum)}. `:"לא רשום לו חוב פתוח. "}בשמירה נפתח הכרטיס שלו, ושם מסמנים על מה התשלום.</div></div>`}
+  if(x.type==="debt")return head+`<div class="pair">${sel("direction","כיוון",[["owed","חייבים לי"],["owe","אני חייב"]])}${f("amount","סכום ₪","number")}</div><div class="pair">${f("client","שם")}${f("date","לתשלום עד","date")}</div>${f("notes","על מה")}</div>`;
+  if(x.type==="stock"){const S=[...data.stock].sort((a,b)=>String(a.name).localeCompare(String(b.name),"he")),cur=S.find(k=>k.id===x.sid);return head+`${sel("sid","פריט",[["",`פריט חדש: ${x.title||""}`],...S.map(k=>[k.id,String(k.name).slice(0,70)])])}<div class="pair">${f("quantity","כמות (מינוס = יצא)","number")}<div class="vcap" style="align-self:end;text-align:right;padding-bottom:10px">${cur?`במלאי עכשיו: ${num(cur.qty)}`:""}</div></div></div>`}
   const main=x.type==="task"?f("title","מה לעשות"):x.type==="job"?f("work","מה בוצע"):f("name","שם הפרויקט");
   const more=x.type==="job"?`<div class="pair">${sel("kind","סוג",KINDS)}${f("price","מחיר ₪","number")}</div><div class="pair">${sel("paid","שולם?",["לא ידוע","כן","לא","חלקי"])}${f("place","מקום")}</div>`
     :x.type==="project"?f("address","כתובת"):"";
   return `<div class="vcard${x.on?"":" off"}"><div class="vhead"><label class="vchk"><input type="checkbox" data-von="${i}" ${x.on?"checked":""}> לשמור</label><select data-vi="${i}" data-vk="type" aria-label="סוג">${VT.map(([v,t])=>`<option value="${v}" ${v===x.type?"selected":""}>${t}</option>`).join("")}</select></div>
-   ${main}<div class="pair">${f("client","לקוח")}${f("date","תאריך","date")}</div>${x.type!=="job"?`<div class="pair">${f("time","שעה","time")}<div></div></div>`:""}${more}${f("notes","הערות")}</div>`;
+   ${main}<div class="pair">${f("client","לקוח")}${f("date","תאריך","date")}</div><div class="pair">${f("time","שעה","time")}<div></div></div>${more}${f("notes","הערות")}</div>`;
 }
 function reviewHtml(){
-  const vb=$("#vBody");if(!vb)return;const n=voiceItems.filter(x=>x.on).length;
-  vb.innerHTML=`<div class="note"><b>שמעתי:</b> ${esc(voiceHeard)||"—"}</div>
-   ${voiceItems.length?voiceItems.map(vCard).join(""):`<div class="empty">לא מצאתי משהו להוסיף. נסה שוב ותגיד מה לעשות, אצל מי ומתי.</div>`}
-   ${voiceItems.length?`<button class="btn" type="button" id="vSave" style="padding:14px">שמירה (${n})</button>`:""}
-   <button class="btn ghost" type="button" id="vAgain">🎤 להקליט מחדש</button>`;
+  const vb=$("#vBody");if(!vb)return;const n=voiceItems.filter(x=>x.on&&x.type!=="ask").length;
+  const h=$("#vH");if(h)h.textContent=!voiceItems.length?"לא הבנתי":voiceItems.every(x=>x.type==="ask")?"התשובה":"זה מה שהבנתי";const real=voiceItems.filter(x=>x.type!=="ask").length;
+  vb.innerHTML=`${voiceHeard?`<div class="vsaid"><small>אמרת</small>${esc(voiceHeard)}</div>`:""}
+   ${voiceItems.length?voiceItems.map(vCard).join(""):`<div class="empty">לא מצאתי מה להוסיף. נסה להגיד מה לעשות, אצל מי ומתי.</div>`}
+   ${real?`<button class="btn" type="button" id="vSave" style="padding:14px">${n===1?"שמירה":`שמירה (${n})`}</button>`:""}
+   <div class="${real?"vend":""}" style="${real?"":"display:grid"}">${real?`<button class="btn ghost" type="button" id="vMore">להוסיף עוד</button>`:""}<button class="btn ghost" type="button" id="vAgain">להקליט מחדש</button></div>`;
   vb.querySelectorAll('input[data-vk="client"]').forEach(inp=>{try{clientAuto(inp,{elements:{}})}catch(e){}});
 }
 function syncV(){document.querySelectorAll("#vBody [data-vi]").forEach(el=>{const x=voiceItems[+el.dataset.vi];if(x)x[el.dataset.vk]=el.value})}
@@ -2219,7 +2259,7 @@ function voiceDoc(q){const heard=()=>{if(!voiceHeard)return;const n=document.cre
   newQuoteSheet({client:v("client"),phone:v("phone"),email:v("email"),tax:v("tax_id"),address:v("address")||v("place"),description:v("description")||"הצעת מחיר",lines});
   heard();const miss=lines.filter(l=>l.price==="").length;toast(miss?`ההצעה מוכנה. ${miss===1?"לשורה אחת":"ל־"+miss+" שורות"} חסר מחיר.`:"ההצעה מוכנה לבדיקה ✓")}
 async function saveVoice(btn){
-  syncV();const on=voiceItems.filter(x=>x.on);if(!on.length){toast("לא נבחר כלום לשמירה");return}
+  syncV();const on=voiceItems.filter(x=>x.on&&x.type!=="ask");if(!on.length){toast("לא נבחר כלום לשמירה");return}
   btn.disabled=true;btn.textContent="שומר…";
   const now=new Date().toISOString(),s=v=>String(v??"").trim(),n=v=>s(v)===""||isNaN(Number(v))?null:Number(v),d=v=>s(v)||null;
   let ok=0;const bad=[];const quote=on.find(x=>x.type==="quote"||x.type==="invoice");
@@ -2227,15 +2267,22 @@ async function saveVoice(btn){
     if(x.type==="quote")r=await kvSet("qdraft:q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),{at:now,client:s(x.client),phone:s(x.phone),email:s(x.email),address:s(x.address),tax:s(x.tax_id),description:s(x.description)||"הצעת מחיר",lines:ls,vat_included:false});
     else{const q=await issueCall({action:"draft_save",type:305,date:today(),client:officialName({client:s(x.client)})||s(x.client)||"ללא שם",email:s(x.email),description:s(x.description),rounding:true,lines:ls.filter(l=>l.price!=="").map(({cost,...l})=>l)}).catch(()=>null);r=q&&q.ok}
     if(r)drafts++;else bad.push(x)}
-  for(const x of on){let t,r;if(x.type==="quote"||x.type==="invoice")continue;
+  const pay=on.find(x=>x.type==="payment");
+  for(const x of on){let t,r;if(x.type==="quote"||x.type==="invoice"||x.type==="payment")continue;
+    if(x.type==="stock"&&s(x.sid)){const {data:c,error}=await sb.from("stock").select("qty").eq("id",x.sid).single();const res=error?{error}:await sb.from("stock").update({qty:num(c.qty)+num(x.quantity),updated_at:now}).eq("id",x.sid);if(res.error)bad.push(x);else ok++;continue}
+    if((x.type==="expense"||x.type==="debt")&&!num(x.amount)){x.miss=1;bad.push(x);continue}
     if(x.type==="job"){t="jobs";r={client:s(x.client)||"ללא שם",work:s(x.work)||s(x.title)||s(x.name),kind:s(x.kind),date:d(x.date),time:d(x.time),price:n(x.price),paid:s(x.paid)||"לא ידוע",paid_amount:n(x.paid_amount),place:s(x.place),address:s(x.address),phone:s(x.phone),notes:s(x.notes)}}
     else if(x.type==="project"){t="projects";r={name:s(x.name)||s(x.title)||s(x.work)||"פרויקט",client:s(x.client),address:s(x.address),date:d(x.date),time:d(x.time),status:"תכנון",notes:s(x.notes)}}
+    else if(x.type==="expense"){t="expenses";r={date:d(x.date)||today(),vendor:s(x.vendor)||s(x.title)||s(x.category)||"הוצאה",cat:EXP_CATS.includes(x.category)?x.category:"אחר",amount:n(x.amount),notes:s(x.notes)}}
+    else if(x.type==="debt"){t="debts";r={name:s(x.client)||s(x.vendor)||s(x.title)||"ללא שם",dir:x.direction==="owe"?"אני חייב":OWED,cat:"אחר",amount:n(x.amount),due:d(x.date),paid:"פתוח",notes:s(x.notes)}}
+    else if(x.type==="stock"){t="stock";r={name:s(x.title)||"פריט",qty:num(x.quantity)}}
     else{t="tasks";r={title:s(x.title)||s(x.work)||s(x.name)||"משימה",client:s(x.client)||null,date:d(x.date),time:d(x.time),notes:s(x.notes),done:"פתוח"}}
     r.updated_at=now;const res=await sb.from(t).insert(r);if(res.error)bad.push(x);else ok++}
-  if(bad.length){voiceItems=bad;btn.disabled=false;reviewHtml();toast(`נשמרו ${ok}. ${bad.length} לא נשמרו – אפשר לנסות שוב`);await loadAll();return}
+  if(bad.length){voiceItems=bad;btn.disabled=false;reviewHtml();toast(bad.some(x=>x.miss)?"חסר סכום":`נשמרו ${ok}. ${bad.length} לא נשמרו – אפשר לנסות שוב`);await loadAll();return}
   voiceItems=[];if(ok){toast(`✔ נשמרו ${ok}`);await loadAll();render()}
   if(quote){voiceDoc(quote);if(drafts)barMsg(drafts===1?"עוד מסמך אחד נשמר בטיוטות":`עוד ${drafts} מסמכים נשמרו בטיוטות`,"הבנתי",()=>{},true);return}
   $("#sheet").hidden=true;
+  if(pay&&s(pay.client)){const c=canon(pay.client);if(clientsAll().some(k=>k.name===c)){openClientCard(c);barMsg(`${c} שילם ${ils(num(pay.amount))}. לסמן בכרטיס על מה.`,"הבנתי",()=>{},true)}else toast(`לא מצאתי לקוח בשם ${s(pay.client)}`)}
 }
 
 /* ---------- edit sheet ---------- */
@@ -4666,7 +4713,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v156";
+const APP_VER="aharon-app-v157";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
