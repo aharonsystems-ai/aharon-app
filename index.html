@@ -332,7 +332,7 @@ html:has(.hday,.hfix),body:has(.hday,.hfix){overflow:hidden;overscroll-behavior:
 .tk{display:flex;align-items:center;border-top:1px solid var(--line);min-height:62px}.tk:first-child{border-top:0}.tk .ck{width:52px;align-self:stretch;flex:none;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}.tk .ck i{width:26px;height:26px;border-radius:50%;border:2px solid #9fabc2;display:grid;place-items:center;transition:background .12s,border-color .12s}.tk .ck i::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}.tk .ck:active i,.tk .ck.on i,.tk.dn .ck i{background:var(--good);border-color:var(--good)}.tk .ck.on i::after,.tk.dn .ck i::after{opacity:1}
 .tk .tb{flex:1;min-width:0;background:none;border:0;padding:10px 0;text-align:right;font:inherit;color:inherit;cursor:pointer;display:grid;gap:2px}.tk .tb b{font-weight:600;font-size:16px;line-height:1.35;overflow-wrap:anywhere}.tk .tb span{color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tk .tb em{font-style:normal}.tk.late .tb em{color:var(--bad);font-weight:600}.tk.dn .tb b{color:var(--muted);text-decoration:line-through;font-weight:400}
 .tk .mv{width:50px;align-self:stretch;flex:none;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}.tk .mv svg{width:22px;height:22px}
-.tko{display:flex;flex-wrap:wrap;gap:8px}.tko label{position:relative;overflow:hidden;cursor:pointer}.tko label input{position:absolute;inset:0;opacity:0;width:100%;height:100%}.tkx{display:grid;grid-template-columns:repeat(4,auto);border-top:1px solid var(--line);margin-top:14px}.tkx button{border:0;background:none;color:var(--accent);font:600 15px var(--body);padding:14px 0;cursor:pointer}
+.tkf .seg select{border:0;background:none;font:inherit;color:inherit;min-width:0;min-height:40px;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none;border-radius:9px;padding:0 4px}.tkf .seg select.on{background:var(--card);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}.tko{display:flex;flex-wrap:wrap;gap:8px}.tko label{position:relative;overflow:hidden;cursor:pointer}.tko label input{position:absolute;inset:0;opacity:0;width:100%;height:100%}.tkx{display:grid;grid-template-columns:repeat(4,auto);border-top:1px solid var(--line);margin-top:14px}.tkx button{border:0;background:none;color:var(--accent);font:600 15px var(--body);padding:14px 0;cursor:pointer}
 body:has(.upl) .undo{bottom:calc(140px + env(safe-area-inset-bottom,0px))}body:has(#sheet:not([hidden])) .upl{display:none}body:has(#sheet:not([hidden])) .undo{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px))}
 .f input[type=checkbox],.f input[type=radio]{width:22px;height:22px;min-height:0;flex:none;padding:0;margin:0;accent-color:var(--accent)}.f>label:has(>input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:44px}
 #nqL{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:grid}#nqL .ql{display:grid;grid-template-columns:minmax(0,1fr) 40px;padding:8px 4px 8px 8px;padding-inline:12px 4px;border-bottom:1px solid var(--line);align-items:start}#nqL .ql:last-child{border-bottom:0}
@@ -453,7 +453,18 @@ const JF=[["client","שם לקוח","text"],["phone","טלפון","tel"],["place
 const JF_NUM=["price","cost","paid_amount"];
 let jobFlush=null;const pends={},flushers={},bases={},failed=new Set(); // edits not saved yet, per job – kept after leaving the job
 // a newer save of the same fields from another screen wins over an older unsaved edit
-const settled=(ids,patch)=>ids.forEach(id=>{const p=pends[id];if(p)Object.keys(patch).forEach(k=>delete p[k])});
+const settled=(ids,patch)=>{ids.forEach(id=>{const p=pends[id];if(p)Object.keys(patch).forEach(k=>delete p[k])});pendKeep()};
+const PEND="aharon-pend";
+function pendKeep(){const o={};for(const id in pends){const k=Object.keys(pends[id]);if(k.length)o[id]={p:{...pends[id]},b:Object.fromEntries(k.map(f=>[f,(bases[id]||{})[f]??null]))}}
+  try{Object.keys(o).length?localStorage.setItem(PEND,JSON.stringify(o)):localStorage.removeItem(PEND)}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem(PEND)||"{}");for(const id in o){pends[id]=o[id].p;bases[id]=o[id].b;failed.add(id);flushers[id]=()=>pendFlush(id)}}catch(e){}
+async function pendFlush(id){const p=pends[id],b=bases[id]||{},s=v=>String(v??"");if(!p||!Object.keys(p).length){delete flushers[id];pendKeep();return}
+  const {data:f,error}=await sb.from("jobs").select("*").eq("id",id).maybeSingle();if(error)return;
+  if(!f){delete pends[id];delete flushers[id];failed.delete(id);pendKeep();return}
+  let newer=0;Object.keys(p).forEach(k=>{if(s(f[k])!==s(b[k])&&s(f[k])!==s(p[k])){delete p[k];newer++}});const patch={...p};
+  if(Object.keys(patch).length){const r=await writing(sb.from("jobs").update({...patch,updated_at:new Date().toISOString()}).eq("id",id));if(r.error)return}
+  Object.keys(patch).forEach(k=>{if(p[k]===patch[k])delete p[k]});if(!Object.keys(p).length){delete flushers[id];failed.delete(id)}pendKeep();
+  toast(newer?"פרט שלא נשמר כבר עודכן במקום אחר. נשאר הערך החדש.":"מה שנכתב בלי אינטרנט נשמר עכשיו ✓")}
 addEventListener("online",()=>{if(!$("#app").hidden)loadAll(true)});
 addEventListener("pagehide",()=>{if(jobFlush)jobFlush()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&jobFlush)jobFlush()});
@@ -473,7 +484,7 @@ const SCHEMA={
   ["unit_cost","מחיר קנייה ₪","num",0,null,"half"],["sell_price","מחיר מכירה ₪","num",0,null,"half"],
   ["supplier","ספק","text",0,null,"half"],["name_en","שם באנגלית","text",0,null,"half"],
   ["serials","מספרים סידוריים (S/N)","textarea"],["notes","פרטים נוספים","textarea"]]},
- projects:{title:"פרויקט",fields:[["name","שם הפרויקט","text",1],["client","לקוח","text"],["address","כתובת","text"],
+ projects:{title:"פרויקט",fields:[["name","שם הפרויקט","text",1],["client","לקוח","text"],["client_tax_id","עוסק מורשה / ח.פ של הלקוח","ltr"],["address","כתובת","text"],
   ["date","תאריך ביצוע / ביקור","date",0,null,"half"],["time","שעה","time",0,null,"half"],
   ["status","סטטוס","select",0,["תכנון","הצעת מחיר","בביצוע","הסתיים"]],["notes","הערות","textarea"]]},
  tasks:{title:"משימה",fields:[["title","מה צריך לעשות","text",1],["client","לקוח","text"],["date","תאריך","date",0,null,"half"],["time","שעה","time",0,null,"half"],
@@ -732,7 +743,9 @@ async function kvSet(key,obj){
 async function kvDel(key){const {error}=await sb.from("app_settings").delete().eq("key",key);if(error)return false;const a=data.app_settings=data.app_settings||[];const i=a.findIndex(x=>x.key===key);if(i>=0)a.splice(i,1);return true}
 // client business/tax number (עוסק מורשה / ח.פ), kept in app_settings by client name (no schema change)
 function taxMap(){return kvGet("client_tax")||{}}
-function clientTax(name){const n=canon(name);return n?(taxMap()[n]||""):""}
+function clientTax(name){const n=canon(name);if(!n)return "";if(taxMap()[n])return taxMap()[n];
+  const M=morningClients().filter(x=>x.tax),raw=normName(name),e=M.find(x=>normName(x.name)===raw);if(e)return e.tax;
+  const u=[...new Set(M.filter(x=>canon(x.name)===n).map(x=>x.tax))];return u.length===1?u[0]:""} // two companies under one name: not guessed
 async function setClientTax(name,val){const n=canon(name);if(!n)return;const m=taxMap(),v=String(val||"").trim();if(v){if(m[n]===v)return}else if(!(n in m))return;if(v)m[n]=v;else delete m[n];await kvSet("client_tax",m)}
 function warrantyData(id){return kvGet("warr:"+id)}
 function profitData(id){return kvGet("profit:"+id)}
@@ -934,13 +947,17 @@ let navDepth=0;
 /* where he was, so "back" is really the previous page, at the same place in the list.
    On the iPhone nothing goes into the browser's own history: then the system has no page to slide sideways */
 const iosApp=navigator.standalone===true;let backSt=[];
-const hereS=()=>({tab,curJob,curClient,curProject,curSub,homeOpen,backTo,backP,projBack,filt:{...filt},y:window.scrollY});
+let tapRow=null;const TAPS=["data-open-job","data-open-project","data-client","data-rcpt","data-inv"];
+document.addEventListener("click",e=>{tapRow=null;for(const k of TAPS){const b=e.target.closest(`#main [${k}]`);if(b){tapRow={k,v:b.getAttribute(k),top:b.getBoundingClientRect().top};break}}},true);
+function toRow(a){if(!a)return;const b=[...$("#main").querySelectorAll(`[${a.k}]`)].find(x=>x.getAttribute(a.k)===a.v);if(!b)return;const d=b.closest("details:not([open])");if(d)d.open=true;
+  const go=()=>{if(!b.isConnected)return;const r=b.getBoundingClientRect();if(r.height&&Math.abs(r.top-a.top)>1)window.scrollBy(0,r.top-a.top)};go();requestAnimationFrame(()=>{go();requestAnimationFrame(go)})}
+const hereS=()=>({row:tapRow,tab,curJob,curClient,curProject,curSub,homeOpen,backTo,backP,projBack,filt:{...filt},y:window.scrollY});
 function deeper(){backSt.push(hereS());if(backSt.length>40)backSt.shift();if(iosApp)return;navDepth++;try{history.pushState({d:navDepth},"")}catch(e){}}
 function popBack(){
   const same=a=>["tab","curJob","curClient","curProject","curSub","homeOpen"].every(k=>(a[k]||"")===(hereS()[k]||""));
   let p;do p=backSt.pop();while(p&&(same(p)||(p.curJob&&!data.jobs.some(j=>j.id===p.curJob))||(p.curProject&&!data.projects.some(j=>j.id===p.curProject))));
   if(!p)return false;if(jobFlush){const f=jobFlush;jobFlush=null;f()}
-  ({tab,curJob,curClient,curProject,curSub,homeOpen,backTo,backP,projBack}=p);Object.assign(filt,p.filt);balEdit=false;q="";selPt=null;render();window.scrollTo(0,p.y||0);return true}
+  ({tab,curJob,curClient,curProject,curSub,homeOpen,backTo,backP,projBack}=p);Object.assign(filt,p.filt);balEdit=false;q="";selPt=null;render();window.scrollTo(0,p.y||0);toRow(p.row);return true}
 const atRoot=()=>tab==="home"&&!homeOpen&&!balEdit&&!curJob&&!curClient&&!curProject;
 function sheetDirty(){const f=$("#sheet").hidden?null:$("#sheet").querySelector("form");return !!(f&&(f.dataset.dirty==="1"||(voiceItems.length&&$("#vSave"))||(($("#vText")||{}).value||"").trim()))}
 function sheetMayClose(){return !sheetDirty()||confirm("יש שינויים שלא נשמרו. לסגור בלי לשמור?")}
@@ -1033,6 +1050,8 @@ function greeting(d=new Date()){const h=d.getHours(),w=d.getDay();
 function heLongDate(d=new Date()){let s=d.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"});
   try{s+=" · "+new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{day:"numeric",month:"long"}).format(d)}catch(e){}return s}
 /* ---------- tasks: grouped by when, one tap to finish (with undo), one tap to move ---------- */
+const HE_D=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","שבת"],wdOf=d=>new Date(d+"T12:00").getDay(),dayN=d=>"יום "+HE_D[wdOf(d)];
+const tkNext=n=>{const a=[];for(let i=2;i<=n;i++){const d=addDays(today(),i);if(wdOf(d)!==6)a.push(d)}return a};
 let tkAdd="today",tkDone=false,tkUndo=0;
 const tkTitle=t=>String(t.title||"").replace(/^[\u200e\u200f\s]+/,"");
 const tkDays=d=>Math.round((Date.parse(today())-Date.parse(d))/864e5);
@@ -1044,12 +1063,12 @@ function taskRow(t){const dn=t.done==="בוצע",late=!dn&&t.date&&t.date<today(
 function tasksView(){
   const td=today(),tm=addDays(td,1),wk=addDays(td,7),op=data.tasks.filter(t=>t.done!=="בוצע").sort((a,b)=>(a.date||"9").localeCompare(b.date||"9")||(a.time||"99").localeCompare(b.time||"99")),dn=data.tasks.filter(t=>t.done==="בוצע").sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")));
   const G=[["late","באיחור",op.filter(t=>t.date&&t.date<td)],["today","היום",op.filter(t=>t.date===td)],["tmr","מחר",op.filter(t=>t.date===tm)],["week","השבוע הקרוב",op.filter(t=>t.date>tm&&t.date<=wk)],["next","בהמשך",op.filter(t=>t.date>wk)],["none","בלי תאריך",op.filter(t=>!t.date)]].filter(g=>g[2].length);
-  return `<form id="tkF" class="tkf" novalidate><div><input id="tkI" type="text" placeholder="משימה חדשה…" aria-label="משימה חדשה" enterkeyhint="done" autocomplete="off"><button class="btn" type="submit">הוספה</button></div><div class="seg" role="group" aria-label="מתי">${[["today","היום"],["tmr","מחר"],["week","בעוד שבוע"],["none","בלי תאריך"]].map(([v,l])=>`<button type="button" data-tkadd="${v}" aria-pressed="${v===tkAdd}">${l}</button>`).join("")}</div></form>
+  return `<form id="tkF" class="tkf" novalidate><div><input id="tkI" type="text" placeholder="משימה חדשה…" aria-label="משימה חדשה" enterkeyhint="done" autocomplete="off"><button class="btn" type="submit">הוספה</button></div><div class="seg" role="group" aria-label="מתי">${[["today","היום"],["tmr","מחר"]].map(([v,l])=>`<button type="button" data-tkadd="${v}" aria-pressed="${v===tkAdd}">${l}</button>`).join("")}<select id="tkDay" aria-label="יום אחר" class="${tkAdd>="2"&&tkAdd<"3"?"on":""}"><option value="">יום אחר</option>${tkNext(14).map(d=>`<option value="${d}" ${d===tkAdd?"selected":""}>${dayN(d)} · ${+d.slice(8)}/${+d.slice(5,7)}</option>`).join("")}</select><button type="button" data-tkadd="none" aria-pressed="${tkAdd==="none"}">בלי תאריך</button></div></form>
   ${G.map(([k,l,a])=>`<section class="tkg ${k}"><h3><span>${l} <small>${a.length}</small></span>${k==="late"&&a.length>1?`<button type="button" id="tkAll">להעביר הכל להיום</button>`:""}</h3><div class="list">${a.map(taskRow).join("")}</div></section>`).join("")||`<div class="list"><div class="empty">אין משימות פתוחות. כתוב למעלה את הבאה.</div></div>`}
   ${dn.length?`<button class="hmore" type="button" id="tkDn" aria-expanded="${tkDone}">${tkDone?"להסתיר את מה שבוצע":`בוצעו (${dn.length})`}</button>${tkDone?`<div class="list">${dn.slice(0,60).map(taskRow).join("")}</div>`:""}`:""}`}
-function tkWire(){const f=$("#tkF");if(!f)return;f.onsubmit=async e=>{e.preventDefault();const i=$("#tkI"),v=i.value.trim();if(!v){i.focus();return}if(f.dataset.busy)return;f.dataset.busy="1";
-  const d={today:today(),tmr:addDays(today(),1),week:addDays(today(),7),none:null}[tkAdd];
-  const {data:r,error}=await writing(sb.from("tasks").insert({title:v,date:d,done:"פתוח",updated_at:new Date().toISOString()}).select().single());
+function tkWire(){const f=$("#tkF");if(!f)return;$("#tkDay").onchange=e=>{tkAdd=e.target.value||"today";e.target.className=e.target.value?"on":"";document.querySelectorAll("[data-tkadd]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tkadd===tkAdd)))};f.onsubmit=async e=>{e.preventDefault();const i=$("#tkI"),v=i.value.trim();if(!v){i.focus();return}if(f.dataset.busy)return;f.dataset.busy="1";
+  const d={today:today(),tmr:addDays(today(),1),none:null},when=tkAdd in d?d[tkAdd]:tkAdd>=today()?tkAdd:today();
+  const {data:r,error}=await writing(sb.from("tasks").insert({title:v,date:when,done:"פתוח",updated_at:new Date().toISOString()}).select().single());
   if(error||!r){delete f.dataset.busy;toast("לא נשמר. נסה שוב.");return}
   data.tasks.push(r);render();const n=$("#tkI");if(n)n.focus()}}
 async function tkSet(ids,patch,msg,undo){
@@ -1060,8 +1079,8 @@ async function tkSet(ids,patch,msg,undo){
   if(undo===false){toast(msg);return}
   document.querySelectorAll(".undo").forEach(x=>x.remove());const b=document.createElement("div");b.className="undo";b.setAttribute("role","status");b.innerHTML=`<span>${esc(msg)}</span><button type="button">ביטול</button>`;document.body.appendChild(b);clearTimeout(tkUndo);tkUndo=setTimeout(()=>b.remove(),6000);
   b.querySelector("button").onclick=async()=>{clearTimeout(tkUndo);b.remove();let bad=0;for(const o of old){const r=await writing(sb.from("tasks").update({...o.p,updated_at:new Date().toISOString()}).eq("id",o.id));if(r.error)bad++;else{const t=data.tasks.find(x=>x.id===o.id);if(t)Object.assign(t,o.p)}}render();toast(bad?"הביטול לא נשמר":"בוטל")}}
-function tkSheet(id){const t=data.tasks.find(x=>x.id===id);if(!t)return;const el=$("#sheet"),td=today(),wd=new Date(td+"T12:00").getDay(),sun=addDays(td,7-wd);
-  const O=[["היום",td],["מחר",addDays(td,1)],["יום ראשון",sun],["בעוד שבוע",addDays(td,7)],["בלי תאריך",""]].filter((o,i,a)=>a.findIndex(x=>x[1]===o[1])===i);
+function tkSheet(id){const t=data.tasks.find(x=>x.id===id);if(!t)return;const el=$("#sheet"),td=today(),O0=tkNext(6).map(d=>[dayN(d),d]);
+  const O=[["היום",td],["מחר",addDays(td,1)],...O0,["בעוד שבוע",addDays(td,7)],["בלי תאריך",""]].filter((o,i,a)=>a.findIndex(x=>x[1]===o[1])===i);
   el.innerHTML=`<form id="edit" novalidate><h3>${esc(tkTitle(t))}</h3><h4 class="sec">מתי לעשות את זה?</h4><div class="tko">${O.map(([l,d])=>`<button type="button" class="chipbtn" data-tkd="${d}" aria-pressed="${(t.date||"")===d}">${l}</button>`).join("")}<label class="chipbtn">תאריך אחר<input type="date" id="tkDt" value="${esc(t.date||"")}" aria-label="תאריך אחר"></label></div>
    <div class="tkx"><button type="button" data-tkx="edit">עריכה</button><button type="button" data-tkx="photos">תמונות${(t.photos||[]).length?` (${t.photos.length})`:""}</button><button type="button" data-tkx="who">לקוח</button><button type="button" data-tkx="del" style="color:var(--bad)">מחיקה</button></div>
    <div class="actions"><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
@@ -1721,7 +1740,7 @@ function newJobSheet(x={}){
     <div class="actions"><button class="btn" type="button" data-nj="inv">🧾 חשבונית עכשיו</button><button class="btn ghost" type="button" data-nj="draft">📝 שמירה כטיוטה</button></div>
     <div class="actions" style="margin-top:6px"><button class="btn ghost" type="button" data-nj="job" style="flex:1">💾 רק עבודה</button><button class="btn ghost" type="button" data-close>סגירה</button></div></div></form>`;
   el.hidden=false;const form=$("#edit"),E=form.elements;clientAuto(E.client,form);bookFill(form,book);
-  if(x.client&&!E.client_tax_id.value)E.client_tax_id.value=clientTax(x.client);
+  if(x.client&&!E.client_tax_id.value)E.client_tax_id.value=E.client_tax_id.dataset.auto=clientTax(x.client);
   const msg=t=>{const n=$("#iMsg");n.hidden=!t;n.textContent=t||""};
   const tot=()=>{const n=draftNet(readLines(form));$("#iTot").innerHTML=`<span>${ils(n)} לפני מע״מ</span><span>${ils(Math.round(n*(1+VATR)))} כולל</span>`};tot();
   form.addEventListener("input",()=>{form.dataset.dirty="1";tot()});form.onsubmit=e=>e.preventDefault();
@@ -1811,7 +1830,7 @@ const pushT={};
 function invCard(j){
   const d=invDoc(j),qd=data.morning_docs.find(x=>x.id===j.morning_doc_id&&x.type===10),dr=!invIssued(j)&&jobLines(j)&&!jobClosed(j),rows=[d&&docRowC(d),!d&&j.invoice_path?`<button type="button" class="row" data-jfile="${esc(j.invoice_path)}"><span class="t">📄 ${esc(j.receipt||"החשבונית")}</span><span class="n"></span><span class="s">קובץ שמור</span><span class="p"></span></button>`:"",
     dr?`<div class="row" style="cursor:default"><span class="t">טיוטת חשבונית</span><span class="n">${ils(j.price)} +מע״מ</span><span class="s">${jobTwin(j)?"קיימת גם ב-Morning":"שמורה באפליקציה"}</span><span class="p"><span class="pill warn">📝 עוד לא הופקה</span></span></div>`:"",qd&&docRowC(qd)].filter(Boolean);
-  return `<section class="jcard"><h3>🧾 חשבוניות</h3><div class="list" style="margin:0">${rows.join("")||`<div class="empty">עוד אין חשבונית לעבודה הזו.</div>`}</div></section>`}
+  return `<section class="jcard"><h3>🧾 חשבוניות</h3><div class="list" style="margin:0">${rows.join("")||`<div class="empty">עוד אין חשבונית לעבודה הזו.</div>`}</div>${invOpenOf(j)?`<button class="btn" type="button" data-rcpt="${esc(invOpenOf(j).id)}" style="width:100%;margin-top:10px">הלקוח שילם · הפקת קבלה</button>`:""}</section>`}
 // put a job inside a project: an existing one of the same client, or a new one made from the job
 function toProject(j){
   const el=$("#sheet"),k=canon(j.client||""),ps=data.projects.filter(p=>!arcGet("projects",p.id)&&projClient(p)===k),cur=projOfJob(j);
@@ -1970,8 +1989,8 @@ function clientAuto(inp,form){
     box.innerHTML=hits.map((c,i)=>`<button type="button" data-ci="${i}"><b>${esc(c.name)}</b><span>${esc([c.phone,c.place,c.address].filter(Boolean).join(" · ")||"בלי פרטים")}${c.jobs?` · ${c.jobs} עבודות`:""}</span></button>`).join("");box.hidden=false};
   inp.addEventListener("input",show);
   inp.addEventListener("blur",()=>setTimeout(()=>box.hidden=true,250));
-  const fillTax=c=>{const te=form.elements.client_tax_id,tv=clientTax(c.name);if(te&&tv&&!te.value.trim()){te.value=tv;return 1}return 0};
-  inp.addEventListener("change",()=>{const t=normName(inp.value),c=all.find(x=>x.name===t);if(!c)return;
+  const fillTax=c=>{const te=form.elements.client_tax_id,tv=clientTax(c.name);if(!te||(te.value.trim()&&te.value!==te.dataset.auto)||te.value===tv)return 0;te.value=tv;te.dataset.auto=tv;return tv?1:0};
+  inp.addEventListener("change",()=>{const t=normName(inp.value),c=all.find(x=>x.name===t);if(!c){if(fillTax({name:t}))toast("מספר העוסק מולא");return}
     let filled=0;CLIENT_F.forEach(f=>{const el=form.elements[f];if(el&&c[f]&&!el.value.trim()){el.value=c[f];filled++}});filled+=fillTax(c);if(filled)toast("פרטי הלקוח מולאו")});
   box.addEventListener("mousedown",e=>e.preventDefault());
   box.addEventListener("click",e=>{const b=e.target.closest("[data-ci]");if(!b)return;const c=hits[+b.dataset.ci];inp.value=c.name;box.hidden=true;
@@ -2120,7 +2139,7 @@ function editClientSheet(name){
         const m=taxMap(),prev=m[oldKey];delete m[oldKey];const tv=taxVal||prev||"",nk=normName(newName);if(tv)m[nk]=tv;else delete m[nk];await kvSet("client_tax",m);
         curClient=newName;
       }else{
-        const m=taxMap();if(taxVal)m[oldKey]=taxVal;else delete m[oldKey];if(!(await kvSet("client_tax",m))){msg("השמירה נכשלה");btn.disabled=false;return}
+        const m=taxMap(),was=JSON.stringify(m);if(taxVal&&taxVal!==clientTax(name))m[oldKey]=taxVal;else if(!taxVal)delete m[oldKey];if(JSON.stringify(m)!==was&&!(await kvSet("client_tax",m))){msg("השמירה נכשלה");btn.disabled=false;return}
       }
     }catch(err){msg("השמירה נכשלה");btn.disabled=false;return}
     form.dataset.dirty="";toast("נשמר");el.hidden=true;await loadAll();render();
@@ -2367,6 +2386,7 @@ function openSheet(k,id,prefill,note){
     if(res.error){toast("השמירה נכשלה. נסה שוב.");return}
     let extra="";
     if(k==="jobs"&&id)settled([id],body);
+    if(k==="projects"&&taxVal&&res.data&&res.data.client)await setClientTax(res.data.client,taxVal);
     if(k==="jobs"&&!link&&res.data){if(taxVal!==undefined)await setClientTax(res.data.client,taxVal);const nUp=await syncClient(res.data,id?x:{},!id);if(nUp)extra=` · עודכן גם ב־${nUp} עבודות של ${normName(res.data.client)}`}
     if(k==="jobs"&&id&&pends[id])Object.keys(body).forEach(f=>delete pends[id][f]);
     toast("נשמר"+extra);el.hidden=true;await loadAll();
@@ -2508,15 +2528,15 @@ async function jobView(m){
   const flush=async()=>{clearTimeout(tmr);tmr=null;
     // a retry after a failed save: a field that changed on the server meanwhile is newer – keep it, don't write over it
     if(failed.has(j.id)&&Object.keys(pend).length){const {data:f,error}=await sb.from("jobs").select("*").eq("id",j.id).maybeSingle();
-      if(error||!f){mark("⚠️ לא נשמר – לחץ שוב");return}
+      if(error||!f){pendKeep();mark("נשמר בטלפון");return}
       const s=v=>String(v??""),old=Object.keys(pend).filter(k=>s(f[k])!==s(base[k])&&s(f[k])!==s(pend[k]));
       old.forEach(k=>{delete pend[k];j[k]=f[k]});if(old.length)toast("פרט שלא נשמר כבר עודכן במקום אחר. נשאר הערך החדש.")}
     const keys=Object.keys(pend);if(!keys.length){failed.delete(j.id);delete flushers[j.id];mark("✓ נשמר");return}
     const patch={};keys.forEach(k=>{patch[k]=pend[k];delete pend[k]});mark("שומר…");let ok=false;try{ok=await save(patch)}catch(e){}
-    if(!ok){keys.forEach(k=>{if(!(k in pend))pend[k]=patch[k]});failed.add(j.id);mark("⚠️ לא נשמר – לחץ שוב");return}
-    failed.delete(j.id);Object.assign(base,patch);if(!Object.keys(pend).length)delete flushers[j.id];
+    if(!ok){keys.forEach(k=>{if(!(k in pend))pend[k]=patch[k]});failed.add(j.id);pendKeep();mark("נשמר בטלפון");toast("אין חיבור. נשמר בטלפון ויעלה לבד.");return}
+    failed.delete(j.id);Object.assign(base,patch);if(!Object.keys(pend).length)delete flushers[j.id];pendKeep();
     mark("✓ נשמר");setTimeout(()=>mark("💾 שמירה"),2500)};
-  const queue=(k,v)=>{pend[k]=v;flushers[j.id]=flush;mark("שומר…");clearTimeout(tmr);tmr=setTimeout(flush,900)};
+  const queue=(k,v)=>{pend[k]=v;flushers[j.id]=flush;pendKeep();mark("שומר…");clearTimeout(tmr);tmr=setTimeout(flush,900)};
   jobFlush=async()=>{await lnF();await flush()};
   if(lnF.ready&&jobLines(j)&&$("#jf_price")){$("#jf_price").readOnly=true;$("#jf_price").title="המחיר נקבע לפי פירוט העבודה"}
   document.querySelectorAll("[data-jf]").forEach(i=>{const k=i.dataset.jf;i.oninput=i.onchange=()=>queue(k,val(k,i.value))});
@@ -2703,13 +2723,13 @@ async function issueSheet(j,withW){
     const go=e.target.closest("#iGo");if(!go)return;
     const inv=(mode()==="new"||mode()==="invoice");
     const b=body(inv?"issue":"send");
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)){$("#iMail").focus();msg("צריך מייל של הלקוח");return}
+    if((b.email||!inv)&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)){$("#iMail").focus();msg(b.email?"המייל לא תקין":"צריך מייל של הלקוח");return}
     if(inv){const m=badLine(form);if(m){msg(m);return}}
     if(inv&&!b.lines.some(l=>l.description&&l.price)){msg("צריך שורה עם תיאור ומחיר");return}
     if(mode()==="warranty"&&!b.warranty.no){$("#iWno").focus();msg("צריך מספר תעודה");return}
-    if(!go.dataset.sure){go.dataset.sure="1";go.textContent=inv?"ללחוץ שוב: מפיק חשבונית אמיתית ב-Morning ושולח ל-"+b.email:"ללחוץ שוב לשליחה ל-"+b.email;return}
+    if(!go.dataset.sure){go.dataset.sure="1";go.textContent=inv?"ללחוץ שוב: מפיק חשבונית אמיתית ב-Morning"+(b.email?" ושולח ל-"+b.email:", בלי לשלוח מייל"):"ללחוץ שוב לשליחה ל-"+b.email;return}
     if(inv&&held(j.id)){msg(HOLD);return}
-    go.disabled=true;go.textContent=inv?"מפיק ושולח…":"שולח…";msg("");
+    go.disabled=true;go.textContent=inv?(b.email?"מפיק ושולח…":"מפיק…"):"שולח…";msg("");
     if(inv){const {data:f,error}=await sb.from("jobs").select("morning_doc_id").eq("id",j.id).single();
       const d=f&&f.morning_doc_id&&data.morning_docs.find(x=>x.id===f.morning_doc_id);
       if(error||!f||(f.morning_doc_id&&!(d&&d.type===10)&&!confirm("כבר הופקה חשבונית לעבודה הזו. להפיק עוד חשבונית?"))){
@@ -4642,7 +4662,7 @@ document.addEventListener("click",async e=>{
   const sw=e.target.closest("[data-sw]");if(sw){doSwipe(sw.dataset.sw);return}
   if(e.target.closest("#emptyTrash")){emptyTrash();return}
   const etk=e.target.closest("#emptyTrashK");if(etk){emptyTrashK(etk.dataset.k);return}
-  if(e.target.closest("#logout")){try{localStorage.removeItem(FID);localStorage.removeItem("aharon-app-data")}catch(x){}await sb.auth.signOut();return}
+  if(e.target.closest("#logout")){if(localStorage.getItem(PEND)&&!confirm("יש פרטים שעוד לא עלו מהטלפון. לצאת ולמחוק אותם?"))return;try{localStorage.removeItem(FID);localStorage.removeItem(PEND);localStorage.removeItem("aharon-app-data")}catch(x){}await sb.auth.signOut();return}
   if(e.target.closest("#faceToggle")){if(getFid()){try{localStorage.removeItem(FID)}catch(x){}toast("Face ID כובה")}else if(await canFaceId()){await enableFaceId()}else toast("המכשיר הזה לא תומך ב-Face ID");render();return}
   const sb1=e.target.closest("[data-sub]");if(sb1){deeper();curSub=sb1.dataset.sub;render();window.scrollTo(0,0);return}
   if(e.target.closest("[data-siteren]")){siteSheet(false);return}
@@ -4681,7 +4701,7 @@ document.addEventListener("click",async e=>{
   const mu=e.target.closest("[data-multi]");if(mu){multiIssueSheet(mu.dataset.multi);return}
   const td=e.target.closest("[data-taskdone]");if(td){const t=data.tasks.find(x=>x.id===td.dataset.taskdone);if(!t)return;const back=t.done==="בוצע";td.classList.add("on");setTimeout(()=>tkSet([t.id],{done:back?"פתוח":"בוצע"},back?"חזרה לפתוחות":"בוצע"),back?0:220);return}
   const mv=e.target.closest("[data-tkmv]");if(mv){tkSheet(mv.dataset.tkmv);return}
-  const ta=e.target.closest("[data-tkadd]");if(ta){tkAdd=ta.dataset.tkadd;document.querySelectorAll("[data-tkadd]").forEach(b=>b.setAttribute("aria-pressed",String(b===ta)));return}
+  const ta=e.target.closest("[data-tkadd]");if(ta){tkAdd=ta.dataset.tkadd;{const y=$("#tkDay");if(y){y.value="";y.className=""}}document.querySelectorAll("[data-tkadd]").forEach(b=>b.setAttribute("aria-pressed",String(b===ta)));return}
   if(e.target.closest("#tkDn")){tkDone=!tkDone;render();return}
   if(e.target.closest("#tkAll")){const ids=data.tasks.filter(t=>t.done!=="בוצע"&&t.date&&t.date<today()).map(t=>t.id);if(ids.length)tkSet(ids,{date:today()},`${ids.length} משימות עברו להיום`);return}
   if(e.target.closest("#pickQuote")){e.preventDefault();pickQuote(curP());return}
@@ -4750,7 +4770,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v158";
+const APP_VER="aharon-app-v159";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
