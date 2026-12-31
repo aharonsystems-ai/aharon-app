@@ -4491,10 +4491,15 @@ const docGroups=()=>[...new Set(["אישי",...docCars(),...myDocs().map(d=>d.gr
 const DOC_WANT={me:[["תעודת זהות",/זהות/],["רישיון נהיגה",/נהיגה/],["דרכון",/דרכון/]],car:[["רישיון רכב",/רי?שיון/],["ביטוח חובה",/חובה/],["ביטוח מקיף או צד ג׳",/מקיף|צד ג/]],biz:[["תעודת עוסק מורשה",/עוסק/],["אישור ניהול ספרים וניכוי מס",/ניהול ספרים|ניכוי/],["ביטוח עסק",/ביטוח/]]};
 function docMissing(){const all=myDocs();return docGroups().flatMap(g=>(g==="אישי"?DOC_WANT.me:g==="עסק"?DOC_WANT.biz:g.startsWith("רכב")?DOC_WANT.car:[]).filter(([,re])=>!all.some(d=>d.group===g&&re.test(d.title||""))).map(([t])=>[t,g]))}
 function docRowMy(d){const S=docState(d),n=docPages(d).length;
-  return `<button type="button" class="row" data-mydoc="${esc(d.id)}"><span class="t">${esc(d.title||"ללא שם")}</span><span class="n"></span><span class="s">${esc(String(d.notes||"").split("\n")[0]||(n?n===1?"עמוד אחד":n+" עמודים":"אין עדיין קובץ"))}</span><span class="p">${S.p?`<span class="pill ${S.c}">${esc(S.p)}</span>`:""}</span></button>`}
-function myDocsView(){const all=myDocs(),mis=docMissing();
-  return `<div class="bar"><h2 style="flex:1">המסמכים שלי</h2><button class="btn" type="button" data-mydoc="">+ מסמך</button></div>
-   ${docGroups().map(g=>[g,all.filter(d=>(d.group||"אחר")===g).sort((a,b)=>(a.title||"").localeCompare(b.title||"","he"))]).filter(x=>x[1].length).map(([g,r])=>`<h3 class="subh">${esc(g)}</h3><div class="list">${r.map(docRowMy).join("")}</div>`).join("")||`<div class="list"><div class="empty">אין עדיין מסמכים. אפשר לצלם או לבחור קובץ PDF.</div></div>`}
+  return `<button type="button" class="row" data-mydoc="${esc(d.id)}"><span class="t">${esc(d.title||"ללא שם")}</span><span class="n"></span><span class="s">${n?esc(String(d.notes||"").split("\n")[0]||(n===1?"עמוד אחד":n+" עמודים")):"אין קובץ · ללחוץ ולצלם"}</span><span class="p">${n?(S.p?`<span class="pill ${S.c}">${esc(S.p)}</span>`:""):`<span class="pill warn">חסר קובץ</span>`}</span></button>`}
+let docTab="me";
+const docSec=g=>g.startsWith("רכב")?"car":g==="עסק"?"biz":"me";
+function myDocsView(){const all=myDocs(),mis=docMissing().filter(([,g])=>docSec(g)===docTab);
+  const tabs=[["me","מסמכים אישיים"],["car","רכבים"],["biz","עסק"]];
+  const groups=docGroups().filter(g=>docSec(g)===docTab).map(g=>[g,all.filter(d=>(d.group||"אחר")===g).sort((a,b)=>(a.title||"").localeCompare(b.title||"","he"))]).filter(x=>x[1].length);
+  return `<div class="bar"><h2 style="flex:1">המסמכים שלי</h2><button class="btn" type="button" data-mydoc="" data-dg="${docTab==="biz"?"עסק":docTab==="car"?esc(docCars()[0]||"אחר"):"אישי"}">+ מסמך</button></div>
+   <div class="filters" style="margin-bottom:6px">${tabs.map(([k,t])=>`<button type="button" class="chipbtn" data-dtab="${k}" aria-pressed="${docTab===k}">${t}</button>`).join("")}</div>
+   ${groups.map(([g,r])=>`${docTab==="car"||g==="אחר"?`<h3 class="subh">${esc(g.replace(/^רכב · /,""))}</h3>`:""}<div class="list">${r.map(docRowMy).join("")}</div>`).join("")||`<div class="list"><div class="empty">אין עדיין מסמכים. אפשר לצלם או לבחור קובץ PDF.</div></div>`}
    ${mis.length?`<h3 class="subh">עוד לא הוספת</h3><div class="list">${mis.map(([t,g])=>`<button type="button" class="row" data-mydoc="" data-dt="${esc(t)}" data-dg="${esc(g)}"><span class="t" style="font-weight:500">${esc(t)}</span><span class="n"></span><span class="s">${esc(g)}</span><span class="p"><span class="pill">+ להוסיף</span></span></button>`).join("")}</div>`:""}`}
 async function docBlob(path){const k="https://docs.local/"+path;let c=null;try{c=await caches.open(DOC_CACHE);const h=await c.match(k);if(h)return await h.blob()}catch(e){}
   const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,600);if(!s||!s.signedUrl)throw new Error("no file");const r=await fetch(s.signedUrl);if(!r.ok)throw new Error("no file");const b=await r.blob();
@@ -4983,6 +4988,7 @@ document.addEventListener("click",async e=>{
     else if(v==="1"||v==="-1"){const s=Number(v);if(finScope==="week")finWk+=s;else if(finScope==="year")finY+=s;else{finM+=s;if(finM>12){finM=1;finY++}if(finM<1){finM=12;finY--}}}
     else if(v[0]==="m"){finM=Number(v.slice(1));finScope="month"}
     render();return}
+  const dtb=e.target.closest("[data-dtab]");if(dtb){docTab=dtb.dataset.dtab;render();return}
   const myd=e.target.closest("[data-mydoc]");if(myd){myDocSheet(myd.dataset.mydoc||null,{title:myd.dataset.dt||"",group:myd.dataset.dg||""});return}
   const bil=e.target.closest("[data-bill]");if(bil){billSheet(bil.dataset.bill||null,bil.dataset.kind);return}
   const vpy=e.target.closest("[data-vatpay]");if(vpy){await vatPay(vpy.dataset.vatpay);return}const vlt=e.target.closest("[data-vatlate]");if(vlt){await vatLateMove(vlt.dataset.vatlate);return}const vun=e.target.closest("[data-vatun]");if(vun){await vatUnpay(vun.dataset.vatun);return}
@@ -5007,7 +5013,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v168";
+const APP_VER="aharon-app-v169";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
