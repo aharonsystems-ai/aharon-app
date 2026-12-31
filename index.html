@@ -409,7 +409,7 @@ main{padding-bottom:calc(142px + env(safe-area-inset-bottom,0px))}
  .tile{padding:18px 20px}
  .sheet{align-items:center}.sheet form{border-radius:22px;width:min(680px,92vw);max-height:88vh}
 }
-.filters .plus{background:var(--fg);color:var(--bg);border-color:var(--fg);font-size:19px}.filters:has(.plus){flex-wrap:nowrap;gap:3px}.filters:has(.plus) .chipbtn{padding-inline:5px;white-space:nowrap;font-size:12px}.filters:has(.plus) .qbtn{width:34px;padding:0}.filters:has(.plus) .plus{font-size:19px}.filters .qbtn,.bar .qbtn{display:grid;place-items:center;flex:none;width:44px;min-height:40px;padding:0}
+.filters .plus{background:var(--fg);color:var(--bg);border-color:var(--fg);font-size:19px}.filters:has(.plus){flex-wrap:nowrap;gap:3px}.filters:has(.plus) .chipbtn{padding-inline:5px;white-space:nowrap;font-size:12px}.filters:has(.plus) .qbtn{width:34px;padding:0}.filters:has(.plus) .plus{font-size:19px}.carhd{display:flex;align-items:center;gap:12px;margin:14px 2px 6px}.carhd svg,.carhd img{width:84px;height:54px;flex:none}.carhd img{object-fit:cover;border-radius:12px}.carhd h3{flex:1;margin:0;font-size:17px;min-width:0;overflow-wrap:anywhere}.carhd .btn{cursor:pointer;padding:8px 12px}.as{display:grid;gap:14px}.ashero{background:linear-gradient(150deg,#0d1b45,#1d4ed8);color:#fff;border-radius:24px;padding:20px 18px 16px;display:grid;gap:10px}.ashero>span{opacity:.75;font-size:14px}.ashero>b{font:800 40px/1 var(--display);letter-spacing:-1px;font-variant-numeric:tabular-nums}.ashero>b.neg{color:#ffb4b4}.asbar{display:flex;gap:2px;height:12px;border-radius:9px;overflow:hidden}.asbar i{min-width:4px}.aslg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;opacity:.9}.aslg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px}.asio{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff2e;padding-top:10px}.asio span{font-size:13px;opacity:.85}.asio strong{font:700 20px var(--display)}.astwo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.astwo span{display:grid;gap:6px;font-size:13px;opacity:.95}.astwo b{font:800 28px/1 var(--display);letter-spacing:-.5px;font-variant-numeric:tabular-nums}.ashero .neg{color:#ffb4b4}.ash{display:flex;justify-content:space-between;margin:6px 4px -4px;font-size:18px}.asline{display:flex;align-items:center;gap:10px;padding:12px 14px;text-align:start;cursor:pointer}.asline em{font-style:normal;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--c) 16%,transparent);font-size:19px}.asline span{flex:1;display:grid;font-weight:600}.asline small{font-weight:400;color:var(--muted)}.asline b{font:700 17px var(--display)}.astiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.astiles button,.ascat{background:var(--card,#fff);color:inherit;border:1px solid var(--line);border-radius:18px;font:inherit}.astiles button{display:grid;justify-items:center;gap:4px;padding:12px 4px;cursor:pointer;border-bottom:3px solid var(--c)}.astiles em,.ascat em{font-style:normal;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--c) 16%,transparent);font-size:19px}.astiles span{font-size:12.5px;color:var(--muted)}.astiles b{font:700 16px var(--display)}.ascat{overflow:hidden}.ascat header{display:flex;align-items:center;gap:10px;padding:12px 14px}.ascat h3{flex:1;margin:0;font-size:16px}.ascat header b{font:700 17px var(--display)}.asrow,.asadd{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;border-top:1px solid var(--line);font:inherit;color:inherit;text-align:start;padding:12px 14px;min-height:52px;cursor:pointer}.asrow span{flex:1;min-width:0;display:grid;font-weight:600;overflow-wrap:anywhere}.asrow small{font-weight:400;color:var(--muted)}.asrow b{font:700 16px var(--display)}.asrow b.add{font:600 13px var(--body);color:var(--c);border:1.500px dashed var(--c);border-radius:20px;padding:5px 11px}.asrow svg,.asrow img{width:54px;height:34px;flex:none}.asrow img{object-fit:cover;border-radius:8px}.asadd{color:var(--accent);font-weight:600}.filters .qbtn,.bar .qbtn{display:grid;place-items:center;flex:none;width:44px;min-height:40px;padding:0}
 .filters:has(.qbtn) .chipbtn:not(.qbtn){padding-inline:11px}
 .qbtn[aria-expanded=true]{background:var(--chip);border-color:var(--navy)}
 .qbar[hidden],#qbody[hidden]{display:none!important}
@@ -482,7 +482,7 @@ ICON.projects='<path d="M3 5h7v14H3zM14 5h7v6h-7zM14 15h7v4h-7z"/>';
 ICON.clients='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>';
 ICON.work='<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>';
 const TABS=[["home","בית"],["jobs","עבודות"],["clients","לקוחות"],["stock","מלאי"],["tasks","משימות"],["debts","חובות"],["expenses","הוצאות"]];
-const VIEW_LABELS={home:"בית",jobs:"עבודות ופרויקטים",clients:"לקוחות",projects:"פרויקטים",quotes:"הצעות מחיר",stock:"מלאי",tasks:"משימות",debts:"חובות",expenses:"הוצאות",work:"עבודה",bills:"לתשלום",tickets:"דוחות",mydocs:"המסמכים שלי"};
+const VIEW_LABELS={home:"בית",jobs:"עבודות ופרויקטים",clients:"לקוחות",projects:"פרויקטים",quotes:"הצעות מחיר",stock:"מלאי",tasks:"משימות",debts:"חובות",expenses:"הוצאות",work:"עבודה",bills:"לתשלום",tickets:"דוחות",mydocs:"המסמכים שלי",assets:"הנכסים שלי"};
 const PT={cam:{l:"מצלמה",c:"#1747b8",s:"C"},net:{l:"נק׳ רשת",c:"#11845b",s:"N"},wifi:{l:"WiFi",c:"#7b3fc4",s:"W"},audio:{l:"אודיו",c:"#d9730d",s:"A"},other:{l:"אחר",c:"#5d6b85",s:"•"}};
 const OWED="חייבים לי", isOwed=d=>d.dir===OWED;
 const TAX=["ביטוח לאומי","מס הכנסה",'מע"מ'];
@@ -1075,6 +1075,7 @@ function render(){
   if(tab==="tickets"){m.innerHTML=ticketsView();return}
   if(tab==="bills"){m.innerHTML=payView();return}
   if(tab==="mydocs"){m.innerHTML=myDocsView();docsKeep();return}
+  if(tab==="assets"){m.innerHTML=assetsView();return}
   if(tab==="invoices"){m.innerHTML=invView();const f=$("#invFile");if(f)f.onchange=()=>invUpload(f.files[0]);return}
   if(tab==="clients"){if(curClient){opened(curClient);m.innerHTML=curSub==="card"?clientView():curSub==="docs"?clientDocs():curSub.startsWith("site:")?sitePage():clientPage();pullDrafts();return}m.innerHTML=clientsView();const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();$("#clist").innerHTML=clientTiles()}}return}
   if(tab==="projects"&&curProject){projectView(m);return}
@@ -1202,6 +1203,7 @@ function home(){
    ${sq('data-go="clients"',"👥 לקוחות",clientsAll().length,"לכל הלקוחות")}
    ${sq('data-go="stock"',"📦 מלאי",ils(data.stock.reduce((a,x)=>a+num(x.qty)*num(x.unit_cost),0)),low.length?low.length+" חסרים":data.stock.length+" פריטים",low.length?"warn":"")}
    ${sq('data-go="jobs" data-f="expiring"',"🛡️ אחריות",we.length,"נגמרת בקרוב",we.length?"warn":"")}
+   ${sq('data-go="assets"',"🏦 הנכסים שלי",ilsSigned(assetTotals().net),"מה יש לי")}
    ${sq('data-go="marketing"',"📣 פרסום",`${mk}/${M.channels.length}`,"השבוע",mk>=M.channels.length?"good":"warn")}
 </div>`;
   if(homeOpen==="more")return `<div class="hfix"><div class="bar"><h2 style="flex:1">כל הנתונים</h2><button class="btn ghost" type="button" aria-label="מצב תצוגה" onclick="document.getElementById('themeBtn').click()">🌓</button></div>${more}<button class="mline" type="button" id="mPull">${esc($("#status").textContent)} · לבדוק עכשיו${bkText()}</button></div>`;
@@ -4477,6 +4479,8 @@ async function accClick(e){
   return true}
 document.addEventListener("change",async e=>{const t=e.target;if(!t||!t.matches)return;
   if(t.matches("[data-acc]")){t.checked?accOff.delete(t.dataset.acc):accOff.add(t.dataset.acc);accRefresh();return}
+  if(t.matches("[data-carpic]")){const f=t.files[0],n=t.dataset.carpic;t.value="";if(!f)return;
+    try{const b=await compress(f,560,.75),u=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});if(await kvSet("carpic:"+n,{img:u})){render();toast("נשמר ✓")}else toast("לא נשמר")}catch(e){toast("התמונה לא נטענה")}return}
   if(t.id==="carUse"){if(!(await kvSet("tax_car",{vat:t.value})))toast("לא נשמר");render();return}});
 /* ---------- my documents: licence, insurance, ID ----------
    details in app_settings "doc:<id>"; the files are private, under owner/docs/ (that folder is left out of the backup mails).
@@ -4491,14 +4495,58 @@ const DOC_WANT={me:[["תעודת זהות",/זהות/],["רישיון נהיגה
 function docMissing(){const all=myDocs();return docGroups().flatMap(g=>(g==="אישי"?DOC_WANT.me:g==="עסק"?DOC_WANT.biz:g.startsWith("רכב")?DOC_WANT.car:[]).filter(([,re])=>!all.some(d=>d.group===g&&re.test(d.title||""))).map(([t])=>[t,g]))}
 function docRowMy(d){const S=docState(d),n=docPages(d).length;
   return `<button type="button" class="row" data-mydoc="${esc(d.id)}"><span class="t">${esc(d.title||"ללא שם")}</span><span class="n"></span><span class="s">${n?esc(String(d.notes||"").split("\n")[0]||(n===1?"עמוד אחד":n+" עמודים")):"אין קובץ · ללחוץ ולצלם"}</span><span class="p">${n?(S.p?`<span class="pill ${S.c}">${esc(S.p)}</span>`:""):`<span class="pill warn">חסר קובץ</span>`}</span></button>`}
+/* ---------- what I own: pension, vehicles, stock, equipment ----------
+   stock, balances and debts are counted by themselves; the rest is typed in, in app_settings "asset:<id>" */
+const ASSET_CATS=[["pension","🌱 פנסיה וחסכונות","+ פנסיה או חיסכון"],["car","🚗 רכבים","+ רכב"],["gear","🧰 ציוד וכלי עבודה","+ ציוד"],["other","🏠 דברים אחרים","+ נכס"]];
+const myAssets=()=>(data.app_settings||[]).filter(s=>String(s.key).startsWith("asset:")).map(s=>{try{return {...JSON.parse(s.value),id:s.key.slice(6)}}catch(e){return null}}).filter(Boolean);
+function assetRows(cat){const saved=myAssets().filter(a=>a.cat===cat);if(cat!=="car")return saved;
+  const cars=docGroups().filter(g=>g.startsWith("רכב")).map(g=>g.replace(/^רכב\s*·\s*/,""));
+  return [...cars.map(n=>saved.find(a=>a.id==="car "+n)||{id:"car "+n,cat,name:n}),...saved.filter(a=>!cars.includes(a.id.replace(/^car /,"")))]}
+function assetTotals(){const cats=ASSET_CATS.map(([k,t,add])=>{const l=assetRows(k);return {k,t,add,l,sum:l.reduce((a,x)=>a+num(x.value),0),miss:l.filter(x=>!(num(x.value)>0)).length}});
+  const bank=balAccRows(balances()).reduce((a,r)=>a+num(r.amount),0),stock=data.stock.reduce((a,x)=>a+Math.max(0,num(x.qty))*num(x.unit_cost),0);
+  let owed=0,debt=0;try{owed=num(owedParts().total)}catch(e){}try{debt=debtsOpen().reduce((a,d)=>a+num(d.amount),0)}catch(e){}
+  const own=cats.reduce((a,c)=>a+c.sum,0)+bank+stock+owed;return {cats,bank,stock,owed,debt,own,net:own-debt}}
+function assetsView(){const T=assetTotals(),C={bank:"#3b82f6",owed:"#10b981",pension:"#8b5cf6",stock:"#f59e0b",car:"#38bdf8",gear:"#f97362",other:"#94a3b8"};
+  const cat=k=>T.cats.find(c=>c.k===k),money=T.bank+T.owed+cat("pension").sum-T.debt,things=T.stock+cat("car").sum+cat("gear").sum+cat("other").sum;
+  const parts=[["bank","בחשבונות",T.bank],["owed","חייבים לי",T.owed],["pension","פנסיה",cat("pension").sum],["stock","סחורה",T.stock],["car","רכבים",cat("car").sum],["gear","ציוד",cat("gear").sum],["other","אחר",cat("other").sum]].filter(p=>p[2]>0),tot=parts.reduce((a,p)=>a+p[2],0);
+  const tile=(k,ic,l,v,attr)=>`<button type="button" style="--c:${C[k]}" ${attr}><em>${ic}</em><span>${l}</span><b>${ilsSigned(v)}</b></button>`;
+  const sec=c=>`<section class="ascat" style="--c:${C[c.k]}"><header><em>${c.t.split(" ")[0]}</em><h3>${c.t.replace(/^\S+\s/,"")}</h3><b>${c.sum?ils(c.sum):""}</b></header>
+   ${c.l.map(a=>`<button type="button" class="asrow" data-asset="${esc(a.id)}" data-cat="${c.k}">${c.k==="car"?carArt(a.id.replace(/^car /,"")):""}<span>${esc(a.name)}${a.note?`<small>${esc(a.note)}</small>`:""}</span>${num(a.value)>0?`<b>${ils(a.value)}</b>`:`<b class="add">להוסיף שווי</b>`}</button>`).join("")}
+   <button type="button" class="asadd" data-asset="" data-cat="${c.k}">${c.add}</button></section>`;
+  return `<div class="as"><div class="ashero"><div class="astwo"><span>💵 שווי הכספים<b class="${money<0?"neg":""}">${ilsSigned(money)}</b></span><span>📦 שווי הנכסים<b>${ils(things)}</b></span></div>
+   ${tot?`<div class="asbar">${parts.map(p=>`<i style="flex:${p[2]/tot};background:${C[p[0]]}"></i>`).join("")}</div><div class="aslg">${parts.map(p=>`<span><i style="background:${C[p[0]]}"></i>${p[1]}</span>`).join("")}</div>`:""}
+   <div class="asio"><span>הכל ביחד, אחרי חובות</span><strong class="${T.net<0?"neg":""}">${ilsSigned(T.net)}</strong></div></div>
+  <h2 class="ash">💵 כספים<b>${ilsSigned(money)}</b></h2>
+  <div class="astiles">${tile("bank","💰","בחשבונות",T.bank,'data-home="bal" data-asbal')}${tile("owed","🤝","חייבים לי",T.owed,'data-go="debts" data-f="owed"')}${tile("other","💳","אני חייב",-T.debt,'data-go="debts" data-f="open"')}</div>
+  ${sec(cat("pension"))}
+  <h2 class="ash">📦 נכסים<b>${ils(things)}</b></h2>
+  <button type="button" class="ascat asline" style="--c:${C.stock}" data-go="stock"><em>📦</em><span>סחורה במלאי<small>לפי מחיר קנייה</small></span><b>${ils(T.stock)}</b></button>
+  ${["car","gear","other"].map(k=>sec(cat(k))).join("")}
+  </div>`}
+function assetSheet(id,cat){const el=$("#sheet"),old=id?assetRows(cat).find(a=>a.id===id):null,a=old||{},saved=myAssets().some(x=>x.id===id);
+  el.innerHTML=`<form id="edit" novalidate><h3>${old?esc(a.name):(ASSET_CATS.find(c=>c[0]===cat)||[])[2].replace("+ ","")}</h3>
+   <div class="f"><label for="asN">מה זה</label><input id="asN" type="text" autocomplete="off" value="${esc(a.name||"")}"></div>
+   <div class="f"><label for="asV">כמה זה שווה היום (₪, בערך)</label><input id="asV" inputmode="decimal" dir="ltr" value="${num(a.value)>0?num(a.value):""}" placeholder="0"></div>
+   <div class="f"><label for="asT">הערה</label><input id="asT" type="text" autocomplete="off" value="${esc(a.note||"")}"></div>
+   <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button>${saved?`<button class="btn danger" type="button" id="asD">מחיקה</button>`:""}</div></form>`;
+  el.hidden=false;let busy=false;
+  $("#edit").onsubmit=async e=>{e.preventDefault();const name=$("#asN").value.trim();if(!name){toast("חסר שם");return}if(busy)return;busy=true;
+    const key="asset:"+(id||Date.now().toString(36));
+    if(await kvSet(key,{cat,name,value:Math.abs(num($("#asV").value)),note:$("#asT").value.trim()})){el.hidden=true;render();toast("נשמר ✓")}else{busy=false;toast("לא נשמר")}};
+  el.onclick=async e=>{if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
+    const d=e.target.closest("#asD");if(d){if(!d.dataset.sure){d.dataset.sure="1";d.textContent="ללחוץ שוב למחיקה";return}if(await kvDel("asset:"+id)){el.hidden=true;render()}else toast("לא נמחק")}}}
 let docTab="me";
 const docSec=g=>g.startsWith("רכב")?"car":g==="עסק"?"biz":"me";
+/* a car's header in the documents screen: its own photo if one was added (app_settings "carpic:<name>"), otherwise a drawing in the car's colour */
+function carArt(n){const pic=(kvGet("carpic:"+n)||{}).img,col=/תכלת/.test(n)?"#57b4e6":/אדום/.test(n)?"#d23f49":/לבן|כסף/.test(n)?"#aab4c3":"#2f4f9e";
+  return `${pic?`<img src="${esc(pic)}" alt="${esc(n)}">`:`<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M6 43v-9q1-5 8-6l15-2 14-13q3-3 8-3h23q5 0 9 3l14 12 11 3q6 2 6 8v7q0 3-4 3h-9a12 12 0 0 0-24 0H45a12 12 0 0 0-24 0h-11q-4 0-4-3z" fill="${col}"/><path d="M36 26l11-10q2-1.500 4-1.500h9V26zM65 14.500h9q3 0 6 2L91 26H65z" fill="#fff" opacity=".9"/><circle cx="33" cy="46" r="8.500" fill="#1c2233"/><circle cx="33" cy="46" r="3.500" fill="#c9d1de"/><circle cx="89" cy="46" r="8.500" fill="#1c2233"/><circle cx="89" cy="46" r="3.500" fill="#c9d1de"/></svg>`}`}
+function carHead(n){return `<div class="carhd">${carArt(n)}<h3>${esc(n)}</h3><label class="btn ghost" aria-label="תמונה של הרכב">📷<input type="file" accept="image/*" data-carpic="${esc(n)}" hidden></label></div>`}
 function myDocsView(){const all=myDocs(),mis=docMissing().filter(([,g])=>docSec(g)===docTab);
   const tabs=[["me","מסמכים אישיים"],["car","רכבים"],["biz","עסק"]];
   const groups=docGroups().filter(g=>docSec(g)===docTab).map(g=>[g,all.filter(d=>(d.group||"אחר")===g).sort((a,b)=>(a.title||"").localeCompare(b.title||"","he"))]).filter(x=>x[1].length);
   return `<div class="bar"><h2 style="flex:1">המסמכים שלי</h2><button class="btn" type="button" data-mydoc="" data-dg="${docTab==="biz"?"עסק":docTab==="car"?esc(docCars()[0]||"אחר"):"אישי"}">+ מסמך</button></div>
    <div class="filters" style="margin-bottom:6px">${tabs.map(([k,t])=>`<button type="button" class="chipbtn" data-dtab="${k}" aria-pressed="${docTab===k}">${t}</button>`).join("")}</div>
-   ${groups.map(([g,r])=>`${docTab==="car"||g==="אחר"?`<h3 class="subh">${esc(g.replace(/^רכב · /,""))}</h3>`:""}<div class="list">${r.map(docRowMy).join("")}</div>`).join("")||`<div class="list"><div class="empty">אין עדיין מסמכים. אפשר לצלם או לבחור קובץ PDF.</div></div>`}
+   ${groups.map(([g,r])=>`${docTab==="car"?carHead(g.replace(/^רכב · /,"")):g==="אחר"?`<h3 class="subh">${esc(g)}</h3>`:""}<div class="list">${r.map(docRowMy).join("")}</div>`).join("")||`<div class="list"><div class="empty">אין עדיין מסמכים. אפשר לצלם או לבחור קובץ PDF.</div></div>`}
    ${mis.length?`<h3 class="subh">עוד לא הוספת</h3><div class="list">${mis.map(([t,g])=>`<button type="button" class="row" data-mydoc="" data-dt="${esc(t)}" data-dg="${esc(g)}"><span class="t" style="font-weight:500">${esc(t)}</span><span class="n"></span><span class="s">${esc(g)}</span><span class="p"><span class="pill">+ להוסיף</span></span></button>`).join("")}</div>`:""}`}
 async function docBlob(path){const k="https://docs.local/"+path;let c=null;try{c=await caches.open(DOC_CACHE);const h=await c.match(k);if(h)return await h.blob()}catch(e){}
   const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,600);if(!s||!s.signedUrl)throw new Error("no file");const r=await fetch(s.signedUrl);if(!r.ok)throw new Error("no file");const b=await r.blob();
@@ -4993,6 +5041,8 @@ document.addEventListener("click",async e=>{
   const vpy=e.target.closest("[data-vatpay]");if(vpy){await vatPay(vpy.dataset.vatpay);return}const vlt=e.target.closest("[data-vatlate]");if(vlt){await vatLateMove(vlt.dataset.vatlate);return}const vun=e.target.closest("[data-vatun]");if(vun){await vatUnpay(vun.dataset.vatun);return}
   const vt=e.target.closest("[data-vat]");if(vt){if(homeOpen!=="vat"||tab!=="home")deeper();vatP=vt.dataset.vat;tab="home";homeOpen="vat";render();window.scrollTo(0,0);return}
   const ho=e.target.closest("[data-home]");if(ho){if(ho.dataset.home)deeper();homeOpen=ho.dataset.home;balEdit=false;render();window.scrollTo(0,0);return}
+  const as=e.target.closest("[data-asset]");if(as){assetSheet(as.dataset.asset,as.dataset.cat);return}
+  if(e.target.closest("[data-asbal]")){go("home");homeOpen="bal";deeper();render();return}
   const g=e.target.closest("[data-go]");if(g){e.preventDefault();if(g.dataset.f)filt[g.dataset.go]=g.dataset.f;go(g.dataset.go);return}
   if(e.target.closest("[data-plus]")){plusSheet();return}
   const n=e.target.closest("[data-new]");if(n&&n.dataset.new==="jobs"){newJobSheet();return}if(n){openSheet(n.dataset.new);return}
@@ -5012,7 +5062,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v171";
+const APP_VER="aharon-app-v172";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
