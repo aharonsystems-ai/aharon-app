@@ -4540,7 +4540,7 @@ const docSec=g=>g.startsWith("רכב")?"car":g==="עסק"?"biz":"me";
 /* a car's header in the documents screen: its own photo if one was added (app_settings "carpic:<name>"), otherwise a drawing in the car's colour */
 function carArt(n){const pic=(kvGet("carpic:"+n)||{}).img,col=/תכלת/.test(n)?"#57b4e6":/אדום/.test(n)?"#d23f49":/לבן|כסף/.test(n)?"#aab4c3":"#2f4f9e";
   return `${pic?`<img src="${esc(pic)}" alt="${esc(n)}">`:`<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M6 43v-9q1-5 8-6l15-2 14-13q3-3 8-3h23q5 0 9 3l14 12 11 3q6 2 6 8v7q0 3-4 3h-9a12 12 0 0 0-24 0H45a12 12 0 0 0-24 0h-11q-4 0-4-3z" fill="${col}"/><path d="M36 26l11-10q2-1.500 4-1.500h9V26zM65 14.500h9q3 0 6 2L91 26H65z" fill="#fff" opacity=".9"/><circle cx="33" cy="46" r="8.500" fill="#1c2233"/><circle cx="33" cy="46" r="3.500" fill="#c9d1de"/><circle cx="89" cy="46" r="8.500" fill="#1c2233"/><circle cx="89" cy="46" r="3.500" fill="#c9d1de"/></svg>`}`}
-function carHead(n){return `<div class="carhd">${carArt(n)}<h3>${esc(n)}</h3><label class="btn ghost" aria-label="תמונה של הרכב">📷<input type="file" accept="image/*" data-carpic="${esc(n)}" hidden></label></div>`}
+function carHead(n){return `<div class="carhd">${carArt(n)}<h3>${esc(n)}</h3></div>`}
 function myDocsView(){const all=myDocs(),mis=docMissing().filter(([,g])=>docSec(g)===docTab);
   const tabs=[["me","מסמכים אישיים"],["car","רכבים"],["biz","עסק"]];
   const groups=docGroups().filter(g=>docSec(g)===docTab).map(g=>[g,all.filter(d=>(d.group||"אחר")===g).sort((a,b)=>(a.title||"").localeCompare(b.title||"","he"))]).filter(x=>x[1].length);
@@ -5062,7 +5062,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v172";
+const APP_VER="aharon-app-v173";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
