@@ -4488,7 +4488,7 @@ const docPages=d=>(d.files||[]).flatMap(f=>(f.pages||[]).map(p=>({p,f})));
 function docState(d){if(!d.expires)return {c:"",p:""};if(d.expires<today())return {c:"bad",p:"פג "+heDate(d.expires)};return {c:d.expires<=addDays(today(),30)?"warn":"good",p:"עד "+heDate(d.expires)}}
 const docCars=()=>{const m=new Map();billsAll().forEach(b=>{const k=String(b.vehicle||"").replace(/\D/g,"");if(k.length>5&&!m.has(k))m.set(k,"רכב · "+b.vehicle)});return [...m.values()]};
 const docGroups=()=>[...new Set(["אישי",...docCars(),...myDocs().map(d=>d.group).filter(g=>g&&g!=="עסק"&&g!=="אחר"),"עסק","אחר"])];
-const DOC_WANT={me:[["תעודת זהות",/זהות/],["רישיון נהיגה",/נהיגה/],["דרכון",/דרכון/]],car:[["רישיון רכב",/רי?שיון/],["ביטוח חובה",/חובה/],["ביטוח מקיף או צד ג׳",/מקיף|צד ג/]],biz:[["תעודת עוסק מורשה",/עוסק/],["אישור ניהול ספרים וניכוי מס",/ניהול ספרים|ניכוי/],["ביטוח עסק",/ביטוח/]]};
+const DOC_WANT={me:[["תעודת זהות",/זהות/],["רישיון נהיגה",/נהיגה/],["דרכון",/דרכון/]],car:[["רישיון רכב",/רי?שיון/],["ביטוח חובה",/חובה/],["ביטוח מקיף או צד ג׳",/מקיף|צד ג/]],biz:[["תעודת עוסק מורשה",/עוסק/],["ביטוח עסק",/ביטוח/]]};
 function docMissing(){const all=myDocs();return docGroups().flatMap(g=>(g==="אישי"?DOC_WANT.me:g==="עסק"?DOC_WANT.biz:g.startsWith("רכב")?DOC_WANT.car:[]).filter(([,re])=>!all.some(d=>d.group===g&&re.test(d.title||""))).map(([t])=>[t,g]))}
 function docRowMy(d){const S=docState(d),n=docPages(d).length;
   return `<button type="button" class="row" data-mydoc="${esc(d.id)}"><span class="t">${esc(d.title||"ללא שם")}</span><span class="n"></span><span class="s">${n?esc(String(d.notes||"").split("\n")[0]||(n===1?"עמוד אחד":n+" עמודים")):"אין קובץ · ללחוץ ולצלם"}</span><span class="p">${n?(S.p?`<span class="pill ${S.c}">${esc(S.p)}</span>`:""):`<span class="pill warn">חסר קובץ</span>`}</span></button>`}
@@ -5013,7 +5013,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v169";
+const APP_VER="aharon-app-v170";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
