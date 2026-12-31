@@ -448,6 +448,149 @@ main{padding-bottom:calc(142px + env(safe-area-inset-bottom,0px))}
 .qbar input{flex:1;min-width:0}
 .qbar input::-webkit-search-cancel-button{display:none}
 @media(max-width:390px){.filters:has(.qbtn){gap:4px}.filters:has(.qbtn) .chipbtn:not(.qbtn){padding-inline:8px}.filters .qbtn{width:40px}}
+/* ==== desktop QA: side menu, home, "all data", assets, documents, tickets, bills ==== */
+@media(min-width:820px) and (pointer:fine){
+ /* home and "all data" fill exactly the window height */
+ #app:not([hidden]):has(.hone .hday,#main>.hfix){display:flex!important;flex-direction:column;min-height:100vh!important}
+ #app:has(.hone .hday,#main>.hfix)>.top{flex:none}
+ #app #main:has(>.hone .hday,>.hfix){flex:1 0 auto;width:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr;padding-bottom:18px!important}
+ #app #main>.hone:has(.hday):not(.srch){grid-template-rows:auto minmax(108px,1fr) minmax(220px,1.7fr) auto;height:100%}
+ #app #main>.hone:has(.hday):not(.srch)>.hsr{grid-row:1}
+ #app #main>.hone:has(.hday):not(.srch)>:is(.hday,.hnet){grid-row:2;min-height:0}
+ #app #main>.hone:has(.hday):not(.srch)>.h2{grid-row:3;grid-auto-rows:minmax(0,1fr)!important;min-height:0}
+ #app #main>.hone:has(.hday):not(.srch)>.hfoot{grid-row:4}
+ #app #main>.hone.srch{align-content:start}
+ #app #main>.hfix{height:100%;padding-bottom:0}
+ #app #main>.hfix .h3c{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-rows:minmax(84px,1fr)!important;gap:12px!important}
+ #app #main>.hfix .h3c>:last-child{grid-column:span 2}
+ #app #main>.hfix .h3c .hs{align-content:center;justify-items:center;text-align:center;gap:2px}
+ #app #main>.hfix .h3c .hs>*{max-width:100%}
+ #app #main>.hfix .h3c .hs>span{font-size:14px}
+ #app #main>.hfix .h3c .hs b{font-size:24px}
+ /* assets: money on one side, things on the other */
+ #app #main>.as{display:block;columns:2;column-gap:28px}
+ #main>.as>*{break-inside:avoid;margin:0 0 14px;width:100%;box-sizing:border-box}
+ #main>.as>.ashero{column-span:all}
+ #main>.as>h2.ash{break-after:avoid}
+ #main>.as>h2.ash~h2.ash{break-before:column;margin-top:0}
+ /* documents, tickets, to-pay, today: cards side by side instead of very long thin rows */
+ #main:has([data-dtab],.btn[data-kind="דוח"],.btn[data-kind="חשבונית"]) div.list,
+ #main>div:has(>.bar>[data-new="tasks"])>.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));gap:12px;background:none;border:0;box-shadow:none;border-radius:0;overflow:visible;padding:0}
+ #main:has([data-dtab],.btn[data-kind="דוח"],.btn[data-kind="חשבונית"]) div.list>*,
+ #main>div:has(>.bar>[data-new="tasks"])>.list>*{background:var(--card);border:1px solid var(--line)!important;border-radius:16px;overflow:hidden;min-width:0;margin:0}
+ #main:has([data-dtab],.btn[data-kind="דוח"],.btn[data-kind="חשבונית"]) div.list>.empty,
+ #main>div:has(>.bar>[data-new="tasks"])>.list>.empty{grid-column:1/-1}
+ #main:has([data-dtab],.btn[data-kind="דוח"],.btn[data-kind="חשבונית"]) div.list>.row{width:100%;height:100%}
+ /* balances screen: a narrow centred column */
+ #main>div:has(>.list [data-balone],>.list #balRows){width:min(640px,100%);justify-self:center;align-content:start}
+}
+/* large screens: text grows with the bigger home cards */
+@media(min-width:1400px) and (min-height:651px) and (pointer:fine){
+ .hone .hday .dr{grid-template-columns:70px minmax(0,1fr) auto;padding:14px 0}
+ .hone .hday .dr>span{font-size:17px}.hone .hday b{font-size:23px}.hone .hday .no b{font-size:20px}
+ .hone .hnet span{font-size:17px}.hone .hnet b{font-size:30px!important}
+ .hone>.h2 .hsp{padding:0 22px}
+ .hone>.h2 .hh2 span{font-size:18px}.hone>.h2 .hh2>b{font-size:30px}.hone>.h2 .hh2 small{font-size:15px}
+ .hone>.h2 .hx{grid-template-rows:auto auto auto;gap:8px;padding:18px 22px}
+ .hone>.h2 .hx .hl{font-size:18px}.hone>.h2 .hx i{width:40px;height:40px;font-size:20px}.hone>.h2 .hx b{font-size:34px!important;line-height:1.3}.hone>.h2 .hx small{font-size:15px}
+ #app #main>.hone>.hfoot button{font-size:18px}
+}
+/* smaller screens are zoomed out: let the content use the whole width instead of leaving side gaps */
+@media(min-width:820px) and (max-width:1399px) and (pointer:fine),(min-width:820px) and (max-height:650px) and (pointer:fine){
+ #app #main#main{max-width:1900px;width:100%}
+}
+
+/* desktop list areas: jobs, clients, debts, expenses, tasks, stock */
+@media(min-width:820px) and (pointer:fine){
+ #app:has(#nav :is([data-tab=jobs],[data-tab=clients],[data-tab=debts],[data-tab=expenses],[data-tab=stock])[aria-current=page]) #main{max-width:1360px}
+ /* detail, form and summary pages: a readable column instead of full width */
+ #app:has(#nav :is([data-tab=clients],[data-tab=debts],[data-tab=expenses])[aria-current=page]) #main:is(:has(>.clq),:has(>.list>.ocl),:has(>#qbody>.ec),:has(>.sechead)){max-width:1040px}
+ #app:has(#nav [data-tab=tasks][aria-current=page]) #main{max-width:940px}
+ /* rows in two columns */
+ #app:has(#nav :is([data-tab=jobs],[data-tab=debts],[data-tab=expenses],[data-tab=stock])[aria-current=page]) #main:not(:has(>.jhero,>.clq)) .list:not(:has(>.ocl)):has(>:is(.row,.rw,.swipe)~:is(.row,.rw,.swipe)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+ #app:has(#nav :is([data-tab=jobs],[data-tab=debts],[data-tab=expenses],[data-tab=stock])[aria-current=page]) #main:not(:has(>.jhero,>.clq)) .list:not(:has(>.ocl)):has(>:is(.row,.rw,.swipe)~:is(.row,.rw,.swipe))>*{grid-column:1/-1;min-width:0}
+ #app:has(#nav :is([data-tab=jobs],[data-tab=debts],[data-tab=expenses],[data-tab=stock])[aria-current=page]) #main:not(:has(>.jhero,>.clq)) .list:not(:has(>.ocl)):has(>:is(.row,.rw,.swipe)~:is(.row,.rw,.swipe))>:is(.row,.rw,.swipe){grid-column:auto;border-inline-start:1px solid var(--line);margin-inline-start:-1px}
+ /* a lone row under its own heading takes the whole width */
+ #app:has(#nav :is([data-tab=jobs],[data-tab=debts],[data-tab=expenses],[data-tab=stock])[aria-current=page]) #main:not(:has(>.jhero,>.clq)) .list:not(:has(>.ocl)):has(>:is(.row,.rw,.swipe)~:is(.row,.rw,.swipe))>:is(.sum,.grp)+:is(.row,.rw,.swipe):is(:last-child,:has(+:is(.sum,.grp,.note))){grid-column:1/-1}
+ /* toolbars: controls keep a natural width */
+ #app:has(#nav [data-tab=jobs][aria-current=page]) #main:not(:has(>.jhero))>.bar:not(.qbar):not(:has(h2))>.btn{flex:0 0 auto!important;min-width:200px}
+ #main>.filters:has(.plus) .qbtn{width:40px}
+ #main>.cfilt select{flex:0 1 360px}
+ #main>.bar.qbar{width:100%;max-width:560px}
+ #main>details>summary.note{display:inline-block}
+ #app:has(#nav [data-tab=expenses][aria-current=page]) #main>.btn{justify-self:center;min-width:340px}
+ /* job page: cards in two columns under the header */
+ #app #main:has(>.jhero){display:block;max-width:1360px;columns:2;column-gap:18px}
+ #app #main:has(>.jhero)>*{margin:0 0 14px;break-inside:avoid}
+ #app #main:has(>.jhero)>:is(.bar:first-child,.jhero,.jquick){column-span:all}
+ #main>.jhero .jacts{max-width:620px}
+}
+
+/* desktop: dialogs */
+@media(min-width:820px) and (pointer:fine){
+ .sheet form{width:min(760px,92vw);max-height:104vh}
+}
+@media(min-width:900px) and (pointer:fine){
+ .sheet form:not(#qform):has(>:is(.f,.pair)~:is(.f,.pair)~:is(.f,.pair)~:is(.f,.pair)){width:min(1040px,92vw);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-content:start;align-items:end}
+ .sheet form:not(#qform):has(>:is(.f,.pair)~:is(.f,.pair)~:is(.f,.pair)~:is(.f,.pair))>*{grid-column:1/-1}
+ .sheet form:not(#qform):has(>:is(.f,.pair)~:is(.f,.pair)~:is(.f,.pair)~:is(.f,.pair))>:is(.f,.pair):not(:has(textarea,input[type=file])){grid-column:auto}
+ .sheet form:not(#qform)>:not(.f,.pair)+:is(.f,.pair):has(+:not(.f,.pair)){grid-column:1/-1!important}
+ #nqL .ql{grid-template-columns:minmax(0,1fr) minmax(0,440px) 40px;align-items:center}
+ #nqL .ql textarea{grid-column:1;grid-row:1}
+ #nqL .ql .qn{grid-column:2;grid-row:1}
+ #nqL .ql .qx{grid-column:3;grid-row:1}
+ #nq>#nqAdd{justify-self:start;min-width:200px}
+}
+@media(min-width:820px) and (max-height:600px) and (pointer:fine){
+ .sheet form{zoom:.8;max-height:119vh;gap:8px;padding-top:12px}
+ .sheet form .actions{padding:6px 0}
+ .sheet form .actions .btn,.sheet form .acts2 .actions .btn{padding-block:7px;min-height:0}
+ .sheet form .f input,.sheet form .f select{padding-block:7px;min-height:38px}
+ .sheet form .plb{min-height:74px;gap:4px}
+}
+/* desktop: marketing */
+@media(min-width:820px) and (pointer:fine){
+ #main>div:has(>.finrec>[data-mkt]){grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+ #main>div:has(>.finrec>[data-mkt])>:not(section.list),#main>div:has(>.finrec>[data-mkt])>.hero+section{grid-column:1/-1}
+ #main>div:has(>.finrec>[data-mkt])>.hero+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+ #main>div:has(>.finrec>[data-mkt])>.hero+section>.grp{grid-column:1/-1}
+ #main .row.mktrow{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;box-shadow:1px 0 0 var(--line)}
+ #main .row.mktrow .p{grid-column:3;align-self:center}
+ #main .row.mktrow .t{white-space:nowrap}
+ #main .finrec>[data-mkt]{flex:0 1 260px}
+}
+/* desktop: finance */
+@media(min-width:820px) and (pointer:fine){
+ #main .hero:has(>.finnav){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+ #main .hero:has(>.finnav)>.bar>.btn{flex:none!important}
+}
+@media(min-width:1000px) and (pointer:fine){
+ #main>div:has(>.hero>.finnav){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ #main>div:has(>.hero>.finnav)>:not(section.list){grid-column:1/-1}
+}
+/* desktop: accountant page */
+@media(min-width:820px) and (pointer:fine){
+ #main #accPastB,#main #accBox .btn{width:min(520px,100%);justify-self:center;margin-inline:auto;display:block}
+}
+/* desktop: project page */
+@media(min-width:820px) and (pointer:fine){
+ #main:has(#addToProj){max-width:1100px!important;width:100%}
+ #main:has(#addToProj)>:is(.btn,a.btn){justify-self:center;width:min(440px,100%)!important}
+ #main:has(#addToProj) .plan{justify-self:center;width:fit-content;max-width:100%}
+ #main:has(#addToProj) .plan img{width:auto;max-width:100%;max-height:80vh}
+ #main:has(#addToProj) .tiles .tile{min-height:0}
+}
+/* desktop, wide: long lists in two columns */
+@media(min-width:1400px) and (pointer:fine){
+ #main .list:has(>.swipe>[data-quote],>[data-qdraft]),#main:has(#accPastB) .list:has([data-inv]),#main>div:has(>.hero>.finnav)>div.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+ #main .list:has(>.swipe>[data-quote],>[data-qdraft])>*,#main:has(#accPastB) .list:has([data-inv])>*,#main>div:has(>.hero>.finnav)>div.list>*{box-shadow:0 -1px 0 var(--line),1px 0 0 var(--line);min-width:0}
+ #main .list:has(>.swipe>[data-quote],>[data-qdraft])>:is(.sum,.empty),#main:has(#accPastB) .list:has([data-inv])>.empty,#main>div:has(>.hero>.finnav)>div.list>.empty{grid-column:1/-1}
+}
+@media(min-width:1400px) and (pointer:fine){
+ #main .list>.swipe{display:grid}
+ #main .list:has(>a.row.lb){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+ #main .list:has(>a.row.lb)>a{box-shadow:0 -1px 0 var(--line),1px 0 0 var(--line);min-width:0}
+}
 </style>
 </head>
 <body>
@@ -5094,7 +5237,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v178";
+const APP_VER="aharon-app-v179";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
