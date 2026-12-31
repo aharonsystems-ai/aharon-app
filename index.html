@@ -183,6 +183,9 @@ nav button[aria-current=page]{color:var(--accent)}
 .bhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .bamt{font:700 30px var(--display);font-variant-numeric:tabular-nums}
 .blink{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;border-radius:14px;background:var(--chip);color:var(--accent);font:700 16px var(--body);text-decoration:none;border:1px solid var(--line)}
+.hfoot{display:flex;justify-content:center;gap:10px;margin:-5px 0 0}.hfoot button{background:none;border:0;color:var(--muted);font:600 13.5px/20px var(--body);padding:5px 12px;position:relative;cursor:pointer}.hfoot button::after{content:"";position:absolute;inset:-8px 0}.hfoot button:first-child{color:var(--accent)}.hfoot b{display:inline-block;min-width:19px;margin-inline-start:6px;padding:0 5px;border-radius:10px;background:var(--warn);color:var(--bg);font-size:12px;line-height:19px}
+.dpg{display:grid;gap:10px}.dpg button{display:block;width:100%;min-height:120px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--chip);color:var(--muted);cursor:pointer;font:500 14px var(--body)}.dpg img{display:block;width:100%;height:auto}
+.dfl{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.dfl:first-child{border-top:0}.dfl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .blink.pay{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .bbox{display:grid;gap:3px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-size:14px}
 .bbox b{font-size:16px}
@@ -447,7 +450,7 @@ ICON.projects='<path d="M3 5h7v14H3zM14 5h7v6h-7zM14 15h7v4h-7z"/>';
 ICON.clients='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>';
 ICON.work='<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>';
 const TABS=[["home","בית"],["jobs","עבודות"],["clients","לקוחות"],["stock","מלאי"],["tasks","משימות"],["debts","חובות"],["expenses","הוצאות"]];
-const VIEW_LABELS={home:"בית",jobs:"עבודות ופרויקטים",clients:"לקוחות",projects:"פרויקטים",quotes:"הצעות מחיר",stock:"מלאי",tasks:"משימות",debts:"חובות",expenses:"הוצאות",work:"עבודה",bills:"לתשלום"};
+const VIEW_LABELS={home:"בית",jobs:"עבודות ופרויקטים",clients:"לקוחות",projects:"פרויקטים",quotes:"הצעות מחיר",stock:"מלאי",tasks:"משימות",debts:"חובות",expenses:"הוצאות",work:"עבודה",bills:"לתשלום",mydocs:"המסמכים שלי"};
 const PT={cam:{l:"מצלמה",c:"#1747b8",s:"C"},net:{l:"נק׳ רשת",c:"#11845b",s:"N"},wifi:{l:"WiFi",c:"#7b3fc4",s:"W"},audio:{l:"אודיו",c:"#d9730d",s:"A"},other:{l:"אחר",c:"#5d6b85",s:"•"}};
 const OWED="חייבים לי", isOwed=d=>d.dir===OWED;
 const TAX=["ביטוח לאומי","מס הכנסה",'מע"מ'];
@@ -1028,6 +1031,7 @@ function render(){
   if(tab==="marketing"){m.innerHTML=marketingView();return}
   if(tab==="quotes"){m.innerHTML=quotesView();swHintOnce();return}
   if(tab==="bills"){m.innerHTML=billsView();loadThumbs(m);return}
+  if(tab==="mydocs"){m.innerHTML=myDocsView();docsKeep();return}
   if(tab==="invoices"){m.innerHTML=invView();const f=$("#invFile");if(f)f.onchange=()=>invUpload(f.files[0]);return}
   if(tab==="clients"){if(curClient){opened(curClient);m.innerHTML=curSub==="card"?clientView():curSub==="docs"?clientDocs():curSub.startsWith("site:")?sitePage():clientPage();pullDrafts();return}m.innerHTML=clientsView();const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();$("#clist").innerHTML=clientTiles()}}return}
   if(tab==="projects"&&curProject){projectView(m);return}
@@ -1054,7 +1058,7 @@ function gResults(query){
   const qzs=data.morning_docs.filter(d=>d.type===10&&d.status===0&&!["נמחק","ארכיון"].includes(fu(d).status)&&hit(d.client,d.description,d.number,quotePhone(d,fu(d)))).slice(0,10).map(quoteRow);
   const pjs=data.projects.filter(p=>!arcGet("projects",p.id)&&hit(p.name,p.client,p.address)).slice(0,8).map(p=>row("projects",p));
   const tks=data.tasks.filter(t=>t.done!=="בוצע"&&hit(t.title,t.client)).slice(0,8).map(taskRow);
-  const out=sec("לקוחות",cls)+sec("עבודות",jbs)+sec("הצעות מחיר",qzs)+sec("פרויקטים",pjs)+sec("משימות",tks);
+  const out=sec("לקוחות",cls)+sec("עבודות",jbs)+sec("הצעות מחיר",qzs)+sec("פרויקטים",pjs)+sec("משימות",tks)+sec("המסמכים שלי",myDocs().filter(d=>hit(d.title,d.group,d.notes)).slice(0,8).map(docRowMy));
   return out||`<div class="list"><div class="empty">לא נמצאו תוצאות ל"${esc(query)}"</div></div>`;
 }
 let homeOpen="";
@@ -1172,7 +1176,7 @@ function home(){
    <div class="bar hsr"><input id="gq" type="search" placeholder="🔍 חיפוש: לקוח, עבודה, הצעה, טלפון" aria-label="חיפוש כללי"></div><div id="gresults"></div>
    <div class="hnet"><button type="button" data-home="bal"><span>מצב נטו</span><b style="color:var(--${net<0?"bad":"good"})">${ilsSigned(net)}</b></button><button type="button" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b></button><button type="button" data-go="debts" data-f="open"><span>${debtSum<0?"זיכוי":"אני חייב"}</span><b>${ils(Math.abs(debtSum))}</b></button></div>
    <div class="h2"><div class="hsp">${half('data-go="tasks"',"משימות",tasks.length,lateT.length?lateT.length+" באיחור":dayT.length?dayT.length+" להיום":"פתוחות",lateT.length?"bad":"")}${half('data-home="nobill"',"בלי חשבונית",nb.length,nb.length?ils(nb.reduce((a,j)=>a+num(j.price),0)):"הכל יצא",nb.length?"warn":"")}</div><div class="hsp">${half(`data-go="quotes" data-f="${dueQ.length?"due":"active"}"`,"הצעות מחיר",quotes.length,ils(quotes.reduce((a,d)=>a+num(d.amount),0)),"")}${qDrafts().length?`<div class="hh2 hadd"><button type="button" class="hf" data-go="quotes" data-f="drafts"><span>טיוטות</span><small>${qDrafts().length===1?"הצעה אחת פתוחה":qDrafts().length+" הצעות פתוחות"}</small></button><button type="button" class="hc" data-newquote aria-label="הצעה חדשה"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`:`<button type="button" class="hh2 hnew" data-newquote><span>הצעה חדשה</span><b class="hc" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></b><small>לקוח ושורות</small></button>`}</div>${box(`data-vat="${vp}"`,"🏛️","r","מע״מ "+hm(vp)+"–"+hm(ymAdd(vp,1)),ils(Math.abs(vat))+(vat<0?" להחזר":""),taxS?"ועוד חוב מיסים "+ils(taxS):vp<pStart(ymNow())?"לתשלום עכשיו":"עד עכשיו","warn")}<div class="hsp">${half(`data-accopen="${vp}"`,"לרואת חשבון",pDocs(vp).length,"מסמכים "+hm(vp)+"–"+hm(ymAdd(vp,1)),"")}<div class="hh2 hadd"><label class="hf"><span>צילום חשבונית</span><small>או בחירת קובץ</small><input type="file" accept="application/pdf,image/*" id="invFileH" aria-label="בחירת קובץ של חשבונית"></label><label class="hc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><input type="file" accept="image/*" capture="environment" id="invCam" aria-label="צילום מהיר של חשבונית"></label></div></div></div>
-   <button type="button" class="hmore" data-home="more">כל הנתונים ›</button></div>`;
+   <div class="hfoot"><button type="button" data-go="mydocs">📁 המסמכים שלי${(()=>{const n=myDocs().filter(d=>["bad","warn"].includes(docState(d).c)).length;return n?`<b>${n}</b>`:""})()}</button><button type="button" data-home="more">כל הנתונים ›</button></div></div>`;
 }
 /* ---------- finance dashboard ---------- */
 const pad2=n=>String(n).padStart(2,"0");
@@ -4399,6 +4403,83 @@ async function accClick(e){
 document.addEventListener("change",async e=>{const t=e.target;if(!t||!t.matches)return;
   if(t.matches("[data-acc]")){t.checked?accOff.delete(t.dataset.acc):accOff.add(t.dataset.acc);accRefresh();return}
   if(t.id==="carUse"){if(!(await kvSet("tax_car",{vat:t.value})))toast("לא נשמר");render();return}});
+/* ---------- my documents: licence, insurance, ID ----------
+   details in app_settings "doc:<id>"; the files are private, under owner/docs/ (that folder is left out of the backup mails).
+   a copy of the pages stays on this phone, so they open without signal; logging out removes it */
+const DOC_CACHE="aharon-docs-v1",mdUrl={};
+const myDocs=()=>(data.app_settings||[]).filter(s=>String(s.key).startsWith("doc:")).map(s=>{try{return {...JSON.parse(s.value),id:s.key.slice(4)}}catch(e){return null}}).filter(Boolean);
+const docPages=d=>(d.files||[]).flatMap(f=>(f.pages||[]).map(p=>({p,f})));
+function docState(d){if(!d.expires)return {c:"",p:""};if(d.expires<today())return {c:"bad",p:"פג "+heDate(d.expires)};return {c:d.expires<=addDays(today(),30)?"warn":"good",p:"עד "+heDate(d.expires)}}
+const docCars=()=>{const m=new Map();billsAll().forEach(b=>{const k=String(b.vehicle||"").replace(/\D/g,"");if(k.length>5&&!m.has(k))m.set(k,"רכב · "+b.vehicle)});return [...m.values()]};
+const docGroups=()=>[...new Set(["אישי",...docCars(),...myDocs().map(d=>d.group).filter(g=>g&&g!=="עסק"&&g!=="אחר"),"עסק","אחר"])];
+const DOC_WANT={me:[["תעודת זהות",/זהות/],["רישיון נהיגה",/נהיגה/],["דרכון",/דרכון/]],car:[["רישיון רכב",/רי?שיון/],["ביטוח חובה",/חובה/],["ביטוח מקיף או צד ג׳",/מקיף|צד ג/]],biz:[["תעודת עוסק מורשה",/עוסק/],["אישור ניהול ספרים וניכוי מס",/ניהול ספרים|ניכוי/],["ביטוח עסק",/ביטוח/]]};
+function docMissing(){const all=myDocs();return docGroups().flatMap(g=>(g==="אישי"?DOC_WANT.me:g==="עסק"?DOC_WANT.biz:g.startsWith("רכב")?DOC_WANT.car:[]).filter(([,re])=>!all.some(d=>d.group===g&&re.test(d.title||""))).map(([t])=>[t,g]))}
+function docRowMy(d){const S=docState(d),n=docPages(d).length;
+  return `<button type="button" class="row" data-mydoc="${esc(d.id)}"><span class="t">${esc(d.title||"ללא שם")}</span><span class="n"></span><span class="s">${esc(String(d.notes||"").split("\n")[0]||(n?n===1?"עמוד אחד":n+" עמודים":"אין עדיין קובץ"))}</span><span class="p">${S.p?`<span class="pill ${S.c}">${esc(S.p)}</span>`:""}</span></button>`}
+function myDocsView(){const all=myDocs(),mis=docMissing();
+  return `<div class="bar"><h2 style="flex:1">המסמכים שלי</h2><button class="btn" type="button" data-mydoc="">+ מסמך</button></div>
+   ${docGroups().map(g=>[g,all.filter(d=>(d.group||"אחר")===g).sort((a,b)=>(a.title||"").localeCompare(b.title||"","he"))]).filter(x=>x[1].length).map(([g,r])=>`<h3 class="subh">${esc(g)}</h3><div class="list">${r.map(docRowMy).join("")}</div>`).join("")||`<div class="list"><div class="empty">אין עדיין מסמכים. אפשר לצלם או לבחור קובץ PDF.</div></div>`}
+   ${mis.length?`<h3 class="subh">עוד לא הוספת</h3><div class="list">${mis.map(([t,g])=>`<button type="button" class="row" data-mydoc="" data-dt="${esc(t)}" data-dg="${esc(g)}"><span class="t" style="font-weight:500">${esc(t)}</span><span class="n"></span><span class="s">${esc(g)}</span><span class="p"><span class="pill">+ להוסיף</span></span></button>`).join("")}</div>`:""}`}
+async function docBlob(path){const k="https://docs.local/"+path;let c=null;try{c=await caches.open(DOC_CACHE);const h=await c.match(k);if(h)return await h.blob()}catch(e){}
+  const {data:s}=await sb.storage.from("jobfiles").createSignedUrl(path,600);if(!s||!s.signedUrl)throw new Error("no file");const r=await fetch(s.signedUrl);if(!r.ok)throw new Error("no file");const b=await r.blob();
+  if(c)try{await c.put(k,new Response(b,{headers:{"Content-Type":b.type}}))}catch(e){}return b}
+const docSrc=async path=>mdUrl[path]||(mdUrl[path]=URL.createObjectURL(await docBlob(path)));
+const docForget=async paths=>{try{const c=await caches.open(DOC_CACHE);for(const p of paths){await c.delete("https://docs.local/"+p);delete mdUrl[p]}}catch(e){}};
+let docsKept=0;async function docsKeep(){if(docsKept)return;docsKept=1;try{for(const d of myDocs())for(const f of d.files||[])for(const p of new Set([...(f.pages||[]),f.path]))await docBlob(p)}catch(e){}docsKept=0}
+async function docUpload(id,file){
+  const pdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name||""),st=sb.storage.from("jobfiles"),base=`owner/docs/${id}-${Date.now()}`,done=[];
+  const put=async(path,blob,type)=>{const r=await st.upload(path,blob,{contentType:type});if(r.error)throw r.error;done.push(path);return path};
+  try{if(!pdf){if(!/^image\//.test(file.type))throw new Error("type");const p=await put(base+".jpg",await compress(file,2200,.88),"image/jpeg");return {path:p,type:"image/jpeg",pages:[p]}}
+    const pg=(await pdfPages(new Uint8Array(await file.arrayBuffer()))).slice(0,12),path=await put(base+".pdf",file,"application/pdf"),pages=[];
+    for(let i=0;i<pg.length;i++)pages.push(await put(`${base}-${i+1}.jpg`,new Blob([pg[i]],{type:"image/jpeg"}),"image/jpeg"));
+    return {path,type:"application/pdf",pages}}catch(e){if(done.length)await st.remove(done).catch(()=>{});throw e}}
+const docPaths=f=>[...new Set([f.path,...(f.pages||[])])];
+async function myDocShare(d){try{const files=[];let i=0;for(const f of d.files||[]){i++;const b=await docBlob(f.path);files.push(new File([b],`${String(d.title||"מסמך").replace(/[\\/:*?"<>|]+/g," ")}${(d.files||[]).length>1?" "+i:""}.${f.type==="application/pdf"?"pdf":"jpg"}`,{type:f.type}))}
+    if(!files.length){toast("אין קובץ לשיתוף");return}
+    if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return}
+    files.forEach(f=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()});toast("הקובץ ירד")}catch(e){if(e&&e.name!=="AbortError")toast("השיתוף לא נפתח. נסה שוב.")}}
+function myDocSheet(id,pre,edit){
+  const x=id?myDocs().find(d=>d.id===id):{title:(pre||{}).title||"",group:(pre||{}).group||"אישי",files:[]};if(!x)return;const el=$("#sheet");
+  if(id&&!edit){const S=docState(x),pg=docPages(x);
+    el.innerHTML=`<form id="edit" novalidate><h3>${esc(x.title||"")}</h3>
+     <div class="note" style="margin:0;white-space:pre-wrap">${esc([x.group,S.p?(S.c==="bad"?"פג תוקף "+heDate(x.expires):"בתוקף עד "+heDate(x.expires)):""].filter(Boolean).join(" · "))}${x.notes?"\n"+esc(x.notes):""}</div>
+     ${pg.length?`<div class="dpg">${pg.map((q,i)=>`<button type="button" data-dpg="${i}" aria-label="הגדלת עמוד ${i+1}">טוען…</button>`).join("")}</div>`:`<div class="note">אין עדיין קובץ. אפשר להוסיף דרך "עריכה".</div>`}
+     <div class="actions">${pg.length?`<button class="btn" type="button" id="docShare">שיתוף</button>`:""}<button class="btn ghost" type="button" id="docEdit">עריכה</button><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
+    el.hidden=false;const F=$("#edit");F.onsubmit=e=>e.preventDefault();
+    pg.forEach(async(q,i)=>{const b=F.querySelector(`[data-dpg="${i}"]`);try{const u=await docSrc(q.p);if(b.isConnected)b.innerHTML=`<img src="${u}" alt="${esc(x.title||"")} עמוד ${i+1}">`}catch(e){b.textContent="הדף לא נטען. לבדוק חיבור."}});
+    el.onclick=async e=>{if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
+      if(e.target.closest("#docEdit")){myDocSheet(id,null,true);return}
+      if(e.target.closest("#docShare")){myDocShare(x);return}
+      const g=e.target.closest("[data-dpg]");if(g){const u=mdUrl[pg[g.dataset.dpg].p];if(u)docZoom(u)}};
+    return}
+  let old=(x.files||[]).slice(),gone=[],add=[];const gs=docGroups();if(x.group&&!gs.includes(x.group))gs.push(x.group);
+  el.innerHTML=`<form id="edit" novalidate class="bform"><h3>${id?"עריכה: "+esc(x.title||""):"מסמך חדש"}</h3>
+   <label class="btn ${id?"ghost":""} bpick">📷 צילום או קובץ<input type="file" accept="image/*,application/pdf" multiple id="docFile" hidden></label><div class="list" id="docFl"></div>
+   <div class="f"><label for="d_title">שם המסמך</label><input id="d_title" name="title" type="text" value="${esc(x.title||"")}"></div>
+   <div class="f"><label for="d_group">שייך ל</label><select id="d_group" name="group">${gs.map(g=>`<option ${g===x.group?"selected":""}>${esc(g)}</option>`).join("")}</select></div>
+   <div class="f"><label for="d_exp">בתוקף עד</label><input id="d_exp" name="expires" type="date" value="${esc(x.expires||"")}"></div>
+   <div class="f"><label for="d_notes">הערה</label><textarea id="d_notes" name="notes">${esc(x.notes||"")}</textarea></div>
+   <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button>${id?`<button class="btn danger" type="button" data-del>מחיקה</button>`:""}</div></form>`;
+  el.hidden=false;const form=$("#edit"),fl=()=>{const r=[...old.map((f,i)=>[f.type==="application/pdf"?"קובץ PDF":"תמונה","o"+i]),...add.map((f,i)=>["חדש: "+(f.name||"תמונה"),"n"+i])];$("#docFl").hidden=!r.length;$("#docFl").innerHTML=r.map(([t,k])=>`<div class="dfl"><span>${esc(t)}</span><button class="btn ghost" type="button" data-dfx="${k}">הסרה</button></div>`).join("")};fl();
+  form.addEventListener("input",()=>{form.dataset.dirty="1"});
+  $("#docFile").onchange=()=>{add.push(...$("#docFile").files);$("#docFile").value="";form.dataset.dirty="1";fl()};
+  const st=sb.storage.from("jobfiles"),drop=async p=>{if(p.length){await st.remove(p).catch(()=>{});await docForget(p)}};
+  el.onclick=async e=>{if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true;return}
+    const r=e.target.closest("[data-dfx]");if(r){const i=+r.dataset.dfx.slice(1);if(r.dataset.dfx[0]==="o")gone.push(...old.splice(i,1));else add.splice(i,1);form.dataset.dirty="1";fl();return}
+    const del=e.target.closest("[data-del]");if(del){if(!del.dataset.sure){del.dataset.sure=1;del.textContent="ללחוץ שוב למחיקה";return}
+      if(!await kvDel("doc:"+id)){toast("לא נמחק. נסה שוב.");return}await drop((x.files||[]).flatMap(docPaths));form.dataset.dirty="";el.hidden=true;toast("נמחק");render()}};
+  form.onsubmit=async e=>{e.preventDefault();const T=form.elements.title.value.trim();if(!T){toast("צריך שם למסמך");form.elements.title.focus();return}
+    const b=form.querySelector("[type=submit]");b.disabled=true;b.textContent="שומר…";const nid=id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),up=[];
+    try{for(const f of add)up.push(await docUpload(nid,f));const {id:_i,...cur}=x;
+      if(!await kvSet("doc:"+nid,{...cur,title:T,group:form.elements.group.value,expires:form.elements.expires.value||null,notes:form.elements.notes.value.trim()||null,files:[...old,...up]}))throw new Error("save");
+      await drop(gone.flatMap(docPaths));form.dataset.dirty="";el.hidden=true;toast("נשמר ✓");render()}
+    catch(err){await drop(up.flatMap(docPaths));b.disabled=false;b.textContent="שמירה";toast(err&&err.message==="type"?"אפשר להוסיף רק תמונה או PDF.":"לא נשמר. נסה שוב.")}};
+}
+/* one page on the whole screen: tap for double size, drag to move, tap again to go back */
+function docZoom(u){const o=document.createElement("div");o.className="ov";o.style.cssText="position:fixed;inset:0;z-index:60;background:#000;overflow:auto;-webkit-overflow-scrolling:touch;display:block;padding:0";
+  o.innerHTML=`<img src="${u}" alt="" style="display:block;width:100%;min-height:0;margin:auto;touch-action:pan-x pan-y"><button type="button" class="btn" style="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%)">סגירה</button>`;
+  const im=o.querySelector("img");let big=false;im.onclick=e=>{const r=im.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;big=!big;im.style.width=big?"230%":"100%";im.style.maxWidth="none";const n=im.getBoundingClientRect();o.scrollBy(n.left+fx*n.width-e.clientX,n.top+fy*n.height-e.clientY)};
+  o.dir="ltr";o.querySelector("button").onclick=()=>o.remove();document.body.append(o)}
 /* ---------- bills: tickets, invoices and other things to pay ---------- */
 const BILL_KINDS=["דוח","חשבונית","רכב וטסט","אחר"];
 const BILL_ST=["פתוח","שולם","בוטל"];
@@ -4732,7 +4813,7 @@ document.addEventListener("click",async e=>{
   const sw=e.target.closest("[data-sw]");if(sw){doSwipe(sw.dataset.sw);return}
   if(e.target.closest("#emptyTrash")){emptyTrash();return}
   const etk=e.target.closest("#emptyTrashK");if(etk){emptyTrashK(etk.dataset.k);return}
-  if(e.target.closest("#logout")){if(localStorage.getItem(PEND)&&!confirm("יש פרטים שעוד לא עלו מהטלפון. לצאת ולמחוק אותם?"))return;try{localStorage.removeItem(FID);localStorage.removeItem(PEND);localStorage.removeItem("aharon-app-data")}catch(x){}await sb.auth.signOut();return}
+  if(e.target.closest("#logout")){if(localStorage.getItem(PEND)&&!confirm("יש פרטים שעוד לא עלו מהטלפון. לצאת ולמחוק אותם?"))return;try{localStorage.removeItem(FID);localStorage.removeItem(PEND);localStorage.removeItem("aharon-app-data")}catch(x){}try{await caches.delete(DOC_CACHE)}catch(x){}await sb.auth.signOut();return}
   if(e.target.closest("#faceToggle")){if(getFid()){try{localStorage.removeItem(FID)}catch(x){}toast("Face ID כובה")}else if(await canFaceId()){await enableFaceId()}else toast("המכשיר הזה לא תומך ב-Face ID");render();return}
   const sb1=e.target.closest("[data-sub]");if(sb1){deeper();curSub=sb1.dataset.sub;render();window.scrollTo(0,0);return}
   if(e.target.closest("[data-siteren]")){siteSheet(false);return}
@@ -4819,6 +4900,7 @@ document.addEventListener("click",async e=>{
     else if(v==="1"||v==="-1"){const s=Number(v);if(finScope==="week")finWk+=s;else if(finScope==="year")finY+=s;else{finM+=s;if(finM>12){finM=1;finY++}if(finM<1){finM=12;finY--}}}
     else if(v[0]==="m"){finM=Number(v.slice(1));finScope="month"}
     render();return}
+  const myd=e.target.closest("[data-mydoc]");if(myd){myDocSheet(myd.dataset.mydoc||null,{title:myd.dataset.dt||"",group:myd.dataset.dg||""});return}
   const bil=e.target.closest("[data-bill]");if(bil){billSheet(bil.dataset.bill||null,bil.dataset.kind);return}
   const vpy=e.target.closest("[data-vatpay]");if(vpy){await vatPay(vpy.dataset.vatpay);return}const vlt=e.target.closest("[data-vatlate]");if(vlt){await vatLateMove(vlt.dataset.vatlate);return}const vun=e.target.closest("[data-vatun]");if(vun){await vatUnpay(vun.dataset.vatun);return}
   const vt=e.target.closest("[data-vat]");if(vt){if(homeOpen!=="vat"||tab!=="home")deeper();vatP=vt.dataset.vat;tab="home";homeOpen="vat";render();window.scrollTo(0,0);return}
@@ -4840,7 +4922,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v163";
+const APP_VER="aharon-app-v164";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
