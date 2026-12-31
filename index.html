@@ -2051,13 +2051,13 @@ function expCatView(){
   const all=expCounted(),a=all.filter(x=>ecPer==="all"||(x.date||"").startsWith(ecPer==="year"?y:ecPer==="prev"?pm:ym)),und=all.filter(x=>!x.date),sum=l=>l.reduce((t,x)=>t+num(x.amount),0),tot=sum(a);
   const g=ECAT.map(c=>({c,l:a.filter(x=>expCat(x)===c[0])})).filter(g=>g.l.length).map(g=>({...g,s:sum(g.l)})).sort((p,r)=>r.s-p.s),mx=Math.max(1,...g.map(x=>x.s)),nc=invToCheck().length;
   return `<div class="bar"><h2 style="flex:1">הוצאות</h2>${qBtn()}<label class="btn ghost" style="cursor:pointer">📎 חשבונית<input type="file" accept="application/pdf,image/*" id="invFile" hidden></label><button class="btn" type="button" data-new="expenses">+ הוצאה</button></div>
+  <button class="btn" type="button" data-go="invoices" style="width:100%">📦 מסמכים לרואת החשבון${nc?` · ${nc} לבדיקה`:""}</button>
   <div class="filters" role="group" aria-label="תצוגה">${FILTERS.expenses.map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v==="cat"}">${l}</button>`).join("")}</div>
   ${qBox("ספק, סכום או מספר חשבונית")}<div id="qres"></div><div id="qbody" style="display:contents">
   <div class="hcard ec"><div class="seg" role="group" aria-label="תקופה">${P.map(([v,l])=>`<button type="button" data-ecper="${v}" aria-pressed="${v===ecPer}">${l}</button>`).join("")}</div><span class="ect">סה״כ הוצאתי</span><b class="ecs">${ils(tot)}</b>
    ${g.map(({c,l,s})=>`<button type="button" class="ecr" data-ecopen="${c[0]}" aria-expanded="${ecOpen===c[0]}"><span>${c[1]} ${c[2]}</span><b>${ils(s)}</b><i><u style="width:${Math.max(2,Math.round(Math.max(0,s)/mx*100))}%"></u></i><small>${tot>0?Math.round(s/tot*100)+"% · ":""}${l.length===1?"הוצאה אחת":l.length+" הוצאות"}</small></button>${ecOpen===c[0]?ecGroups(c[0],l):""}`).join("")||`<div class="empty">אין הוצאות בתקופה הזאת.</div>`}</div>
   ${ecPer!=="all"&&und.length?`<div class="note" style="margin:0">הוצאות בלי תאריך (${und.length}, ${ils(sum(und))}) נספרות רק תחת ״הכל״.</div>`:""}
-  <div class="note" style="margin:0">כאן נספרות חשבוניות ותשלומים קבועים. הוצאה שרשמת בתוך עבודה נספרת רק ברווח של אותה עבודה, חוץ מתשלום לעובד שנספר גם כאן. דלק נספר רק לפי חשבוניות.</div>
-  <button class="btn ghost" type="button" data-go="invoices">📦 מסמכים לרואת החשבון${nc?` · ${nc} לא נקראו טוב`:""}</button></div>`}
+  <div class="note" style="margin:0">כאן נספרות חשבוניות ותשלומים קבועים. הוצאה שרשמת בתוך עבודה נספרת רק ברווח של אותה עבודה, חוץ מתשלום לעובד שנספר גם כאן. דלק נספר רק לפי חשבוניות.</div></div>`}
 function ecatSheet(id){
   const x=expAll().list.find(e=>e.id===id);if(!x)return;const el=$("#sheet"),cur=expCat(x),same=expAll().list.filter(e=>eVen(e)===eVen(x)).length;
   el.innerHTML=`<form id="edit" novalidate><h3>🏷️ ${esc(x.vendor||"הוצאה")}</h3><div class="note">${ils(x.amount)}${x.date?" · "+heDate(x.date):""}</div>${same>1?`<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" id="ecAll" style="width:22px;height:22px"> לכל ${same} ההוצאות של הספק הזה</label>`:""}
@@ -5094,7 +5094,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v177";
+const APP_VER="aharon-app-v178";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
