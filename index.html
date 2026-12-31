@@ -409,7 +409,7 @@ main{padding-bottom:calc(142px + env(safe-area-inset-bottom,0px))}
  .tile{padding:18px 20px}
  .sheet{align-items:center}.sheet form{border-radius:22px;width:min(680px,92vw);max-height:88vh}
 }
-.filters .qbtn,.bar .qbtn{display:grid;place-items:center;flex:none;width:44px;min-height:40px;padding:0}
+.filters .plus{background:var(--fg);color:var(--bg);border-color:var(--fg);font-size:19px}.filters:has(.plus){flex-wrap:nowrap;gap:3px}.filters:has(.plus) .chipbtn{padding-inline:5px;white-space:nowrap;font-size:12px}.filters:has(.plus) .qbtn{width:34px;padding:0}.filters:has(.plus) .plus{font-size:19px}.filters .qbtn,.bar .qbtn{display:grid;place-items:center;flex:none;width:44px;min-height:40px;padding:0}
 .filters:has(.qbtn) .chipbtn:not(.qbtn){padding-inline:11px}
 .qbtn[aria-expanded=true]{background:var(--chip);border-color:var(--navy)}
 .qbar[hidden],#qbody[hidden]{display:none!important}
@@ -1671,11 +1671,11 @@ function listView(k){
   if(k==="jobs"&&(cur==="archive"||cur==="trash"))filt.projects=cur;
   if(k==="stock")stockPull();
   const extra="",hd=k==="stock"?`<div class="sthd"><h2>מלאי<small>${data.stock.filter(x=>num(x.qty)>0).length} במלאי · ${data.stock.length} פריטים</small></h2><label class="btn wide" style="cursor:pointer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><span>צילום מדבקה</span><input type="file" accept="image/*" id="aiFile" hidden></label><button class="btn ghost" type="button" id="scanBtn" aria-label="סריקת ברקוד"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M17.5 6v12M20.5 6v12"/></svg></button><button class="btn ghost" type="button" data-new="stock" aria-label="פריט חדש"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`:"";
-  return hd+`<div class="bar" ${k==="stock"?"hidden":""}><h2 style="flex:1">${VIEW_LABELS[k]||k}</h2>${k==="expenses"?`<label class="btn ghost" style="cursor:pointer">📎 חשבונית<input type="file" accept="application/pdf,image/*" id="invFile" hidden></label>`:""}${k==="expenses"?qBtn():""}${k==="jobs"||k==="stock"?"":`<button class="btn" type="button" data-new="${k}">+ ${SCHEMA[k].title}</button>`}</div>${k==="jobs"?`<div class="bar"><button class="btn" type="button" data-new="jobs" style="flex:1;padding-inline:6px">+ עבודה</button><button class="btn" type="button" data-newquote style="flex:1;padding-inline:6px">+ הצעת מחיר</button><button class="btn ghost" type="button" data-new="projects" style="flex:1;padding-inline:6px">+ פרויקט</button></div>`:""}
+  return hd+`<div class="bar" ${k==="stock"||k==="jobs"||k==="debts"?"hidden":""}><h2 style="flex:1">${VIEW_LABELS[k]||k}</h2>${k==="expenses"?`<label class="btn ghost" style="cursor:pointer">📎 חשבונית<input type="file" accept="application/pdf,image/*" id="invFile" hidden></label>`:""}${k==="expenses"?qBtn():""}${k==="jobs"||k==="stock"?"":`<button class="btn" type="button" data-new="${k}">+ ${SCHEMA[k].title}</button>`}</div>${k==="jobs"?`<div class="bar"><button class="btn" type="button" data-new="jobs" style="flex:1;padding-inline:6px">+ עבודה</button><button class="btn" type="button" data-newquote style="flex:1;padding-inline:6px">+ הצעת מחיר</button><button class="btn ghost" type="button" data-new="projects" style="flex:1;padding-inline:6px">+ פרויקט</button></div>`:""}
   ${extra}
   ${k==="expenses"?`<button class="btn" type="button" data-go="invoices" style="width:100%">📦 מסמכים לרואת החשבון${invToCheck().length?` · ${invToCheck().length} לא נקראו טוב`:""}</button>`:""}
-  ${CF[k]&&!(k==="jobs"&&hubMode())?cfiltHtml(k):""}
-  ${(()=>{const b=a=>`<div class="filters" role="group" aria-label="סינון">${a.map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}${a.q?qBtn():""}</div>`;if(k!=="jobs")return b(Object.assign([...FILTERS[k]],{q:k!=="expenses"}))+qBox();
+  ${CF[k]&&k!=="debts"&&!(k==="jobs"&&hubMode())?cfiltHtml(k):""}
+  ${(()=>{const b=a=>`<div class="filters" role="group" aria-label="סינון">${a.map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}${a.q?qBtn():""}${k==="debts"?`<button type="button" class="chipbtn qbtn plus" data-new="debts" aria-label="חוב חדש">＋</button>`:""}</div>`;if(k!=="jobs")return b(Object.assign([...FILTERS[k]],{q:k!=="expenses"}))+qBox()+(k==="debts"?cfiltHtml(k):"");
     const top=["all","proj","work","owed"],m=FILTERS.jobs.filter(x=>top.includes(x[0])),r=FILTERS.jobs.filter(x=>!top.includes(x[0]));m.q=1;return b(m)+qBox()+`<details ${top.includes(cur)?"":"open"}><summary class="note" style="cursor:pointer;margin:6px 0">סינון נוסף ▾</summary>${b(r)}</details>`})()}
   ${(k==="jobs"||k==="projects")&&cur==="trash"?`<div class="note">פריטים שמחקת. החלק ימינה לשחזור. ״רוקן את הפח״ ימחק לצמיתות.</div>${data[k].filter(x=>arcGet(k,x.id)==="trash").length?`<div class="bar"><button class="btn" type="button" id="emptyTrashK" data-k="${k}" style="flex:1;background:#d23f49;color:#fff;border:0">🗑 רוקן את הפח (${data[k].filter(x=>arcGet(k,x.id)==="trash").length})</button></div>`:""}`:(k==="jobs"||k==="projects")&&cur==="archive"?`<div class="note">פריטים בארכיון. החלק ימינה לשחזור, שמאלה למחיקה.</div>`:""}
   ${k==="jobs"&&hubMode()?`<div id="hubB">${hubBody()}</div>`:listBody(k)}
@@ -2144,8 +2144,7 @@ function clientMoney(c,P=owedParts()){
 }
 function clientsView(){
   const cur=filt.clients||"recent";
-  return `<div class="bar"><h2 style="flex:1">לקוחות</h2></div>
-  <div class="filters" role="group" aria-label="סינון">${[["recent","אחרונים"],["owe","חייבים"],["jobs","עם עבודות"],["az","א–ת"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}${qBtn()}</div>
+  return `<div class="filters" role="group" aria-label="סינון">${[["recent","אחרונים"],["owe","חייבים"],["jobs","עם עבודות"],["az","א–ת"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===cur}">${l}</button>`).join("")}${qBtn()}</div>
   ${qBox("חיפוש לפי שם, טלפון או מקום")}
   <div id="clist">${clientTiles()}</div>
   <div class="note" style="margin-top:8px">אותו לקוח בכמה שמות (למשל שם אישי ושם המוסד)? נכנסים ללקוח, "פרטי לקוח", ולוחצים "איחוד".</div>`;
@@ -5013,7 +5012,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v170";
+const APP_VER="aharon-app-v171";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
