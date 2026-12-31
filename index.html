@@ -558,7 +558,7 @@ function expAll(){
 /* ---------- what is recognised for tax: car costs only in part (VAT 2/3 when the car is mainly for the business, 1/4 when mainly private; income tax 45%) ---------- */
 const TAXK=[["רגיל","רגילה – הכל מוכר"],["רכב","🚗 רכב – מוכר חלקית"],["לא מוכר","פרטית – לא מוכרת"]];
 const carVat=()=>(kvGet("tax_car")||{}).vat==="quarter"?1/4:2/3,CAR_IT=.45;
-const CAR_RE=/דלק|תדלוק|בנזין|אוקטן|סולר|חניה|חניון|פנגו|סלופארק|מוסך|צמיג|טסט|רישוי רכב|ביטוח רכב|כביש שש|כביש 6|דרך ארץ|מנהרות הכרמל|לרכב|שטיפת רכב|garage|fuel/i;
+const CAR_RE=/דלק|תדלוק|בנזין|אוקטן|סולר|חניה|חניון|פנגו|סלופארק|מוסך|צמיג|טסט|רישוי רכב|רישיון רכב|ביטוח רכב|כביש שש|כביש 6|דרך ארץ|מנהרות הכרמל|לרכב|שטיפת רכב|garage|fuel/i;
 function taxKind(x){const v=x._inv,set=v&&(kvGet("invx:"+v.id)||{}).tax;if(set)return set;
   if(TAX.includes(x.cat))return "לא מוכר";
   if(x.cat==="דלק ורכב")return "רכב";
@@ -2783,8 +2783,15 @@ async function issueSheet(j,withW){
 const DTYPES={305:"חשבונית מס",320:"חשבונית מס קבלה",300:"חשבון עסקה"};
 const draftNet=ls=>Math.round((ls||[]).reduce((a,l)=>a+num(l.quantity)*num(l.price),0)*100)/100;
 const mReady=()=>!!kvGet("morning_drafts"); // set by the server once the drafts connection is on
+/* a draft leaves the list at once; Morning is asked in the background. Right after a delete Morning may still list it and the server then says "failed", so what decides is a fresh list */
+const drGone=new Set();
+async function dropDraftBg(id){
+  let ok=false;drGone.add(id);render();
+  for(let i=0;i<4&&!ok;i++){if(i)await new Promise(w=>setTimeout(w,3000));
+    try{const r=await issueCall(i?{action:"drafts"}:{action:"draft_delete",draft_id:id});if(!r||!r.ok)continue;ok=!i||!(r.drafts||[]).some(d=>d.id===id)}catch(e){}}
+  if(!ok)drGone.delete(id);toast(ok?"הטיוטה נמחקה ✓":"הטיוטה לא נמחקה. נסה שוב.");await loadAll(true);if(!editing())render()}
 function allDrafts(){
-  const m=((kvGet("morning_drafts")||{}).items||[]).map(d=>({...d,net:d.vat_included?draftNet(d.lines)/(1+VATR):draftNet(d.lines)})),used=new Set(),linked=new Set((data.app_settings||[]).filter(x=>x.key.startsWith("jdraft:")).map(x=>(kvGet(x.key)||{}).id));
+  const m=((kvGet("morning_drafts")||{}).items||[]).filter(d=>!drGone.has(d.id)).map(d=>({...d,net:d.vat_included?draftNet(d.lines)/(1+VATR):draftNet(d.lines)})),used=new Set(),linked=new Set((data.app_settings||[]).filter(x=>x.key.startsWith("jdraft:")).map(x=>(kvGet(x.key)||{}).id));
   const js=data.jobs.filter(j=>!invIssued(j)&&!arcGet("jobs",j.id)).map(j=>({j,lines:jobLines(j)})).filter(x=>x.lines).map(({j,lines})=>{const net=draftNet(lines),n=canon(j.client||""),L=kvGet("jdraft:"+j.id);
     const t=(L&&m.find(d=>d.id===L.id&&!used.has(d.id)))||m.find(d=>!linked.has(d.id)&&!used.has(d.id)&&canon(d.client)===n&&Math.abs(d.net-net)<1);if(t)used.add(t.id);
     return {job:j,twin:t?t.id:"",client:j.client,type:305,date:j.date,description:[j.place,j.kind].filter(Boolean).join(" · "),lines,net}});
@@ -2877,7 +2884,7 @@ function docSheet(d={}){
     if(e.target.closest("#dPrev")){const b=body("doc_preview");if(!ok(b))return;const w=window.open("","_blank");await run(e.target.closest("#dPrev"),"מכין…",async()=>{const r=await issueCall(b);if(!r||!r.ok){if(w)w.close();msg((r&&r.message)||"התצוגה נכשלה");return}openPdf64(r.pdf,w)});return}
     if(e.target.closest("#dSave")){const b=body("draft_save");if(!ok(b))return;await run(e.target.closest("#dSave"),"שומר…",async()=>{const r=await issueCall(b);if(!r||!r.ok){msg((r&&r.message)||"לא נשמר");return}
       form.dataset.dirty="";el.hidden=true;toast("הטיוטה נשמרה ✓");await loadAll()});return}
-    const del=e.target.closest("#dDel");if(del){if(!del.dataset.sure){del.dataset.sure="1";del.textContent="ללחוץ שוב למחיקה";return}await run(del,"מוחק…",async()=>{const r=await issueCall({action:"draft_delete",draft_id:id});if(!r||!r.ok){msg((r&&r.message)||"לא נמחק");return}form.dataset.dirty="";el.hidden=true;toast("הטיוטה נמחקה");await loadAll()});return}
+    const del=e.target.closest("#dDel");if(del){if(!del.dataset.sure){del.dataset.sure="1";del.textContent="ללחוץ שוב למחיקה";return}if(busy)return;form.dataset.dirty="";el.hidden=true;dropDraftBg(id);return}
     if(e.target.closest("#dGo")){const b=body("doc");if(!ok(b))return;if(held(key)){msg(HOLD);return}
       if(!go.dataset.sure){go.dataset.sure="1";go.textContent=`ללחוץ שוב: מפיק ${DTYPES[b.type]} אמיתית${b.email?" ושולח ל-"+b.email:" (בלי מייל)"}`;return}
       if(busy)return;busy=true;go.disabled=true;go.textContent="מפיק…";msg("");const r=await issueOnce(b,t=>{go.textContent=t});if(formGone(form,r))return;
@@ -4922,7 +4929,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v164";
+const APP_VER="aharon-app-v165";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
