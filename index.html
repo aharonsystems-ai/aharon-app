@@ -280,6 +280,7 @@ body.kb nav,body.kb .fab{display:none}
 .owl{display:flex;align-items:center;border-top:1px solid var(--line)}.owl>button:first-child{flex:1;min-width:0;border:0;background:none;font:inherit;color:inherit;text-align:right;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;padding:11px 16px;cursor:pointer}.owl b{font-weight:600;font-size:16px;overflow-wrap:anywhere}.owl span{font:700 16px var(--display)}.owl small{grid-column:1/-1;color:var(--muted);font-size:13.5px}.owa{flex:none;margin-inline-end:12px;border:0;border-radius:10px;background:var(--chip);color:var(--accent);font:600 14px var(--body);min-height:40px;padding:0 12px;cursor:pointer}
 .msg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:12px;padding:4px}.msg button{border:0;background:none;border-radius:9px;min-height:40px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}.msg button[aria-pressed=true]{background:var(--card);color:var(--fg);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .mls{display:grid}.ml{display:grid;grid-template-columns:96px 1fr;gap:8px;padding:8px 0}.ml+.ml{border-top:1px solid var(--line)}.ml textarea{grid-column:1/-1;min-height:0;resize:none;width:100%;box-sizing:border-box;font:16px/1.4 var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.ml label{display:flex;align-items:center;gap:6px;background:var(--chip);border-radius:10px;padding:0 10px;min-width:0}.ml label span{font-size:12.5px;color:var(--muted)}.ml input{border:0!important;background:none!important;width:100%;min-width:0;min-height:40px;padding:0!important;font:600 16px var(--body);direction:ltr;text-align:left}
+.fml{display:grid;gap:2px;padding:11px 16px;border-top:1px solid var(--line);text-decoration:none;color:var(--fg)}.fml b{font-weight:600;font-size:15px}.fml small{color:var(--muted);font-size:13px}
 .jquick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}.jquick>*{text-align:center;cursor:pointer;margin:0}
 .jquick:has(> :nth-child(2):last-child){grid-template-columns:1fr 1fr}
 .today{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%);border-radius:18px;padding:12px}
@@ -526,6 +527,14 @@ function owedOf(j){if((!j.paid||j.paid==="לא ידוע")&&!invIssued(j))return 
 const supKey=(n,id)=>String(id||"").replace(/\D/g,"")||normName(n).toLowerCase().split(/[\s,]+/)[0]||"";
 const invLive=()=>(data.invoices||[]).filter(x=>x.kind==="expense"&&x.status!=="לא רלוונטי");
 const isReceipt=x=>/^(קבלה|חשבון עסקה)$/.test(String(x.doc_type||"").trim());
+const docDg=v=>String(v||"").replace(/\D/g,"").replace(/^0+/,"");
+/* same kind of document, same number, and the same supplier or sum. A receipt next to its invoice is not a duplicate */
+const sameDoc=(a,b)=>a.id!==b.id&&isReceipt(a)===isReceipt(b)&&/זיכוי/.test(a.doc_type||"")===/זיכוי/.test(b.doc_type||"")&&docDg(a.doc_number).length>2&&docDg(a.doc_number)===docDg(b.doc_number)&&(Math.abs(num(a.amount)-num(b.amount))<1||a.amount==null||b.amount==null)&&(supKey(a.supplier,a.supplier_id)===supKey(b.supplier,b.supplier_id)||normName(a.supplier).split(" ")[0]===normName(b.supplier).split(" ")[0]||(num(a.amount)>0&&a.doc_date===b.doc_date));
+// which of the two is the extra one: the one that did not come by mail, otherwise the later one
+const dupOf=x=>{if(x.kind!=="expense"||x.status==="לא רלוונטי"||kvGet("nodup:"+x.id))return null;const g=v=>v.source==="gmail"?0:1,at=v=>String(v.created_at||v.received_at||"")+v.id;return invLive().find(y=>sameDoc(x,y)&&(g(y)<g(x)||g(y)===g(x)&&at(y)<at(x)))||null};
+const dupFrom=y=>y.source==="gmail"?"מהמייל":"מהעלאה קודמת";
+async function dupDrop(x,y){const {error}=await sb.from("invoices").update({status:"לא רלוונטי",notes:[x.notes,`כפולה של ${y.supplier||""} ${y.doc_number||""} ${dupFrom(y)}`].filter(Boolean).join(" · "),updated_at:new Date().toISOString()}).eq("id",x.id);if(error){toast("לא נשמר. נסה שוב.");return false}await loadAll(true);render();return true}
+async function dupKeep(x){await kvSet("nodup:"+x.id,1);const {error}=await sb.from("invoices").update({status:"לבדיקה",updated_at:new Date().toISOString()}).eq("id",x.id);if(error)toast("לא נשמר. נסה שוב.");await loadAll(true);render()}
 let _ax=null;
 function expAll(){
   const inv=data.invoices||[],set=data.app_settings||[],ex=data.expenses||[];
@@ -4207,12 +4216,12 @@ const ymAdd=(ym,d)=>{const [y,m]=ym.split("-").map(Number);const t=new Date(y,m-
 const invAll=()=>(data.invoices||[]);
 // no approval step: every document counts and goes to the accountant, who approves. Only one that was read badly is flagged
 const invBad=x=>x.amount==null||!x.doc_date||x.doc_date>addDays(today(),1)||x.doc_date<addDays(String(x.received_at||x.created_at||today()).slice(0,10),-200);
-const needChk=x=>x.status==="לבדיקה"&&invBad(x);
+const needChk=x=>x.status==="לבדיקה"&&invBad(x)||!!dupOf(x);
 const invToCheck=()=>invAll().filter(x=>x.kind==="expense"&&needChk(x));
 const accountant=()=>((data.app_settings||[]).find(s=>s.key==="accountant_email")||{}).value||"";
 function invRow(x){
   const s=[x.doc_date?heDate(x.doc_date):"",[x.doc_type,x.doc_number].filter(Boolean).join(" "),x.description].filter(Boolean).join(" · ");
-  const p=[x.status==="מאושר"||x.status==="לבדיקה"&&!needChk(x)?"":x.status==="לא רלוונטי"?`<span class="pill">${x.kind==="income"?"הכנסה שלי":"לא חשבונית"}</span>`:`<span class="pill warn">לא נקרא טוב</span>`,
+  const p=[!dupOf(x)&&(x.status==="מאושר"||x.status==="לבדיקה"&&!needChk(x))?"":x.status==="לא רלוונטי"?`<span class="pill">${x.kind==="income"?"הכנסה שלי":"לא חשבונית"}</span>`:`<span class="pill warn">${dupOf(x)?"כפולה":"לא נקרא טוב"}</span>`,
     x.morning_state==="נשלח"?`<span class="pill good">Morning ✓</span>`:x.morning_state==="שגיאה"?`<span class="pill bad">Morning ✗</span>`:"",
     x.sent_at?`<span class="pill good">לרו״ח ✓</span>`:"",(()=>{const e=expAll().syn.find(e=>e._inv.id===x.id);if(!e)return "";if(e._pay)return `<span class="pill">לא נספרת</span>`;const k=taxKind(e);return k==="רכב"?`<span class="pill">🚗 רכב</span>`:k==="לא מוכר"?`<span class="pill">לא מוכר</span>`:""})(),/⚠/.test(x.notes||"")?`<span class="pill bad">לבדוק</span>`:"",x.source==="ידני"?`<span class="pill">ידני</span>`:""].filter(Boolean).join(" ");
   return `<button type="button" class="row lb" data-inv="${esc(x.id)}"><span class="t">${esc(x.supplier||x.from_name||"ספק לא ידוע")}</span><span class="n">${x.amount!=null?ils(x.amount):"—"}</span><span class="s">${esc(s)}</span><span class="p">${p}</span></button>`;
@@ -4306,7 +4315,7 @@ function invView(){
    <div id="accBox">${accBox()}</div>
    <button class="btn ghost" type="button" id="accPastB" style="width:100%">➕ לצרף מתקופות קודמות${accRows(invMonth).length?` · ${accRows(invMonth).length} תשלומים בלי מסמך בקובץ`:""}</button>
    ${log?`<div class="note">✓ נשלח לרואת החשבון ב־${new Date(log.at).toLocaleDateString("he-IL")} (${log.n} מסמכים${log.to?" · "+esc(log.to):""})</div>`:""}
-   <div class="filters" role="group" aria-label="סינון">${[["all","המסמכים"],...(invToCheck().length?[["check","לא נקראו טוב"]]:[]),["no","לא רלוונטי"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===f}">${l}</button>`).join("")}${f==="all"&&all.length?`<button type="button" class="chipbtn" id="accAll">${pick.length?"ניקוי הבחירה":"לבחור הכל"}</button>`:""}</div>
+   <div class="filters" role="group" aria-label="סינון">${[["all","המסמכים"],...(invToCheck().length?[["check","לבדוק"]]:[]),["no","לא רלוונטי"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===f}">${l}</button>`).join("")}${f==="all"&&all.length?`<button type="button" class="chipbtn" id="accAll">${pick.length?"ניקוי הבחירה":"לבחור הכל"}</button>`:""}</div>
    <div class="list">${items.length?items.map(x=>`<div style="display:flex;border-top:1px solid var(--line)">${chk(x)}<div style="flex:1;min-width:0">${invRow(x)}</div></div>`).join(""):`<div class="empty">${f==="check"?"אין חשבוניות לבדיקה 👌":"אין כאן מסמכים."}</div>`}</div>
    ${carBox(S.tax)}
    <details class="ocl list" style="margin-top:10px"><summary><span class="ot" style="font-size:14px">אפשרויות נוספות</span><span class="os">קבצים נפרדים ו-Morning ▾</span></summary><div style="padding:0 12px 12px;display:grid;gap:8px">
@@ -4399,12 +4408,31 @@ const billsAll=()=>(data.app_settings||[]).filter(s=>String(s.key).startsWith("b
 const billsOpen=()=>billsAll().filter(b=>(b.status||"פתוח")==="פתוח");
 const billLate=b=>!!(b.due&&b.due<today()&&(b.status||"פתוח")==="פתוח");
 const safeUrl=u=>/^https?:\/\//i.test(String(u||"").trim())?String(u).trim():"";
+/* does he owe this now, in one line */
+function fineState(b){
+  const st=b.status||"פתוח",t=b.kind==="דוח",can=t&&!b.appeal&&b.appeal_due&&b.appeal_due>=today();
+  if(st==="שולם")return {c:"good",p:"שולם",t:"לא חייב",s:"שולם"};if(st==="בוטל")return {c:"good",p:"בוטל",t:"לא חייב",s:"בוטל"};
+  if(b.appeal==="ערעור התקבל")return {c:"good",p:"הערעור התקבל",t:"הערעור התקבל",s:"לא לשלם. אם כתוב במייל שהדוח בוטל, לסמן כבוטל."};
+  if(b.appeal==="ערעור הוגש")return {c:"warn",p:"בערעור",t:"בערעור, עוד אין תשובה",s:"לא לשלם עכשיו. תשלום סוגר את הערעור."};
+  if(b.appeal==="ערעור נדחה")return {c:"bad",p:"נדחה · לשלם",t:"הערעור נדחה, צריך לשלם",s:b.due?"המועד לתשלום: "+heDate(b.due):"לבדוק במכתב עד מתי."};
+  if(t&&b.photo_path&&!b.number)return {c:"warn",p:"לא נקרא",t:"הדוח עוד לא נקרא",s:"ללחוץ על קריאת התמונה."};
+  if(billLate(b))return {c:"bad",p:"באיחור",t:"חייב, והמועד עבר",s:`היה לתשלום עד ${heDate(b.due)}. ייתכן שנוספה תוספת פיגור, לבדוק את הסכום באתר.`};
+  return {c:can?"warn":"",p:can?"אפשר לערער":"לתשלום",t:"חייב",s:[b.due?"לתשלום עד "+heDate(b.due):"",can?"אפשר לערער עד "+heDate(b.appeal_due)+" בערך":""].filter(Boolean).join(". ")||"לא רשום מועד לתשלום."}}
+const FINE_AI="https://claude.ai/";
+function fineText(b){const L=[["מספר",b.number],["רשות",b.authority],["רכב",b.vehicle],["סכום",b.amount?b.amount+" ש״ח":""],["תאריך",b.issued?heDate(b.issued)+(b.time?" "+b.time:""):""],["מקום",b.place],["העבירה",b.offense],["לתשלום עד",b.due?heDate(b.due):""],["ערעור",[b.appeal,b.appeal_ref?"בקשה "+b.appeal_ref:""].filter(Boolean).join(" ")],["מייל אחרון",(b.mails||[])[0]?[b.mails[0].s,b.mails[0].t].filter(Boolean).join(": "):""]].filter(x=>x[1]).map(x=>x.join(": "));
+  return `דוח מהאפליקציה של אהרן מערכות:\n${[b.title,...L].filter(Boolean).join("\n")}\n\n${b.appeal==="ערעור הוגש"?"תבדוק מה מצב הערעור.":"תבדוק אם אני חייב, ואם כדאי לערער. אם כן, תכין את הערעור."} לא להגיש בלי אישור שלי.`}
+/* reads the photo of a ticket: fills only what is empty */
+async function fineRead(body){let d=null;try{const x=await sb.functions.invoke("invoices",{body:{action:"ticket",...body}});d=x.data}catch(e){}
+  if(!d||!d.ok)return {err:(d&&d.message)||"לא הצלחתי לקרוא את התמונה. אפשר למלא ביד."};const t=d.ticket||{};if(t.is_ticket===false)return {err:"זה לא נראה כמו דוח. אפשר למלא ביד."};
+  const dg=v=>String(v||"").replace(/\D/g,""),car=dg(t.vehicle)&&billsAll().map(b=>b.vehicle).find(v=>v&&dg(v)===dg(t.vehicle)),from=t.notice||t.issued,city=String(t.authority||"").replace(/^עיריית\s+/,"");
+  const dup=dg(t.number).length>5&&billsAll().find(b=>dg(b.number)===dg(t.number));
+  return {dup,un:t.unsure||[],f:{title:["דוח חניה "+city,t.place].filter(Boolean).join(" · ").trim(),number:t.number,vehicle:car||t.vehicle,amount:t.amount,issued:t.issued,due:t.due,pay_url:safeUrl(t.pay_url&&!/^http/i.test(t.pay_url)?"https://"+t.pay_url:t.pay_url),appeal_due:from?addDays(from,30):null,authority:t.authority,place:t.place,offense:t.offense,time:t.time}}}
+const b64Of=blob=>new Promise((ok,no)=>{const q=new FileReader();q.onload=()=>ok(String(q.result).split(",")[1]||"");q.onerror=no;q.readAsDataURL(blob)});
+const mailRow=m=>`<a class="fml" href="${esc(safeUrl(m.u)||"#")}" target="_blank" rel="noopener"><b>${esc(m.t||m.s)}</b><small>${esc([heDate(String(m.at||"").slice(0,10)),m.t?m.s:""].filter(Boolean).join(" · "))}</small></a>`;
 function billRow(b){
   const st=b.status||"פתוח",late=billLate(b);
-  const s=[b.number?"מס׳ "+b.number:"",b.vehicle,b.issued?heDate(b.issued):"",st==="פתוח"&&b.due?"לתשלום עד "+heDate(b.due):""].filter(Boolean).join(" · ");
-  const pill=st!=="פתוח"?`<span class="pill ${st==="שולם"?"good":""}">${esc(st)}</span>`
-    :b.appeal?`<span class="pill ${b.appeal==="ערעור התקבל"?"good":b.appeal==="ערעור נדחה"?"bad":"warn"}">${esc(b.appeal)}</span>`
-    :`<span class="pill ${late?"bad":""}">${late?"באיחור":"לתשלום"}</span>`;
+  const s=[b.vehicle,b.issued?heDate(b.issued):"",(b.mails||[]).length?"✉️ "+b.mails.length:""].filter(Boolean).join(" · ");
+  const F=fineState(b),pill=`<span class="pill ${F.c}">${esc(F.p)}</span>`;
   return `<button type="button" class="row" data-bill="${esc(b.id)}"><span class="t">${b.photo_path?"📷 ":""}${esc(b.title||"ללא שם")}</span><span class="n">${b.amount!=null&&b.amount!==""?ils(b.amount):""}</span><span class="s">${esc(s)}</span><span class="p">${pill}</span></button>`;
 }
 function billsView(){
@@ -4414,7 +4442,7 @@ function billsView(){
   const open=billsOpen(),sum=open.reduce((a,b)=>a+num(b.amount),0);
   const groups=BILL_KINDS.map(k=>[k,items.filter(b=>(BILL_KINDS.includes(b.kind)?b.kind:"אחר")===k)]);
   const names={"דוח":"דוחות","חשבונית":"חשבוניות","רכב וטסט":"רכב וטסט","אחר":"אחר"};
-  return `<div class="bar"><h2 style="flex:1">לתשלום</h2><button class="btn" type="button" data-bill="">+ חדש</button></div>
+  return `<div class="bar"><h2 style="flex:1">לתשלום</h2><button class="btn" type="button" data-bill="">📷 דוח חדש</button></div>
    <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <div class="tile ${sum?"warn":"good"}"><span>פתוח לתשלום</span><b>${ils(sum)}</b><span>${open.length} פריטים</span></div>
     <div class="tile ${open.some(billLate)?"bad":""}"><span>באיחור</span><b>${open.filter(billLate).length}</b><span>עבר המועד</span></div>
@@ -4422,7 +4450,7 @@ function billsView(){
    <div class="filters" role="group" aria-label="סינון">${[["open","פתוחים"],["closed","שולמו / בוטלו"],["all","הכל"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===f}">${l}</button>`).join("")}</div>
    ${items.length?groups.filter(([,r])=>r.length).map(([k,r])=>`<div class="sechead" style="margin-top:6px"><h3 class="subh" style="margin:0">${names[k]} (${r.length})</h3><button class="btn ghost" type="button" data-bill="" data-kind="${k}">+ ${k}</button></div><div class="list">${r.map(billRow).join("")}</div>`).join("")
      :`<div class="list"><div class="empty">${f==="open"?"אין שום דבר פתוח לתשלום 👌":"אין פריטים."}</div></div>`}
-   <div class="note">לחיצה על שורה פותחת את התמונה, קישור לתשלום ומצב הערעור. אפשר לצלם דוח, חשבונית או טסט ולהוסיף עם "+ חדש".</div>`;
+   ${(()=>{const L=kvGet("fines_mail")||[];return L.length?`<details class="ocl list"><summary><span class="ot">מיילים מהעיריות (${L.length})</span><span class="os">לא מצאתי לאיזה דוח הם שייכים ▾</span></summary>${L.map(mailRow).join("")}</details>`:""})()}`;
 }
 function billSheet(id,kind,edit){
   const x=id?billsAll().find(b=>b.id===id):{kind:kind||"דוח",status:"פתוח",appeal:""};if(!x)return;
@@ -4437,12 +4465,15 @@ function billSheet(id,kind,edit){
     const apCls=x.appeal==="ערעור התקבל"?"good":x.appeal==="ערעור נדחה"?"bad":"warn";
     const R=(l,v)=>v?`<div class="brow"><span>${l}</span><b>${v}</b></div>`:"";
     el.innerHTML=`<form id="edit" novalidate><h3>${esc(x.title||"ללא שם")}</h3>
-     <div class="bhead"><b class="bamt">${x.amount!=null&&x.amount!==""?ils(x.amount):""}</b>${pill}</div>
-     ${photo}
-     ${pay&&st==="פתוח"?`<a class="blink pay" href="${esc(pay)}" target="_blank" rel="noopener"><span>💳 לתשלום באתר</span><span>›</span></a>`:""}
+     ${(()=>{const F=fineState(x);return `<div class="bbox ${F.c}"><div class="bhead" style="margin:0"><b>${esc(F.t)}</b><b class="bamt">${x.amount!=null&&x.amount!==""?ils(x.amount):""}</b></div><span>${esc(F.s)}</span>${x.appeal_ref?`<span>בקשה מס׳ ${esc(x.appeal_ref)}${x.appeal_date?" · הוגש ב־"+heDate(x.appeal_date):""}</span>`:""}</div>`})()}
+     ${x.kind==="דוח"&&x.photo_path&&!x.number?`<button class="btn" type="button" id="billScan">קריאת התמונה</button>`:""}
+     ${x.appeal==="ערעור התקבל"&&st==="פתוח"?`<button class="btn" type="button" id="billCancel">הדוח בוטל, לסגור</button>`:""}
+     ${x.kind==="דוח"?`<a class="blink" id="billAI" href="${esc(safeUrl(kvGet("fines_chat"))||FINE_AI)}" target="_blank" rel="noopener"><span>${x.appeal==="ערעור הוגש"?"בדיקת הערעור עם Claude":"ערעור ובדיקה עם Claude"}</span><span>›</span></a>`:""}
+     ${pay&&st==="פתוח"&&x.appeal!=="ערעור הוגש"?`<a class="blink pay" href="${esc(pay)}" target="_blank" rel="noopener"><span>💳 לתשלום באתר</span><span>›</span></a>`:""}
      ${apu?`<a class="blink" href="${esc(apu)}" target="_blank" rel="noopener"><span>📄 בדיקת מצב הערעור</span><span>›</span></a>`:""}
-     ${x.appeal?`<div class="bbox ${apCls}"><b>${esc(x.appeal)}</b>${[x.appeal_ref?"בקשה מס׳ "+esc(x.appeal_ref):"",x.appeal_date?"הוגש ב־"+heDate(x.appeal_date):"",x.appeal==="להגיש ערעור"&&x.appeal_due?"להגיש עד "+heDate(x.appeal_due):""].filter(Boolean).map(t=>`<span>${t}</span>`).join("")}</div>`:""}
-     <div class="list">${R("סוג",esc(x.kind||""))}${R("מספר",x.number?`<span dir="ltr">${esc(x.number)}</span>`:"")}${R("רכב",esc(x.vehicle||""))}${R("תאריך",x.issued?heDate(x.issued):"")}${R("לתשלום עד",x.due?heDate(x.due):"")}</div>
+     ${(x.mails||[]).length?`<div class="list"><div class="grp"><span>מיילים מהעירייה</span></div>${x.mails.map(mailRow).join("")}</div>`:""}
+     ${photo}
+     <div class="list">${R("סוג",esc(x.kind||""))}${R("מספר",x.number?`<span dir="ltr">${esc(x.number)}</span>`:"")}${R("רכב",esc(x.vehicle||""))}${R("תאריך",x.issued?heDate(x.issued)+(x.time?" · "+esc(x.time):""):"")}${R("העבירה",esc(x.offense||""))}${R("לתשלום עד",x.due?heDate(x.due):"")}</div>
      ${x.notes?`<div class="note" style="white-space:pre-wrap">${esc(x.notes)}</div>`:""}
      ${!x.photo_path?`<div class="note">אין עדיין תמונה. אפשר לצלם דרך "עריכה".</div>`:""}
      <div class="actions">${st==="פתוח"?`<button class="btn" type="button" id="billPaid">✓ שולם</button>`:`<button class="btn ghost" type="button" id="billReopen">החזרה לפתוח</button>`}<button class="btn ghost" type="button" id="billEdit">✏️ עריכה</button><button class="btn ghost" type="button" data-close>סגירה</button></div></form>`;
@@ -4451,6 +4482,11 @@ function billSheet(id,kind,edit){
       if(e.target===el||e.target.closest("[data-close]")){el.hidden=true;return}
       if(e.target.closest("#billPhoto")){openPhoto();return}
       if(e.target.closest("#billEdit")){billSheet(id,null,true);return}
+      if(e.target.closest("#billAI")){try{navigator.clipboard.writeText(fineText(x))}catch(q){}toast("הפרטים הועתקו. להדביק בצ׳אט");return}
+      if(e.target.closest("#billCancel")){await save({...x,status:"בוטל"},"נסגר ✓");return}
+      const sc=e.target.closest("#billScan");if(sc){sc.disabled=true;sc.textContent="קורא…";const q=await fineRead({path:x.photo_path});if(q.err){toast(q.err);sc.disabled=false;sc.textContent="קריאת התמונה";return}
+        const o={...x};Object.entries(q.f).forEach(([k,v])=>{if(v!=null&&v!==""&&(o[k]==null||o[k]===""))o[k]=v});if(q.f.title&&!q.dup)o.title=q.f.title;
+        if(await save(o,q.dup&&q.dup.id!==id?"נקרא. שים לב: הדוח הזה כבר רשום":"הדוח נקרא ✓"))billSheet(id);return}
       if(e.target.closest("#billPaid")){await save({...x,status:"שולם"},"✓ סומן כשולם");return}
       if(e.target.closest("#billReopen")){await save({...x,status:"פתוח"},"הוחזר לפתוח");return}
     };
@@ -4468,15 +4504,21 @@ function billSheet(id,kind,edit){
   const G=k=>fld(F.find(a=>a[0]===k));
   el.innerHTML=`<form id="edit" novalidate class="bform"><h3>${id?"עריכה: "+esc(x.title||""):"חדש: "+esc(x.kind||"")}</h3>
    ${photo}
-   <label class="btn ghost bpick">📷 ${x.photo_path?"החלפת תמונה":"צילום / העלאת תמונה"}<input type="file" accept="image/*" id="billFile" hidden></label>
+   <label class="btn ${id?"ghost":""} bpick">📷 ${x.photo_path?"החלפת תמונה":"צילום הדוח"}<input type="file" accept="image/*" id="billFile" hidden></label>
    <div id="billPick" class="note" hidden></div>
-   <div class="pair">${G("kind")}${G("status")}</div>${G("title")}<div class="pair">${G("number")}${G("amount")}</div>${G("vehicle")}${G("issued")}${G("due")}${G("pay_url")}
-   <h4 class="sec">ערעור</h4>${G("appeal")}${G("appeal_ref")}${G("appeal_date")}${G("appeal_due")}${G("appeal_url")}${G("notes")}
+   <div class="pair">${G("kind")}${G("status")}</div>${G("title")}<div class="pair">${G("number")}${G("amount")}</div>${G("vehicle")}<div class="pair">${G("issued")}${G("due")}</div>
+   <details class="ocl" ${x.appeal?"open":""}><summary><span class="ot" style="font-size:15px">ערעור, קישורים והערות</span><span class="os">לא חובה ▾</span></summary>${G("appeal")}<div class="pair">${G("appeal_ref")}${G("appeal_date")}</div>${G("appeal_due")}${G("appeal_url")}${G("pay_url")}${G("notes")}</details>
    <div class="actions"><button class="btn" type="submit">שמירה</button><button class="btn ghost" type="button" data-close>סגירה</button>${id?`<button class="btn danger" type="button" data-del>מחיקה</button>`:""}</div></form>`;
   el.hidden=false;loadThumbs(el);
   const form=$("#edit");let file=null;
   form.addEventListener("input",()=>{form.dataset.dirty="1"});
-  $("#billFile").onchange=()=>{file=$("#billFile").files[0]||null;const n=$("#billPick");n.hidden=!file;n.textContent=file?"✓ תמונה נבחרה. היא תישמר בלחיצה על שמירה.":"";if(file)form.dataset.dirty="1"};
+  const extra={};$("#billFile").onchange=async()=>{file=$("#billFile").files[0]||null;const n=$("#billPick");n.hidden=!file;n.textContent="";if(!file)return;form.dataset.dirty="1";
+    if(form.elements.kind.value!=="דוח"){n.textContent="✓ התמונה תישמר בלחיצה על שמירה.";return}
+    const mine=file;n.textContent="קורא את הדוח…";let q;try{q=await fineRead({mime:"image/jpeg",data:await b64Of(await compress(file,2000,.85))})}catch(e){q={err:"לא הצלחתי לקרוא את התמונה. אפשר למלא ביד."}}
+    if(!form.isConnected||file!==mine)return;if(q.err){n.textContent=q.err;return}
+    let c=0;Object.entries(q.f).forEach(([k,v])=>{if(v==null||v==="")return;const el=form.elements[k];if(!el){extra[k]=v;return}if(!el.value.trim()){el.value=v;c++}});
+    const F=fineState({kind:"דוח",status:"פתוח",number:form.elements.number.value,due:form.elements.due.value,appeal:form.elements.appeal.value,appeal_due:form.elements.appeal_due.value});
+    n.textContent=(q.dup&&q.dup.id!==id?`שים לב: דוח ${q.dup.number} כבר רשום אצלך. `:"")+`מילאתי ${c} שדות, לבדוק מול התמונה. ${F.t}. ${F.s}`};
   const done=async msg=>{toast(msg);form.dataset.dirty="";el.hidden=true;await loadAll()};
   el.onclick=async e=>{
     if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true;return}
@@ -4486,7 +4528,7 @@ function billSheet(id,kind,edit){
       else{del.dataset.sure=1;del.textContent="ללחוץ שוב למחיקה"}}
   };
   form.onsubmit=async e=>{e.preventDefault();
-    const b={};for(const [k,,t] of F){let v=form.elements[k].value.trim();if(t==="num")v=v===""?null:Number(v);else if(t==="select")v=v||"";else v=v||null;b[k]=v}
+    const {id:_o,...keep}=(id&&billsAll().find(z=>z.id===id))||{},b={...keep,...extra};for(const [k,,t] of F){let v=form.elements[k].value.trim();if(t==="num")v=v===""?null:Number(v);else if(t==="select")v=v||"";else v=v||null;b[k]=v}
     if(!b.title){toast("צריך שם או תיאור");form.elements.title.focus();return}
     const btn=form.querySelector("[type=submit]");btn.disabled=true;
     try{
@@ -4517,6 +4559,7 @@ function invSheet(id){
   const el=$("#sheet");
   el.innerHTML=`<form id="edit" novalidate><h3>${esc(x.supplier||"חשבונית")}</h3>
    ${x.subject?`<div class="note">מהמייל: ${esc(x.from_name||x.from_email||"")} · ${esc(x.subject)}</div>`:""}
+   ${dupOf(x)?`<div class="bbox warn"><b>נראית כפולה</b><span>אותו מסמך כבר קיים ${dupFrom(dupOf(x))}, מתאריך ${heDate(dupOf(x).doc_date)}, ${ils2(dupOf(x).amount)}. כרגע הוא נספר פעמיים.</span><button class="btn" type="button" id="invDup" style="margin-top:6px">לא לספור את זו</button><button class="btn ghost" type="button" id="invNoDup">זה מסמך אחר</button></div>`:""}
    ${x.kind!=="expense"?`<div class="note">ה-AI סימן את זה כ${x.kind==="income"?"מסמך שאתה הוצאת (הכנסה)":"לא חשבונית"}. אם זו כן הוצאה – לחץ "אישור".</div>`:""}
    ${x.morning_err?`<div class="note">Morning: ${esc(x.morning_err)}</div>`:""}
    ${x.status==="לבדיקה"&&x.doc_date&&(x.doc_date>addDays(today(),1)||x.doc_date<addDays(String(x.received_at||x.created_at||today()).slice(0,10),-200))?`<div class="note" style="color:var(--bad)">⚠ התאריך שנקרא הוא ${heDate(x.doc_date)}. כדאי להשוות למסמך.</div>`:""}
@@ -4537,6 +4580,8 @@ function invSheet(id){
     if(e.target===el||e.target.closest("[data-close]")){if(sheetMayClose())el.hidden=true;return}
     if(e.target.closest("#invFileOpen")){invOpenFile(x);return}
     if(sheetDirty()&&e.target.closest("#invNo,#invAi,#invOneM")){toast("יש שינויים שלא נשמרו. קודם לוחצים שמירה.");return}
+    if(e.target.closest("#invDup")){const y=dupOf(x);if(y&&await dupDrop(x,y)){el.hidden=true;toast("לא נספרת פעמיים ✓")}return}
+    if(e.target.closest("#invNoDup")){if(await kvSet("nodup:"+x.id,1)){el.hidden=true;render();toast("נשמר ✓")}return}
     if(e.target.closest("#invNo")){await upd(x.status==="לא רלוונטי"?{status:"לבדיקה",kind:"expense"}:{status:"לא רלוונטי"},"עודכן");return}
     if(e.target.closest("#invAi")){const b=e.target.closest("#invAi");b.disabled=true;b.textContent="קורא…";
       const {data:r,error}=await sb.functions.invoke("invoices",{body:{action:"reread",id}});toast(error||!r?.ok?"לא הצלחתי לקרוא":"עודכן מהמסמך");el.hidden=true;await loadAll();return}
@@ -4562,8 +4607,8 @@ function barMsg(msg,label,fn,keep){document.querySelectorAll(".undo").forEach(x=
 /* after a quick photo: filed by itself when it was read well, opened only when something is missing */
 function invQuick(x){
   const v=(data.invoices||[]).find(i=>i.id===x.id)||x,open=()=>{if($("#sheet").hidden||sheetMayClose())invSheet(v.id)};
-  const twin=v.doc_number&&(data.invoices||[]).find(i=>i.id!==v.id&&i.doc_number===v.doc_number&&Math.abs(num(i.amount)-num(v.amount))<.01&&i.status!=="לא רלוונטי");
-  if(twin){barMsg(`נראה שהחשבונית הזו כבר קיימת: ${v.supplier||""} ${v.doc_number}`,"פתיחה",open,true);return}
+  const twin=dupOf(v);
+  if(twin){dupDrop(v,twin).then(ok=>{if(ok)barMsg(`כבר קיימת ${dupFrom(twin)}: ${twin.supplier||""} ${twin.doc_number}. לא נספרה פעמיים`,"לספור בכל זאת",()=>dupKeep(v),true)});return}
   if(!v.supplier||v.amount==null||!v.doc_date||v.kind!=="expense"||needChk(v)){if(!$("#sheet").hidden){barMsg("חסר פרט בחשבונית שצולמה","השלמה",open,true);return}barMsg("");invSheet(v.id);toast("חסר פרט. להשלים ולשמור.");return}
   const e=expAll().syn.find(q=>q._inv.id===v.id),c=e&&ECAT.find(k=>k[0]===expCat(e)),p=v.month?pStart(v.month):"";
   barMsg(["✓ "+v.supplier,ils(v.amount),c?c[2]:"",p&&p!==vatDueP()?pLabel(p):""].filter(Boolean).join(" · "),"פתיחה",open)}
@@ -4589,7 +4634,7 @@ async function invUpload(file,quick,qid){
     const {error}=await sb.storage.from("invoices").upload(path,blob,{contentType:mime,upsert:false});if(error)throw error;
     const {data:r,error:e2}=await sb.functions.invoke("invoices",{body:{action:"manual",path,mime,file_name:file.name}});
     if(e2||!r?.ok)throw new Error(r?.message||"");
-    upEnd(true);await loadAll();if(quick&&r.invoice){invQuick(r.invoice);return}if(quick)barMsg("");if(r.invoice){invMonth=pStart(r.invoice.month||invMonth||ymNow());render();if($("#sheet").hidden)invSheet(r.invoice.id);else barMsg("החשבונית נקראה","פתיחה",()=>{if(sheetMayClose())invSheet(r.invoice.id)},true)}
+    upEnd(true);await loadAll();if(quick&&r.invoice){invQuick(r.invoice);return}if(quick)barMsg("");if(r.invoice&&dupOf((data.invoices||[]).find(i=>i.id===r.invoice.id)||r.invoice)){invQuick(r.invoice);return}if(r.invoice){invMonth=pStart(r.invoice.month||invMonth||ymNow());render();if($("#sheet").hidden)invSheet(r.invoice.id);else barMsg("החשבונית נקראה","פתיחה",()=>{if(sheetMayClose())invSheet(r.invoice.id)},true)}
   }catch(e){if(quick){if(upMem.has(qid)){barMsg("");upEnd(false)}else barMsg("החשבונית עלתה ✓")}else toast("ההעלאה נכשלה. נסה שוב.")}
 }
 async function invSetAccountant(){
@@ -4795,7 +4840,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v162";
+const APP_VER="aharon-app-v163";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
