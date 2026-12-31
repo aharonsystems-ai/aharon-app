@@ -275,6 +275,9 @@ body.kb nav,body.kb .fab{display:none}
 .jaddr{color:var(--muted);font-size:14px}
 .jacts .btn.waze{margin:0}
 .jacts{display:flex;gap:8px;flex-wrap:wrap}.jacts>*{flex:1;text-align:center;text-decoration:none;min-width:90px}
+.clq{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}.clq>*{border:0;background:none;font:600 14px/1.25 var(--body);color:var(--accent);text-decoration:none;min-height:46px;display:grid;place-items:center;text-align:center;padding:0 2px;cursor:pointer}.clq>*+*{border-inline-start:1px solid var(--line)}
+.ow{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}.owt{display:flex;justify-content:space-between;align-items:baseline;padding:13px 16px 11px;font-weight:600}.owt b{font:800 24px/1.1 var(--display);color:var(--bad)}.owh{display:flex;justify-content:space-between;gap:10px;background:var(--bg);border-top:1px solid var(--line);padding:7px 16px;font-size:13.5px;color:var(--muted)}.owh b{color:var(--fg)}
+.owl{display:flex;align-items:center;border-top:1px solid var(--line)}.owl>button:first-child{flex:1;min-width:0;border:0;background:none;font:inherit;color:inherit;text-align:right;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;padding:11px 16px;cursor:pointer}.owl b{font-weight:600;font-size:16px;overflow-wrap:anywhere}.owl span{font:700 16px var(--display)}.owl small{grid-column:1/-1;color:var(--muted);font-size:13.5px}.owa{flex:none;margin-inline-end:12px;border:0;border-radius:10px;background:var(--chip);color:var(--accent);font:600 14px var(--body);min-height:40px;padding:0 12px;cursor:pointer}
 .jquick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}.jquick>*{text-align:center;cursor:pointer;margin:0}
 .jquick:has(> :nth-child(2):last-child){grid-template-columns:1fr 1fr}
 .today{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%);border-radius:18px;padding:12px}
@@ -1669,8 +1672,21 @@ function clientSites(cn){
   const auto=x=>{if(x.j){const pr=projOfJob(x.j);if(pr)return siteOf({p:pr})}const [p,a]=siteWhere(x);return a&&p&&(adr.get(p)||new Set()).size>1?a:p||a||""};
   const siteOf=x=>own[siteId(x)]||n[siteKey(cn,x)]||auto(x);
   const m=new Map();its.forEach(x=>{const k=siteOf(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});
-  return {list:[...m].map(([name,items])=>({name,items,at:items.map(x=>x.at).sort().pop()||"",owed:items.reduce((t,x)=>t+(x.j&&counts(x.j)?owedOf(x.j):0),0)})).sort((a,b)=>!a.name-!b.name||b.at.localeCompare(a.at)),orph:all.filter(x=>x.d)}}
+  return {list:[...m].map(([name,items])=>({name,items,at:items.map(x=>x.at).sort().pop()||"",owed:items.reduce((t,x)=>t+(x.j&&counts(x.j)?jobDue(x.j):0),0)})).sort((a,b)=>!a.name-!b.name||b.at.localeCompare(a.at)),orph:all.filter(x=>x.d)}}
 const SITE0="בלי משרד";
+const jobDue=j=>{const d=invMatches().get(j.id)||invOpenOf(j);return d?num(d.amount):Math.max(0,owedOf(j))};
+/* a square only for a place he comes back to, or one with something open. A place he was at once is a line in the list */
+const siteOpen=o=>o.owed>0||o.items.some(x=>x.p&&x.p.status!=="הסתיים");
+const siteTile=o=>!!o.name&&(o.items.length>1||siteOpen(o));
+/* where the debt comes from: invoices waiting for payment, and money with no invoice */
+function owedCard(cn){
+  const c=owedParts().clients.find(x=>x.name===cn);if(!c||!(c.sum>0))return "";
+  const M=invMatches(),jobOf=d=>data.jobs.find(j=>j.morning_doc_id===d.id&&counts(j))||data.jobs.find(j=>M.get(j.id)===d),where=j=>j.place||String(j.work||"").replace(/^[•\s]+/,"").split("\n")[0].slice(0,40)||j.kind||"עבודה";
+  const line=(at,t,sm,n,act)=>`<div class="owl"><button type="button" ${at}><b>${esc(t)}</b><span>${ils(n)}</span><small>${esc(sm)}</small></button>${act||""}</div>`;
+  const inv=c.items.filter(i=>i.kind==="inv").map(({x,amount})=>{const j=jobOf(x);return line(j?`data-open-job="${esc(j.id)}"`:`data-orph="${esc(x.id)}"`,j?where(j):String(x.description||"").replace(/^[•\s]+/,"").slice(0,50)||x.type_name||"חשבונית",`${x.type===300?"חשבון עסקה":"חשבונית"} ${x.number||""} · ${heDate(x.doc_date)}`,amount,`<button type="button" class="owa" data-rcpt="${esc(x.id)}">שילם</button>`)});
+  const no=c.items.filter(i=>i.kind!=="inv").map(({kind,x,amount})=>kind==="job"?line(`data-open-job="${esc(x.id)}"`,where(x),["עבודה",x.date?heDate(x.date):"","לפני מע״מ"].filter(Boolean).join(" · "),amount,`<button type="button" class="owa" data-jpaid="${esc(x.id)}">שילם</button>`):line(`data-edit="debts" data-id="${esc(x.id)}"`,String(x.notes||"").split("\n")[0].slice(0,50)||"חוב שרשום בחובות",[x.cat,x.due?"לתשלום "+heDate(x.due):"",x.sheet_key?"מהגיליון":""].filter(Boolean).join(" · ")||"בלי עבודה מקושרת",amount));
+  const sum=k=>c.items.filter(i=>(i.kind==="inv")===k).reduce((t,i)=>t+i.amount,0),sec=(t,n,a)=>a.length?`<div class="owh"><span>${t}</span><b>${ils(n)}</b></div>${a.join("")}`:"";
+  return `<section class="ow" aria-label="חייב לי"><div class="owt"><span>חייב לי</span><b>${ils(c.sum)}</b></div>${sec("יצאה חשבונית, מחכה לתשלום",sum(true),inv)}${sec("בלי חשבונית",sum(false),no)}</section>`}
 function siteTiles(L){return `<div class="tiles">${L.map(o=>{const a=[...new Set(o.items.map(x=>siteWhere(x)[1]).filter(v=>v&&v!==o.name))][0]||"",k=o.items.length;
   return `<button type="button" class="tile" data-sub="site:${esc(o.name)}" style="align-content:start;min-height:104px"><b style="font-size:16px;line-height:1.25;overflow-wrap:anywhere">${esc(o.name||SITE0)}</b>${a?`<span>${esc(a)}</span>`:""}<span>${[k===1?"עבודה אחת":k+" עבודות",o.at?heDate(o.at):""].filter(Boolean).join(" · ")}</span>${o.owed>0?`<span style="color:var(--bad);font-weight:700">חייב ${ils(o.owed)}</span>`:""}</button>`}).join("")}</div>`}
 function sitePage(){
@@ -1699,17 +1715,18 @@ function siteSheet(move){
 function clientPage(){
   const c=clientsAll().find(x=>x.name===curClient),ps=workItems("proj",curClient),js=workItems("work",curClient),nd=clDocs(curClient).length,M=c?clientMoney(c):{owed:0},dr=clientDrafts(curClient).filter(d=>!d.job);
   const wa=c&&waPhone(c.phone),pend=js.filter(x=>x.j&&x.j.bill_later&&!x.j.morning_doc_id);
-  return `<div class="bar"><h2 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(curClient)}</h2>${M.owed>0?`<span class="pill bad">חייב ${ils(M.owed)}</span>`:""}</div>
-  <div class="bar"><button class="btn ghost" type="button" data-sub="docs" style="flex:1">📄 כל המסמכים (${nd})</button><button class="btn ghost" type="button" data-sub="card" style="flex:1">👤 פרטי לקוח</button></div>
-  ${c&&c.phone?`<div class="bar"><a class="btn ghost" href="tel:${esc(String(c.phone).replace(/[^\d+]/g,""))}" style="flex:1;text-align:center">📞 חיוג</a>${wa?`<a class="btn wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">WhatsApp</a>`:""}</div>`:""}
-  <div class="bar"><button class="btn" type="button" data-addfor="jobs" style="flex:1;padding-inline:6px">+ עבודה</button><button class="btn" type="button" data-newquote="${esc(curClient)}" style="flex:1;padding-inline:6px">+ הצעת מחיר</button><button class="btn ghost" type="button" data-addfor="projects" style="flex:1;padding-inline:6px">+ פרויקט</button></div>
+  const T=clientSites(curClient),tl=T.list.filter(siteTile),inT=new Set(tl.flatMap(o=>o.items)),rest=T.list.flatMap(o=>o.items).filter(x=>!inT.has(x)).sort((a,b)=>b.at.localeCompare(a.at)),fold=(t,b)=>`<details class="ocl list"><summary><span class="ot">${t}</span><span class="os">לחץ לפתיחה ▾</span></summary>${b}</details>`,
+    rows=rest.map(x=>x.p?workRow(x,true):jobRowC(x.j)).join("");
+  return `<div class="bar"><h2 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(curClient)}</h2></div>
+  <div class="clq">${c&&c.phone?`<a href="tel:${esc(String(c.phone).replace(/[^\d+]/g,""))}">חיוג</a>${wa?`<a href="https://wa.me/${wa}" target="_blank" rel="noopener">וואטסאפ</a>`:""}`:""}<button type="button" data-sub="docs">מסמכים (${nd})</button><button type="button" data-sub="card">פרטים</button></div>
+  <div class="bar"><button class="btn" type="button" data-addfor="jobs" style="flex:1;padding-inline:6px">+ עבודה</button><button class="btn ghost" type="button" data-newquote="${esc(curClient)}" style="flex:1;padding-inline:6px">+ הצעת מחיר</button><button class="btn ghost" type="button" data-addfor="projects" style="flex:1;padding-inline:6px">+ פרויקט</button></div>
+  ${owedCard(curClient)}
   ${pend.length?`<button class="btn ghost" type="button" data-multi="${esc(curClient)}" style="width:100%">🧾 חשבונית מרוכזת ל־${pend.length} עבודות</button>`:""}
   ${dr.length?`<h2>📝 טיוטות מ-Morning (${dr.length})</h2><div class="list">${dr.map(d=>draftRow(d)).join("")}</div>`:""}
-  ${(()=>{const T=clientSites(curClient),many=T.list.length>1,body=`${ps.length?`<h2>📐 פרויקטים (${ps.length})</h2><div class="list">${ps.map(x=>workRow(x,true)).join("")}</div>`:""}
-  ${js.some(x=>x.d)?`<div class="note" style="margin:0">🧾 חשבונית שאין לה עבודה מופיעה כאן לבד. לחיצה מקשרת אותה לעבודה.</div>`:""}
-  <h2>🔧 עבודות (${js.length})</h2><div class="list">${js.length?js.map(x=>x.d?orphRow(x.d,true):jobRowC(x.j)).join(""):`<div class="empty">אין עבודות ללקוח הזה.</div>`}</div>`;
-    return many?`<div class="sechead"><h2>משרדים (${T.list.length})</h2></div>${siteTiles(T.list)}${T.orph.length?`<h2>חשבוניות בלי עבודה (${T.orph.length})</h2><div class="list">${T.orph.map(x=>orphRow(x.d,true)).join("")}</div>`:""}<details class="ocl list"><summary><span class="ot">כל העבודות ביחד</span><span class="os">לחץ לפתיחה ▾</span></summary><div style="padding:10px;display:grid;gap:10px">${body}</div></details>`
-      :body+(ps.length+js.filter(x=>x.j).length>1?`<button class="btn ghost" type="button" data-sitemv style="width:100%">חלוקה למשרדים</button>`:"")})()}`}
+  ${tl.length?`<h2>מקומות</h2>${siteTiles(tl)}`:""}
+  ${rest.length?(tl.length?fold(`עבודות נוספות (${rest.length})`,rows):`<h2>עבודות (${rest.length})</h2><div class="list">${rows}</div>`):tl.length?"":`<h2>עבודות</h2><div class="list"><div class="empty">אין עבודות ללקוח הזה.</div></div>`}
+  ${T.orph.length?fold(`חשבוניות בלי עבודה (${T.orph.length})`,T.orph.map(x=>orphRow(x.d,true)).join("")):""}
+  ${ps.length+js.filter(x=>x.j).length>1?`<button class="btn ghost" type="button" data-sitemv style="width:100%">חלוקה למקומות</button>`:""}`}
 // inside a client the row is named by the place, not by the client's name again
 function jobRowC(j){const t=j.place||j.kind||"עבודה",h=row("jobs",{...j,place:j.place?"":j.place});return h.replace(/<span class="t">[^<]*<\/span>/,()=>`<span class="t">${esc(t)}</span>`)}
 function clientDocs(){
@@ -4770,7 +4787,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v159";
+const APP_VER="aharon-app-v160";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
