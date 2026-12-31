@@ -183,7 +183,7 @@ nav button[aria-current=page]{color:var(--accent)}
 .bhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .bamt{font:700 30px var(--display);font-variant-numeric:tabular-nums}
 .blink{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;border-radius:14px;background:var(--chip);color:var(--accent);font:700 16px var(--body);text-decoration:none;border:1px solid var(--line)}
-.hfoot{display:flex;justify-content:center;gap:10px;margin:-5px 0 0}.hfoot button{background:none;border:0;color:var(--muted);font:600 13.5px/20px var(--body);padding:5px 12px;position:relative;cursor:pointer}.hfoot button::after{content:"";position:absolute;inset:-8px 0}.hfoot button:first-child{color:var(--accent)}.hfoot b{display:inline-block;min-width:19px;margin-inline-start:6px;padding:0 5px;border-radius:10px;background:var(--warn);color:var(--bg);font-size:12px;line-height:19px}
+.hfoot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:9px}.hfoot button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:38px;border:0;border-radius:13px;position:relative;background:var(--card);box-shadow:0 2px 8px rgba(20,35,80,.07);color:var(--fg);font:600 14px/1 var(--body);padding:0 4px;cursor:pointer;white-space:nowrap}.hfoot button:last-child{color:var(--muted)}.hfoot button::after{content:"";position:absolute;inset:-4px 0}.hfoot b{min-width:19px;padding:0 5px;border-radius:10px;background:var(--warn);color:#fff;font-size:12px;line-height:19px;text-align:center}.hfoot b.bad{background:var(--bad)}
 .dpg{display:grid;gap:10px}.dpg button{display:block;width:100%;min-height:120px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--chip);color:var(--muted);cursor:pointer;font:500 14px var(--body)}.dpg img{display:block;width:100%;height:auto}
 .dfl{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.dfl:first-child{border-top:0}.dfl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .blink.pay{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -450,7 +450,7 @@ ICON.projects='<path d="M3 5h7v14H3zM14 5h7v6h-7zM14 15h7v4h-7z"/>';
 ICON.clients='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>';
 ICON.work='<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>';
 const TABS=[["home","בית"],["jobs","עבודות"],["clients","לקוחות"],["stock","מלאי"],["tasks","משימות"],["debts","חובות"],["expenses","הוצאות"]];
-const VIEW_LABELS={home:"בית",jobs:"עבודות ופרויקטים",clients:"לקוחות",projects:"פרויקטים",quotes:"הצעות מחיר",stock:"מלאי",tasks:"משימות",debts:"חובות",expenses:"הוצאות",work:"עבודה",bills:"לתשלום",mydocs:"המסמכים שלי"};
+const VIEW_LABELS={home:"בית",jobs:"עבודות ופרויקטים",clients:"לקוחות",projects:"פרויקטים",quotes:"הצעות מחיר",stock:"מלאי",tasks:"משימות",debts:"חובות",expenses:"הוצאות",work:"עבודה",bills:"לתשלום",tickets:"דוחות",mydocs:"המסמכים שלי"};
 const PT={cam:{l:"מצלמה",c:"#1747b8",s:"C"},net:{l:"נק׳ רשת",c:"#11845b",s:"N"},wifi:{l:"WiFi",c:"#7b3fc4",s:"W"},audio:{l:"אודיו",c:"#d9730d",s:"A"},other:{l:"אחר",c:"#5d6b85",s:"•"}};
 const OWED="חייבים לי", isOwed=d=>d.dir===OWED;
 const TAX=["ביטוח לאומי","מס הכנסה",'מע"מ'];
@@ -1030,7 +1030,8 @@ function render(){
   if(tab==="finance"){m.innerHTML=financeView();return}
   if(tab==="marketing"){m.innerHTML=marketingView();return}
   if(tab==="quotes"){m.innerHTML=quotesView();swHintOnce();return}
-  if(tab==="bills"){m.innerHTML=billsView();loadThumbs(m);return}
+  if(tab==="tickets"){m.innerHTML=ticketsView();return}
+  if(tab==="bills"){m.innerHTML=payView();return}
   if(tab==="mydocs"){m.innerHTML=myDocsView();docsKeep();return}
   if(tab==="invoices"){m.innerHTML=invView();const f=$("#invFile");if(f)f.onchange=()=>invUpload(f.files[0]);return}
   if(tab==="clients"){if(curClient){opened(curClient);m.innerHTML=curSub==="card"?clientView():curSub==="docs"?clientDocs():curSub.startsWith("site:")?sitePage():clientPage();pullDrafts();return}m.innerHTML=clientsView();const s=$("#q");if(s){s.value=q;s.oninput=()=>{q=s.value.trim();$("#clist").innerHTML=clientTiles()}}return}
@@ -1148,7 +1149,9 @@ function home(){
    ${sq('data-go="jobs" data-f="unknown"',"❓ לסמן",unknown.length,"תשלום לא ידוע",unknown.length?"warn":"")}
    ${sq('data-go="debts" data-f="open"',"💳 אני חייב",ils(debtSum),open.length+" חובות",debtSum?"warn":"")}
    ${sq('data-go="debts" data-f="tax"',"🏛️ מיסים",ils(tax.reduce((a,d)=>a+num(d.amount),0)),tax.length?one(tax.length,"חוב אחד","חובות"):"אין חובות",tax.length?"warn":"")}
-   ${sq('data-go="bills" data-f="open"',"🧾 לתשלום",ils(bo.reduce((a,b)=>a+num(b.amount),0)),late?late+" באיחור":"דוחות: "+bo.length,late?"bad":bo.length?"warn":"")}
+   ${(()=>{const k=bo.filter(isTk),lt=k.filter(b=>billLate(b)&&b.appeal!=="ערעור הוגש").length,p=payItems();return sq('data-go="tickets" data-f="open"',"🚗 דוחות",k.length,lt?lt+" באיחור":"פתוחים",lt?"bad":k.length?"warn":"")+sq('data-go="bills"',"🧾 לתשלום",ils(p.reduce((a,x)=>a+num(x.a),0)),one(p.length,"דבר אחד","דברים"),p.length?"warn":"")})()}
+   ${sq('data-go="mydocs"',"📁 מסמכים",myDocs().length,"המסמכים שלי")}
+   ${sq('data-go="quotes" data-f="active"',"📄 הצעות מחיר",quotes.length,"פתוחות")}
    ${sq('data-go="drafts"',"📝 טיוטות",dr.length||"אין",dr.length?ils(dr.reduce((t,d)=>t+d.net,0)):"חשבוניות",dr.length?"warn":"")}
    ${sq(due?`data-accdue="${due.p}"`:'data-go="invoices" data-f="all"',"📦 לרו״ח",due?due.n:"✓",chk?chk+" לא נקראו":due?"לשליחה":"הכל נשלח",due||chk?"warn":"good")}
    ${sq('data-go="finance"',"📈 הכנסות",ils(income),"חשבוניות "+y4,"good")}
@@ -1171,12 +1174,13 @@ function home(){
   const dl=(l,a)=>`<span class="dr${a.length?"":" no"}"><span>${l}</span><b>${a.length?esc(a[0]):"אין עבודות"}</b>${a.length>1?`<em>ועוד ${a.length-1}</em>`:""}</span>`;
   const nb=noBill(),half=(attr,l,b,sub,k)=>`<button type="button" class="hh2" ${attr}><span>${l}</span><b>${b}</b><small${k?` style="color:var(--${k})"`:""}>${sub}</small></button>`;
   const vp=vatDueP(),vat=vatOf(vp).pay,taxS=tax.reduce((a,d)=>a+num(d.amount),0),hm=m=>HE_M[+m.slice(5)-1].slice(0,3)+"׳";
+  const foot=(attr,l,n,c)=>`<button type="button" ${attr}>${l}${n?`<b class="${c}">${n}</b>`:""}</button>`;
   return `<div class="hone calm">
    <button type="button" class="hday" data-home="today">${dl(wd(0),dayTx)}${dl(wd(1),tmrTx)}</button>
    <div class="bar hsr"><input id="gq" type="search" placeholder="🔍 חיפוש: לקוח, עבודה, הצעה, טלפון" aria-label="חיפוש כללי"></div><div id="gresults"></div>
    <div class="hnet"><button type="button" data-home="bal"><span>מצב נטו</span><b style="color:var(--${net<0?"bad":"good"})">${ilsSigned(net)}</b></button><button type="button" data-go="debts" data-f="owed"><span>חייבים לי</span><b>${ils(owedSum)}</b></button><button type="button" data-go="debts" data-f="open"><span>${debtSum<0?"זיכוי":"אני חייב"}</span><b>${ils(Math.abs(debtSum))}</b></button></div>
    <div class="h2"><div class="hsp">${half('data-go="tasks"',"משימות",tasks.length,lateT.length?lateT.length+" באיחור":dayT.length?dayT.length+" להיום":"פתוחות",lateT.length?"bad":"")}${half('data-home="nobill"',"בלי חשבונית",nb.length,nb.length?ils(nb.reduce((a,j)=>a+num(j.price),0)):"הכל יצא",nb.length?"warn":"")}</div><div class="hsp">${half(`data-go="quotes" data-f="${dueQ.length?"due":"active"}"`,"הצעות מחיר",quotes.length,ils(quotes.reduce((a,d)=>a+num(d.amount),0)),"")}${qDrafts().length?`<div class="hh2 hadd"><button type="button" class="hf" data-go="quotes" data-f="drafts"><span>טיוטות</span><small>${qDrafts().length===1?"הצעה אחת פתוחה":qDrafts().length+" הצעות פתוחות"}</small></button><button type="button" class="hc" data-newquote aria-label="הצעה חדשה"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>`:`<button type="button" class="hh2 hnew" data-newquote><span>הצעה חדשה</span><b class="hc" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></b><small>לקוח ושורות</small></button>`}</div>${box(`data-vat="${vp}"`,"🏛️","r","מע״מ "+hm(vp)+"–"+hm(ymAdd(vp,1)),ils(Math.abs(vat))+(vat<0?" להחזר":""),taxS?"ועוד חוב מיסים "+ils(taxS):vp<pStart(ymNow())?"לתשלום עכשיו":"עד עכשיו","warn")}<div class="hsp">${half(`data-accopen="${vp}"`,"לרואת חשבון",pDocs(vp).length,"מסמכים "+hm(vp)+"–"+hm(ymAdd(vp,1)),"")}<div class="hh2 hadd"><label class="hf"><span>צילום חשבונית</span><small>או בחירת קובץ</small><input type="file" accept="application/pdf,image/*" id="invFileH" aria-label="בחירת קובץ של חשבונית"></label><label class="hc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><input type="file" accept="image/*" capture="environment" id="invCam" aria-label="צילום מהיר של חשבונית"></label></div></div></div>
-   <div class="hfoot"><button type="button" data-go="mydocs">📁 המסמכים שלי${(()=>{const n=myDocs().filter(d=>["bad","warn"].includes(docState(d).c)).length;return n?`<b>${n}</b>`:""})()}</button><button type="button" data-home="more">כל הנתונים ›</button></div></div>`;
+   <div class="hfoot">${foot('data-go="tickets" data-f="open"',"דוחות",billsOpen().filter(isTk).length,billsOpen().filter(isTk).some(x=>billLate(x)&&x.appeal!=="ערעור הוגש")?"bad":"warn")}${foot('data-go="bills"',"לתשלום",payItems().length,"warn")}${foot('data-go="mydocs"',"מסמכים",myDocs().filter(d=>["bad","warn"].includes(docState(d).c)).length,"warn")}${foot('data-home="more"',"עוד ›",0)}</div></div>`;
 }
 /* ---------- finance dashboard ---------- */
 const pad2=n=>String(n).padStart(2,"0");
@@ -4523,23 +4527,27 @@ function billRow(b){
   const F=fineState(b),pill=`<span class="pill ${F.c}">${esc(F.p)}</span>`;
   return `<button type="button" class="row" data-bill="${esc(b.id)}"><span class="t">${b.photo_path?"📷 ":""}${esc(b.title||"ללא שם")}</span><span class="n">${b.amount!=null&&b.amount!==""?ils(b.amount):""}</span><span class="s">${esc(s)}</span><span class="p">${pill}</span></button>`;
 }
-function billsView(){
-  const f=filt.bills||"open";
-  const all=billsAll().sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"));
-  const items=all.filter(b=>{const st=b.status||"פתוח";return f==="all"||(f==="open"?st==="פתוח":st!=="פתוח")});
-  const open=billsOpen(),sum=open.reduce((a,b)=>a+num(b.amount),0);
-  const groups=BILL_KINDS.map(k=>[k,items.filter(b=>(BILL_KINDS.includes(b.kind)?b.kind:"אחר")===k)]);
-  const names={"דוח":"דוחות","חשבונית":"חשבוניות","רכב וטסט":"רכב וטסט","אחר":"אחר"};
-  return `<div class="bar"><h2 style="flex:1">לתשלום</h2><button class="btn" type="button" data-bill="">📷 דוח חדש</button></div>
-   <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-    <div class="tile ${sum?"warn":"good"}"><span>פתוח לתשלום</span><b>${ils(sum)}</b><span>${open.length} פריטים</span></div>
-    <div class="tile ${open.some(billLate)?"bad":""}"><span>באיחור</span><b>${open.filter(billLate).length}</b><span>עבר המועד</span></div>
-    <div class="tile"><span>בערעור</span><b>${open.filter(b=>b.appeal==="ערעור הוגש").length}</b><span>${open.filter(b=>b.appeal==="להגיש ערעור").length} להגיש</span></div></div>
+const isTk=b=>(b.kind||"דוח")==="דוח";
+function ticketsView(){
+  const f=filt.tickets||"open",all=billsAll().filter(isTk).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")),st=b=>b.status||"פתוח",ap=b=>b.appeal==="ערעור הוגש";
+  const op=all.filter(b=>st(b)==="פתוח"),pay=op.filter(b=>!ap(b)),inA=op.filter(ap),done=all.filter(b=>st(b)!=="פתוח"),sum=l=>l.reduce((a,b)=>a+num(b.amount),0),late=pay.filter(billLate).length;
+  const sec=(h,l,s)=>l.length?`<div class="sechead" style="margin-top:6px"><h3 class="subh" style="margin:0">${h} (${l.length})</h3><b>${s}</b></div><div class="list">${l.map(billRow).join("")}</div>`:"";
+  return `<div class="bar"><h2 style="flex:1">דוחות</h2><button class="btn" type="button" data-bill="" data-kind="דוח">📷 דוח חדש</button></div>
    <div class="filters" role="group" aria-label="סינון">${[["open","פתוחים"],["closed","שולמו / בוטלו"],["all","הכל"]].map(([v,l])=>`<button type="button" class="chipbtn" data-filt="${v}" aria-pressed="${v===f}">${l}</button>`).join("")}</div>
-   ${items.length?groups.filter(([,r])=>r.length).map(([k,r])=>`<div class="sechead" style="margin-top:6px"><h3 class="subh" style="margin:0">${names[k]} (${r.length})</h3><button class="btn ghost" type="button" data-bill="" data-kind="${k}">+ ${k}</button></div><div class="list">${r.map(billRow).join("")}</div>`).join("")
-     :`<div class="list"><div class="empty">${f==="open"?"אין שום דבר פתוח לתשלום 👌":"אין פריטים."}</div></div>`}
-   ${(()=>{const L=kvGet("fines_mail")||[];return L.length?`<details class="ocl list"><summary><span class="ot">מיילים מהעיריות (${L.length})</span><span class="os">לא מצאתי לאיזה דוח הם שייכים ▾</span></summary>${L.map(mailRow).join("")}</details>`:""})()}`;
-}
+   ${f!=="closed"?sec("לשלם",pay,ils(sum(pay))+(late?` · ${late} באיחור`:""))+sec("בערעור, לא לשלם עכשיו",inA,ils(sum(inA))):""}${f!=="open"?sec("שולמו / בוטלו",done,""):""}
+   ${(f==="open"?op:f==="closed"?done:all).length?"":`<div class="list"><div class="empty">${f==="open"?"אין דוחות פתוחים 👌":"אין דוחות."}</div></div>`}
+   ${(()=>{const L=kvGet("fines_mail")||[];return L.length?`<details class="ocl list"><summary><span class="ot">מיילים מהעיריות (${L.length})</span><span class="os">לא מצאתי לאיזה דוח הם שייכים ▾</span></summary>${L.map(mailRow).join("")}</details>`:""})()}`}
+/* things that have to be paid: suppliers, household and business bills, taxes. Not money owed to people, and not tickets */
+const PAY_RE=/שכר דירה|שכירות|ארנונה|חשמל|מים|גז|פנסיה|ביטוח|רואת? ?ה?חשבון|עורכ?ת? דין|אשראי|טלפון|סלולר|אינטרנט|טסט|אגרה|מוסך|מנוי/;
+function payItems(){
+  const D=debtsOpen().filter(d=>num(d.amount)>0),g=d=>d.cat==="ספק"?"ספקים":d._vat||TAX.includes(d.cat)?"מיסים":d.cat==="אשראי/הלוואה"||PAY_RE.test(d.name||"")?"חשבונות":"";
+  return [...billsOpen().filter(b=>!isTk(b)).map(b=>({g:b.kind==="חשבונית"?"ספקים":"חשבונות",a:b.amount,due:b.due,h:()=>billRow(b)})),...D.map(d=>({g:g(d),a:d.amount,due:d.due,h:()=>row("debts",d)})).filter(x=>x.g)]}
+function payView(){
+  const L=payItems(),sum=l=>l.reduce((a,x)=>a+num(x.a),0),late=L.filter(x=>x.due&&x.due<today()).length;
+  return `<div class="bar"><h2 style="flex:1">לתשלום</h2><button class="btn" type="button" data-bill="" data-kind="חשבונית">+ לתשלום</button></div>
+   <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="tile ${L.length?"warn":"good"}"><span>סך הכל לתשלום</span><b>${ils(sum(L))}</b><span>${L.length===1?"דבר אחד":L.length+" דברים"}</span></div><div class="tile ${late?"bad":""}"><span>עבר המועד</span><b>${late}</b><span>${late?"לשלם קודם":"הכל בזמן"}</span></div></div>
+   ${["ספקים","חשבונות","מיסים"].map(k=>[k,L.filter(x=>x.g===k).sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"))]).filter(x=>x[1].length).map(([k,l])=>`<div class="sechead" style="margin-top:6px"><h3 class="subh" style="margin:0">${k} (${l.length})</h3><b>${ils(sum(l))}</b></div><div class="list">${l.map(x=>x.h()).join("")}</div>`).join("")||`<div class="list"><div class="empty">אין מה לשלם 👌</div></div>`}
+   <button class="btn ghost" type="button" data-go="tickets" data-f="open" style="width:100%">דוחות (${billsOpen().filter(isTk).length}) ›</button>`}
 function billSheet(id,kind,edit){
   const x=id?billsAll().find(b=>b.id===id):{kind:kind||"דוח",status:"פתוח",appeal:""};if(!x)return;
   const st=x.status||"פתוח",pay=safeUrl(x.pay_url),apu=safeUrl(x.appeal_url),el=$("#sheet");
@@ -4592,7 +4600,7 @@ function billSheet(id,kind,edit){
   const G=k=>fld(F.find(a=>a[0]===k));
   el.innerHTML=`<form id="edit" novalidate class="bform"><h3>${id?"עריכה: "+esc(x.title||""):"חדש: "+esc(x.kind||"")}</h3>
    ${photo}
-   <label class="btn ${id?"ghost":""} bpick">📷 ${x.photo_path?"החלפת תמונה":"צילום הדוח"}<input type="file" accept="image/*" id="billFile" hidden></label>
+   <label class="btn ${id?"ghost":""} bpick">📷 ${x.photo_path?"החלפת תמונה":isTk(x)?"צילום הדוח":"צילום החשבונית"}<input type="file" accept="image/*" id="billFile" hidden></label>
    <div id="billPick" class="note" hidden></div>
    <div class="pair">${G("kind")}${G("status")}</div>${G("title")}<div class="pair">${G("number")}${G("amount")}</div>${G("vehicle")}<div class="pair">${G("issued")}${G("due")}</div>
    <details class="ocl" ${x.appeal?"open":""}><summary><span class="ot" style="font-size:15px">ערעור, קישורים והערות</span><span class="os">לא חובה ▾</span></summary>${G("appeal")}<div class="pair">${G("appeal_ref")}${G("appeal_date")}</div>${G("appeal_due")}${G("appeal_url")}${G("pay_url")}${G("notes")}</details>
@@ -4929,7 +4937,7 @@ new MutationObserver(()=>{if(sh.hidden){if(rec)stopRec(true);if(app.inert){app.i
 }).observe(sh,{attributes:true,attributeFilter:["hidden"],childList:true})}
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 // auto-update: when the app regains focus, check the live version and reload if a newer one shipped (fixes iOS PWA keeping stale code)
-const APP_VER="aharon-app-v165";
+const APP_VER="aharon-app-v166";
 let verChecking=false;
 async function checkVersion(){
   if(verChecking||document.hidden)return;verChecking=true;
