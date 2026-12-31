@@ -1,6 +1,6 @@
 // Caches the app shell so it opens fast and works without signal; data comes live from the server
 // (the app also keeps its last data in localStorage to show right away).
-const CACHE = "aharon-app-v167";
+const CACHE = "aharon-app-v168";
 const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png", LIB];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
@@ -18,6 +18,6 @@ self.addEventListener("fetch", e => {
     const fallback = () => caches.match(req).then(h => { if (h && !done) { done = true; resolve(h); } });
     const t = setTimeout(fallback, 1000);
     fetch(req).then(r => { clearTimeout(t); put(req, r); if (!done) { done = true; resolve(r); } })
-      .catch(() => { clearTimeout(t); caches.match(req).then(h => { if (!done) { done = true; resolve(h || Response.error()); } }); });
+      .catch(() => { clearTimeout(t); caches.match(req).then(h => h || (req.mode === "navigate" ? caches.match("index.html") : h)).then(h => { if (!done) { done = true; resolve(h || Response.error()); } }); });
   }));
 });
